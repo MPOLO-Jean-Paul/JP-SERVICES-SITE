@@ -57,6 +57,12 @@ jobs:
         run: pnpm test
         env:
           JP_TEST_ADMIN_DATABASE: "1"
+      - name: Vérifier une sauvegarde et sa restauration (données fictives)
+        run: bash scripts/test-postgres-restore.sh
+        env:
+          PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
+          PGUSER: jp
+          PGPASSWORD: jp_ci_password
       - name: Ajouter les données de test (CI seulement)
         run: pnpm db:seed
         env:

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,6 +17,7 @@ import { formatDateTime } from "@/lib/utils";
 export const metadata: Metadata = { title: "Modifier la formation" };
 
 export default async function EditFormationPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ creee?: string }> }) {
+  await requireAdmin();
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const fid = Number(id);
   const f = Number.isInteger(fid) ? (await db.select().from(schema.formations).where(eq(schema.formations.id, fid)).limit(1))[0] : undefined;

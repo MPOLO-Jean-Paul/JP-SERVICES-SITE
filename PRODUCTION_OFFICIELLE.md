@@ -30,10 +30,7 @@ ne pas en faire la base du site officiel. La production reçoit une base sépar�
 3. **Valider la base** : le démarrage `pnpm db:migrate && pnpm start` applique les
    migrations. Vérifier `https://jp-services-production.onrender.com/api/health`
    (HTTP 200 avec `database:ok`) puis les parcours.
-4. **Initialiser l'administration** : utiliser les commandes
-   `ADMIN_EMAIL=… ADMIN_PASSWORD=… pnpm db:seed` dans un environnement
-   sécurisé possédant les variables de la production. Ne jamais committer les
-   identifiants, et ne pas lancer `db:reset` sur la production.
+4. **Initialiser l’administration** : suivre la [procédure d’activation par code](DEPLOIEMENT.md#activation-et-récupération-administrateur). Réserver l’ancien mécanisme de seed aux environnements de test.
 5. **Vérifier** : inscription, connexion, fermeture de session, récupération
    de mot de passe, messagerie, envoi de formulaire, création de cours,
    recherche, upload et téléchargement R2, changements de thème/langue.

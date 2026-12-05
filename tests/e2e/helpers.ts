@@ -24,8 +24,8 @@ export async function acceptCookies(page: Page) {
   await page.addInitScript(() => localStorage.setItem("jp_consent", JSON.stringify({ analytics: false, at: Date.now() })));
 }
 
-export async function login(page: Page, email: string, password: string) {
-  await page.goto("/connexion");
+export async function login(page: Page, email: string, password: string, path = "/connexion") {
+  await page.goto(path);
   await page.getByLabel("Adresse e-mail").fill(email);
   await page.locator("#mot_de_passe").fill(password);
   await page.getByRole("button", { name: /se connecter/i }).click();

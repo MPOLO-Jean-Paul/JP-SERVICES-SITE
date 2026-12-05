@@ -4,7 +4,7 @@ import { env } from "@/env";
 
 const JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 
-export type GoogleIdentity = { sub: string; email: string; emailVerified: boolean; givenName: string; familyName: string; picture: string };
+export type GoogleIdentity = { sub: string; email: string; authoritative: boolean; givenName: string; familyName: string; picture: string };
 
 export function googleIsConfigured(): boolean {
   return Boolean(env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
@@ -18,12 +18,12 @@ export async function verifyGoogleIdToken(idToken: string): Promise<GoogleIdenti
     const { payload } = await jwtVerify(idToken, JWKS, { issuer: ["https://accounts.google.com", "accounts.google.com"], audience: clientId, clockTolerance: 60 });
     const email = String(payload.email ?? "").toLowerCase();
     const verified = payload.email_verified === true || payload.email_verified === "true";
-    if (!email || !verified) return null;
+    if (!email || !verified || typeof payload.sub !== "string" || !payload.sub) return null;
     if (env.GOOGLE_ALLOWED_HOSTED_DOMAIN && payload.hd !== env.GOOGLE_ALLOWED_HOSTED_DOMAIN) return null;
     return {
       sub: String(payload.sub),
       email,
-      emailVerified: verified,
+      authoritative: email.endsWith("@gmail.com") || (typeof payload.hd === "string" && payload.hd.length > 0),
       givenName: String(payload.given_name ?? ""),
       familyName: String(payload.family_name ?? ""),
       picture: String(payload.picture ?? ""),

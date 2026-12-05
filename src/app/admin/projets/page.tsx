@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import { desc, eq } from "drizzle-orm";
 import { AdminPage, Panel } from "@/components/admin/ui";
@@ -13,6 +14,7 @@ export const metadata: Metadata = { title: "Projets" };
 const OPTIONS = [{ value: "en_attente", label: "En attente" }, { value: "valide", label: "Validé (public)" }, { value: "rejete", label: "À revoir" }];
 
 export default async function ProjetsAdminPage() {
+  await requireAdmin();
   const rows = await db.select({ p: schema.projets, email: schema.users.email, nom: schema.users.nom, prenom: schema.users.prenom }).from(schema.projets).innerJoin(schema.users, eq(schema.users.id, schema.projets.auteurId)).orderBy(desc(schema.projets.dateSoumission));
   return (
     <AdminPage title="Projets" text="Analysez les projets soumis. Un projet validé devient visible dans la vitrine publique des réalisations.">

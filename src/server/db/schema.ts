@@ -375,6 +375,7 @@ export const sessions = pgTable(
   {
     id: char("id", { length: 64 }).primaryKey(), // SHA-256 du jeton remis au navigateur
     userId: fk("user_id").notNull().references(() => users.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    adminCredential: char("admin_credential", { length: 64 }),
     userAgent: varchar("user_agent", { length: 255 }),
     ipAddress: varchar("ip_address", { length: 45 }),
     createdAt: created("created_at"),
@@ -383,6 +384,11 @@ export const sessions = pgTable(
   },
   (t) => [index("idx_sessions_user").on(t.userId), index("idx_sessions_expires").on(t.expiresAt)],
 );
+
+export const adminAccessCodes = pgTable("admin_access_codes", {
+  fingerprint: char("fingerprint", { length: 64 }).primaryKey(),
+  usedAt: created("used_at"),
+});
 
 /* ───────────── Limitation de débit persistante ───────────── */
 export const rateLimits = pgTable("rate_limits", {

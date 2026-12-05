@@ -1,13 +1,13 @@
 "use server";
 import { createHash, randomInt } from "node:crypto";
-import { and, eq, gt, lt, or, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { db, schema } from "@/server/db";
-import { clientIp, createSession, destroyAllSessions, getCurrentUser } from "@/server/auth/session";
-import { hashPassword, passwordNeedsRehash, passwordPolicyError, verifyPassword } from "@/server/auth/password";
+import { clientIp, createSession, getCurrentUser } from "@/server/auth/session";
+import { adminPasswordPolicyError, hashPassword, passwordNeedsRehash, passwordPolicyError, verifyPassword } from "@/server/auth/password";
 import { verifyGoogleIdToken } from "@/server/auth/google";
 import { rateLimit } from "@/server/security/rate-limit";
 import { layoutEmail, sendMail, mailDeliveryConfigured } from "@/server/mail/mailer";
@@ -38,32 +38,55 @@ function e2eEmailBypass(): boolean {
 }
 
 async function landingFor(role: string, requested?: string | null) {
+  if (role === "admin") return "/admin";
   const safe = safeLocalRedirect(requested, "");
   if (safe && !safe.startsWith("/connexion") && !safe.startsWith("/inscription")) return safe;
-  return role === "admin" ? "/admin" : "/profil";
+  return "/profil";
 }
 
 /* ───────────── Connexion ───────────── */
 export async function loginAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  return passwordLogin(formData, false);
+}
+
+export async function adminLoginAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  return passwordLogin(formData, true);
+}
+
+async function passwordLogin(formData: FormData, adminOnly: boolean): Promise<AuthState> {
   const t = await getTranslations("auth.errors");
   const email = emailSchema.safeParse(formData.get("email"));
   const password = String(formData.get("mot_de_passe") ?? "");
   const redirectTo = String(formData.get("redirect_to") ?? "");
-  if (!email.success || !password || password.length > 512) return { error: t("invalid"), values: { email: String(formData.get("email") ?? "") } };
+  if (!email.success || !password || password.length > 512) return { error: t("invalid") };
   if (previewEmailForbidden(email.data)) return { error: t("previewRestricted") };
   const ip = await clientIp();
-  if (!(await rateLimit(`login:${email.data}:${ip}`, 8, 900))) return { error: (await getTranslations("common"))("tooManyRequests") };
+  if (!(await rateLimit(`login:ip:${ip}`, 60, 900))
+    || !(await rateLimit(`login:account:${email.data}`, 12, 900))
+    || !(await rateLimit(`login:${email.data}:${ip}`, 8, 900))) {
+    return { error: (await getTranslations("common"))("tooManyRequests") };
+  }
   const user = (await db.select().from(schema.users).where(eq(schema.users.email, email.data)).limit(1))[0];
-  const ok = user ? await verifyPassword(password, user.motDePasse) : false;
-  if (!user || !ok) {
-    await new Promise((r) => setTimeout(r, 350));
+  // Le coût de vérification reste comparable pour une adresse inconnue.
+  const dummyHash = "$2b$12$P1eTEjRQBU7kAGyKwg7yQuh7JCEVpjJd5IkXK2XjZWt0pJZnrr.D6";
+  const ok = await verifyPassword(password, user?.motDePasse ?? dummyHash);
+  if (!user || !ok || user.isActive !== 1 || (adminOnly && user.role !== "admin")) {
     return { error: t("invalid"), values: { email: email.data } };
   }
-  if (user.isActive !== 1) return { error: t("inactive") };
-  if (passwordNeedsRehash(user.motDePasse)) {
-    await db.update(schema.users).set({ motDePasse: await hashPassword(password) }).where(eq(schema.users.id, user.id)).catch(() => {});
+
+  let passwordHash = user.motDePasse;
+  if (passwordNeedsRehash(passwordHash)) {
+    const upgraded = await hashPassword(password);
+    const [updated] = await db.update(schema.users).set({ motDePasse: upgraded })
+      .where(and(eq(schema.users.id, user.id), eq(schema.users.motDePasse, passwordHash), eq(schema.users.role, user.role)))
+      .returning({ id: schema.users.id });
+    if (!updated) return { error: t("invalid"), values: { email: email.data } };
+    passwordHash = upgraded;
   }
-  await createSession(user.id, { persistent: formData.get("remember") === "on" });
+  await createSession(user.id, {
+    persistent: formData.get("remember") === "on",
+    adminPasswordHash: user.role === "admin" ? passwordHash : undefined,
+  });
   redirect(await landingFor(user.role, redirectTo));
 }
 
@@ -75,26 +98,36 @@ export async function googleLoginAction(idToken: string, redirectTo?: string): P
   const identity = await verifyGoogleIdToken(idToken);
   if (!identity) return { error: t("google") };
   if (previewEmailForbidden(identity.email)) return { error: t("previewRestricted") };
-  let user = (await db.select().from(schema.users).where(or(eq(schema.users.googleId, identity.sub), eq(schema.users.email, identity.email))).limit(1))[0];
+  let user = (await db.select().from(schema.users).where(eq(schema.users.googleId, identity.sub)).limit(1))[0];
   if (!user) {
-    const randomPassword = await hashPassword(createHash("sha256").update(identity.sub + env.APP_SECRET + Date.now()).digest("hex"));
-    await db.insert(schema.users).values({
-      nom: identity.familyName.slice(0, 100),
-      prenom: identity.givenName.slice(0, 100),
-      email: identity.email,
-      motDePasse: randomPassword,
-      googleId: identity.sub,
-      authProvider: "google",
-      photoProfil: identity.picture ? identity.picture.slice(0, 500) : "images/default-avatar.svg",
-      isActive: 1,
-    });
     user = (await db.select().from(schema.users).where(eq(schema.users.email, identity.email)).limit(1))[0];
-    await db.delete(schema.tempUsers).where(eq(schema.tempUsers.email, identity.email)).catch(() => {});
-  } else if (!user.googleId) {
-    await db.update(schema.users).set({ googleId: identity.sub }).where(eq(schema.users.id, user.id));
+    if (user) {
+      if (user.role === "admin") return { error: t("google") };
+      if (!identity.authoritative || user.googleId || user.isActive !== 1) return { error: t("google") };
+      const [linked] = await db.update(schema.users).set({ googleId: identity.sub })
+        .where(and(eq(schema.users.id, user.id), eq(schema.users.email, identity.email), eq(schema.users.isActive, 1),
+          ne(schema.users.role, "admin"), isNull(schema.users.googleId)))
+        .returning();
+      if (!linked) return { error: t("google") };
+      user = linked;
+    } else {
+      const randomPassword = await hashPassword(createHash("sha256").update(identity.sub + env.APP_SECRET + Date.now()).digest("hex"));
+      const [created] = await db.insert(schema.users).values({
+        nom: identity.familyName.slice(0, 100),
+        prenom: identity.givenName.slice(0, 100),
+        email: identity.email,
+        motDePasse: randomPassword,
+        googleId: identity.sub,
+        authProvider: "google",
+        photoProfil: identity.picture ? identity.picture.slice(0, 500) : "images/default-avatar.svg",
+        isActive: 1,
+      }).onConflictDoNothing().returning();
+      if (!created) return { error: t("google") };
+      user = created;
+      await db.delete(schema.tempUsers).where(eq(schema.tempUsers.email, identity.email)).catch(() => {});
+    }
   }
-  if (!user) return { error: t("google") };
-  if (user.isActive !== 1) return { error: t("inactive") };
+  if (user.role === "admin" || user.isActive !== 1) return { error: t("google") };
   await createSession(user.id);
   return { redirect: await landingFor(user.role, redirectTo) };
 }
@@ -164,7 +197,8 @@ export async function activateAction(_prev: AuthState, formData: FormData): Prom
     await tx.delete(schema.tempUsers).where(eq(schema.tempUsers.id, pending.id));
   });
   (await cookies()).delete(PENDING_COOKIE);
-  const user = (await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, email.data)).limit(1))[0];
+  const user = (await db.select({ id: schema.users.id }).from(schema.users)
+    .where(and(eq(schema.users.email, email.data), ne(schema.users.role, "admin"))).limit(1))[0];
   if (user) await createSession(user.id);
   redirect("/profil?bienvenue=1");
 }
@@ -203,10 +237,14 @@ export async function forgotPasswordAction(_prev: AuthState, formData: FormData)
   }
   const ip = await clientIp();
   if (!(await rateLimit(`forgot:${email.data}:${ip}`, 4, 900))) return { error: (await getTranslations("common"))("tooManyRequests") };
-  const user = (await db.select({ id: schema.users.id, prenom: schema.users.prenom }).from(schema.users).where(and(eq(schema.users.email, email.data), eq(schema.users.isActive, 1))).limit(1))[0];
+  const user = (await db.select({ id: schema.users.id, prenom: schema.users.prenom }).from(schema.users).where(and(eq(schema.users.email, email.data), eq(schema.users.isActive, 1), ne(schema.users.role, "admin"))).limit(1))[0];
   if (user) {
     const code = sixDigits();
-    await db.update(schema.users).set({ resetToken: sha(code + email.data), resetExpire: new Date(Date.now() + 20 * 60_000) }).where(eq(schema.users.id, user.id));
+    const [stored] = await db.update(schema.users)
+      .set({ resetToken: sha(code + email.data), resetExpire: new Date(Date.now() + 20 * 60_000) })
+      .where(and(eq(schema.users.id, user.id), eq(schema.users.email, email.data), eq(schema.users.isActive, 1), ne(schema.users.role, "admin")))
+      .returning({ id: schema.users.id });
+    if (!stored) redirect(`/mot-de-passe/reinitialiser?email=${encodeURIComponent(email.data)}&envoye=1`);
     const mail = layoutEmail({ title: "Réinitialisation de votre mot de passe", intro: `Bonjour${user.prenom ? " " + user.prenom : ""}, utilisez ce code pour définir un nouveau mot de passe. Il expire dans 20 minutes.`, code, ctaLabel: "Choisir un nouveau mot de passe", ctaUrl: `${env.APP_URL}/mot-de-passe/reinitialiser?email=${encodeURIComponent(email.data)}` });
     const sent = await sendMail({ to: email.data, subject: "Code de réinitialisation JP-Services", ...mail }).catch(() => false);
     if (env.NODE_ENV !== "production" && !sent) console.info(`[dev] code de réinitialisation pour ${email.data} : ${code}`);
@@ -228,10 +266,18 @@ export async function resetPasswordAction(_prev: AuthState, formData: FormData):
   if (password !== confirm) return { error: t("mismatch") };
   const ip = await clientIp();
   if (!(await rateLimit(`reset:${email.data}:${ip}`, 6, 900))) return { error: (await getTranslations("common"))("tooManyRequests") };
-  const user = (await db.select({ id: schema.users.id }).from(schema.users).where(and(eq(schema.users.email, email.data), eq(schema.users.resetToken, sha(code + email.data)), gt(schema.users.resetExpire, new Date()))).limit(1))[0];
-  if (!user) return { error: t("codeInvalid") };
-  await db.update(schema.users).set({ motDePasse: await hashPassword(password), resetToken: null, resetExpire: null }).where(eq(schema.users.id, user.id));
-  await destroyAllSessions(user.id);
+  if (!(await rateLimit(`reset:account:${email.data}`, 10, 900))) return { error: (await getTranslations("common"))("tooManyRequests") };
+  const motDePasse = await hashPassword(password);
+  const updated = await db.transaction(async (tx) => {
+    const [user] = await tx.update(schema.users).set({ motDePasse, resetToken: null, resetExpire: null })
+      .where(and(eq(schema.users.email, email.data), ne(schema.users.role, "admin"), eq(schema.users.isActive, 1),
+        eq(schema.users.resetToken, sha(code + email.data)), gt(schema.users.resetExpire, new Date())))
+      .returning({ id: schema.users.id });
+    if (!user) return false;
+    await tx.delete(schema.sessions).where(eq(schema.sessions.userId, user.id));
+    return true;
+  });
+  if (!updated) return { error: t("codeInvalid") };
   redirect("/connexion?reinitialise=1");
 }
 
@@ -248,24 +294,30 @@ export async function updateProfileAction(_prev: AuthState, formData: FormData):
   const confirm = String(formData.get("confirmer_mot_de_passe") ?? "");
   if (!email.success) return { error: t("emailInvalid") };
   const row = (await db.select().from(schema.users).where(eq(schema.users.id, user.id)).limit(1))[0];
-  if (!row) redirect("/connexion");
+  if (!row || row.role !== user.role) redirect("/connexion");
   const emailChanged = email.data !== row.email;
   const updates: Partial<typeof schema.users.$inferInsert> = { prenom, nom };
   if (emailChanged || next) {
-    if (row.authProvider !== "google" && !(await verifyPassword(current, row.motDePasse))) return { error: "Le mot de passe actuel est incorrect." };
+    if ((row.role === "admin" || row.authProvider !== "google") && !(await verifyPassword(current, row.motDePasse))) return { error: "Le mot de passe actuel est incorrect." };
     if (emailChanged) {
       const taken = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, email.data)).limit(1);
       if (taken.length) return { error: t("exists") };
       updates.email = email.data;
+      updates.resetToken = null;
+      updates.resetExpire = null;
     }
     if (next) {
-      const policy = passwordPolicyError(next);
+      const policy = row.role === "admin" ? adminPasswordPolicyError(next) : passwordPolicyError(next);
+      if (policy && row.role === "admin") return { error: (await getTranslations("auth.admin"))("passwordHint") };
       if (policy) return { error: t(policy) };
       if (next !== confirm) return { error: t("mismatch") };
       updates.motDePasse = await hashPassword(next);
     }
   }
-  await db.update(schema.users).set(updates).where(eq(schema.users.id, user.id));
+  const [updated] = await db.update(schema.users).set(updates)
+    .where(and(eq(schema.users.id, user.id), eq(schema.users.role, user.role), eq(schema.users.motDePasse, row.motDePasse)))
+    .returning({ id: schema.users.id });
+  if (!updated) return { error: "Votre accès a changé. Rechargez la page." };
   return { success: "Votre profil a été mis à jour." };
 }
 
@@ -294,7 +346,10 @@ export async function deleteAccountAction(formData: FormData): Promise<AuthState
   if (!row) redirect("/connexion");
   if (row.role === "admin") return { error: "Un compte administrateur ne peut pas être supprimé depuis cet écran." };
   if (row.authProvider !== "google" && !(await verifyPassword(password, row.motDePasse))) return { error: "Mot de passe incorrect." };
-  await db.delete(schema.users).where(eq(schema.users.id, user.id));
+  const [deleted] = await db.delete(schema.users)
+    .where(and(eq(schema.users.id, user.id), ne(schema.users.role, "admin"), eq(schema.users.motDePasse, row.motDePasse)))
+    .returning({ id: schema.users.id });
+  if (!deleted) return { error: "Votre accès a changé. Rechargez la page." };
   await db.execute(sql`DELETE FROM sessions WHERE user_id = ${user.id}`).catch(() => {});
   (await cookies()).delete("jp_session");
   redirect("/?compte=supprime");

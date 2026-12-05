@@ -37,11 +37,7 @@ Copiez d’abord dans `uploads/logiciels/` les fichiers de logiciels de l’anci
    - un `APP_SECRET` aléatoire.
 3. Renseignez les variables demandées : les clés R2, le SMTP et, si besoin, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`. `APP_URL` vaut déjà `https://jp-services.org`.
 4. Au démarrage, `pnpm db:migrate` crée les tables, puis le serveur démarre. La sonde `/api/health` vérifie la base.
-5. Créez le premier administrateur. **Plan gratuit (sans Shell)** : dans Render → service → **Environment**, ajoutez `ADMIN_EMAIL` et `ADMIN_PASSWORD` (10 caractères minimum, avec majuscule, minuscule et chiffre), enregistrez et redéployez. Au démarrage, `pnpm db:migrate` crée l’administrateur, uniquement s’il n’en existe encore aucun ; supprimez ensuite `ADMIN_PASSWORD`. Avec un plan payant, vous pouvez aussi passer par le **Shell** du service :
-
-```bash
-ADMIN_EMAIL=vous@domaine.tld ADMIN_PASSWORD='Mot-De-Passe-Solide-2026' pnpm db:seed
-```
+5. Configurez une [activation administrateur par code](#activation-et-récupération-administrateur).
 
 6. Domaine : `jp-services.org` et `www.jp-services.org` sont déclarés dans `render.yaml` ; il reste à créer les enregistrements DNS (section 4).
 
@@ -71,7 +67,7 @@ npx wrangler secret put SMTP_HOST         # et SMTP_USERNAME, SMTP_PASSWORD, SMT
 
 ```bash
 DATABASE_URL="postgres://…" pnpm db:migrate
-DATABASE_URL="postgres://…" ADMIN_EMAIL=… ADMIN_PASSWORD=… pnpm db:seed
+DATABASE_URL="postgres://…" pnpm db:seed
 pnpm cf:deploy
 ```
 
@@ -189,3 +185,25 @@ Les anciennes adresses `.php` sont redirigées de façon permanente : le référ
 - Téléversements contrôlés par signature binaire, taille limitée et noms aléatoires ; bucket privé.
 - En-têtes HSTS, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`.
 - Journal d’activité des actions d’administration.
+
+
+## Activation et récupération administrateur
+
+La connexion directe se fait à `/admin/connexion`. Un administrateur qui connaît son mot de passe peut l’utiliser immédiatement après le déploiement. Pour une première activation ou une récupération, renseignez temporairement les quatre variables suivantes dans le service hébergé.
+
+| Variable | Valeur |
+| --- | --- |
+| `JP_ADMIN_SETUP_EMAIL` | Adresse exacte du compte autorisé, en minuscules |
+| `JP_ADMIN_SETUP_MODE` | `bootstrap` pour créer ou promouvoir le premier administrateur, `recovery` pour récupérer un administrateur existant |
+| `JP_ADMIN_SETUP_CODE_HASH` | Empreinte SHA-256 produite par la commande ci-dessous |
+| `JP_ADMIN_SETUP_EXPIRES_AT` | Expiration ISO 8601 avec fuseau produite par la commande ci-dessous |
+
+Générez le code dans un terminal privé avec Node.js. Conservez le code brut dans votre gestionnaire de mots de passe jusqu’à son utilisation. Saisissez seulement son empreinte dans l’hébergement.
+
+```sh
+node --input-type=module -e 'import { randomBytes, createHash } from "node:crypto"; const code = randomBytes(24).toString("hex"); console.log("Code à saisir :", code); console.log("JP_ADMIN_SETUP_CODE_HASH=" + createHash("sha256").update(code).digest("hex")); console.log("JP_ADMIN_SETUP_EXPIRES_AT=" + new Date(Date.now() + 3_600_000).toISOString());'
+```
+
+Enregistrez les variables et redéployez. Ouvrez `/admin/initialisation`, saisissez l’adresse configurée et le code, puis choisissez votre mot de passe. Après validation, connectez-vous avec l’adresse et le nouveau mot de passe. Retirez les quatre variables temporaires et les anciennes variables `ADMIN_EMAIL` et `ADMIN_PASSWORD` de production. Le code est consommé dans PostgreSQL en même temps que le changement de mot de passe. La récupération réactive l’administrateur désigné, révoque ses sessions et désassocie Google. Le journal d’administration consigne l’opération.
+
+Sur Render, le démarrage applique automatiquement les migrations. Sur Cloudflare, appliquez les migrations avant de déployer. En préproduction marquée `JP_PREVIEW_MODE=1`, cette procédure est désactivée. Le code sert à activer ou récupérer l’accès. La connexion courante utilise un mot de passe.

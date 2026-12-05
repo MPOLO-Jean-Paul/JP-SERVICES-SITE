@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { desc, eq, sql } from "drizzle-orm";
@@ -12,6 +13,7 @@ import { excerpt, formatDateTime } from "@/lib/utils";
 export const metadata: Metadata = { title: "Publications du forum" };
 
 export default async function ForumAdminPage() {
+  await requireAdmin();
   const rows = await db.select({ p: schema.posts, email: schema.users.email, nom: schema.users.nom, prenom: schema.users.prenom, comments: sql<number>`(SELECT COUNT(*) FROM comments c WHERE c.post_id = ${schema.posts.id})`, likes: sql<number>`(SELECT COUNT(*) FROM likes l WHERE l.post_id = ${schema.posts.id})` }).from(schema.posts).innerJoin(schema.users, eq(schema.users.id, schema.posts.auteurId)).orderBy(desc(schema.posts.datePublication));
   return (
     <AdminPage title="Publications du forum" text="Modération des discussions : retirez les contenus abusifs, trompeurs ou hors sujet.">

@@ -12,7 +12,7 @@ import { ensureBaseData } from "./base-data";
  *
  *   pnpm db:seed                       → paramètres + catégories (sans danger en production)
  *   SEED_DEMO=1 pnpm db:seed           → ajoute contenus de démonstration
- *   ADMIN_EMAIL=… ADMIN_PASSWORD=… pnpm db:seed → crée/promeut un administrateur
+ *   ADMIN_EMAIL=… ADMIN_PASSWORD=… pnpm db:seed → crée un administrateur de test
  */
 async function main() {
   const url = process.env.DATABASE_URL;
@@ -24,12 +24,12 @@ async function main() {
 
   const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase().trim();
   const adminPassword = process.env.ADMIN_PASSWORD;
-  if (adminEmail && adminPassword) {
+  if (adminEmail && adminPassword && (process.env.NODE_ENV !== "production" || process.env.CI === "true")) {
     const hash = await bcrypt.hash(adminPassword, 12);
     await db
       .insert(schema.users)
       .values({ nom: "Administrateur", prenom: "JP-Services", email: adminEmail, motDePasse: hash, role: "admin", isActive: 1 })
-      .onConflictDoUpdate({ target: schema.users.email, set: { role: "admin", isActive: 1, motDePasse: hash } });
+      .onConflictDoNothing({ target: schema.users.email });
     console.log(`✔ Administrateur prêt : ${adminEmail}`);
   }
 

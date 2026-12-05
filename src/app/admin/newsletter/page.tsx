@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import { desc, eq, sql } from "drizzle-orm";
 import { Download } from "lucide-react";
@@ -14,6 +15,7 @@ import { formatDateTime } from "@/lib/utils";
 export const metadata: Metadata = { title: "Newsletter" };
 
 export default async function NewsletterAdminPage() {
+  await requireAdmin();
   const [rows, actifs, desinscrits] = await Promise.all([
     db.select().from(schema.newsletterSubscribers).orderBy(desc(schema.newsletterSubscribers.dateInscription)).limit(500),
     db.select({ c: sql<number>`COUNT(*)` }).from(schema.newsletterSubscribers).where(eq(schema.newsletterSubscribers.statut, "actif")),

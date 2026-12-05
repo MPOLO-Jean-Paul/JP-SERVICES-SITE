@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { asc, desc, eq } from "drizzle-orm";
@@ -15,6 +16,7 @@ import { formatBytes } from "@/lib/utils";
 export const metadata: Metadata = { title: "Logiciels" };
 
 export default async function LogicielsAdminPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const [rows, cats] = await Promise.all([
     db.select({ l: schema.logiciels, cat: schema.logicielCategories.nom }).from(schema.logiciels).leftJoin(schema.logicielCategories, eq(schema.logicielCategories.id, schema.logiciels.categorieId)).orderBy(desc(schema.logiciels.misAJour)),

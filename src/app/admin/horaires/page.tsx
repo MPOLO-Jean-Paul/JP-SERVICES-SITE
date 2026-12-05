@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import { desc, eq } from "drizzle-orm";
 import { AdminPage, DataTable, Panel } from "@/components/admin/ui";
@@ -11,6 +12,7 @@ export const metadata: Metadata = { title: "Horaires et plannings" };
 const OPTIONS = [{ value: "en_attente", label: "En attente" }, { value: "valide", label: "Validé" }, { value: "refuse", label: "À revoir" }];
 
 export default async function PlanningsPage({ searchParams }: { searchParams: Promise<{ statut?: string }> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const filter = OPTIONS.some((o) => o.value === sp.statut) ? sp.statut! : null;
   const rows = await db

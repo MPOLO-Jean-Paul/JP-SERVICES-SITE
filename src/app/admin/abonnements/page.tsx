@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import { desc, eq, sql } from "drizzle-orm";
 import { AdminPage, DataTable, Panel } from "@/components/admin/ui";
@@ -11,6 +12,7 @@ import { formatDateTime } from "@/lib/utils";
 export const metadata: Metadata = { title: "Abonnements et notifications" };
 
 export default async function AbonnementsAdminPage() {
+  await requireAdmin();
   const [formations, notifs, subs] = await Promise.all([
     db.select({ id: schema.formations.id, titre: schema.formations.titre, abonnes: sql<number>`(SELECT COUNT(*) FROM abonnements a WHERE a.formation_id = ${schema.formations.id} AND a.notifications_active = 1)` }).from(schema.formations).orderBy(schema.formations.titre),
     db.select({ n: schema.notifications, formation: schema.formations.titre }).from(schema.notifications).innerJoin(schema.formations, eq(schema.formations.id, schema.notifications.formationId)).orderBy(desc(schema.notifications.dateEnvoi)).limit(50),

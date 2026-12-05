@@ -10,8 +10,8 @@ test.describe.configure({ mode: "serial" });
 base.beforeAll(async ({ browser }) => {
   shared = await (await browser.newContext({ locale: "fr-FR" })).newPage();
   await acceptCookies(shared);
-  await login(shared, ADMIN.email, ADMIN.password);
-  await shared.waitForURL(/\/admin/);
+  await login(shared, ADMIN.email, ADMIN.password, "/admin/connexion");
+  await shared.waitForURL(/\/admin$/);
 });
 base.afterAll(async () => shared?.context().close());
 
@@ -79,4 +79,16 @@ test("le menu administrateur mobile est accessible et se ferme au clavier", asyn
   await expect(page).toHaveURL(/\/admin\/formations$/);
   await expect(drawer).not.toBeVisible();
   await page.setViewportSize({ width: 1280, height: 800 });
+});
+
+
+base("les pages privées exigent une connexion et l’initialisation est accessible", async ({ page, request }) => {
+  await acceptCookies(page);
+  await page.goto("/admin/messages");
+  await expect(page).toHaveURL(/\/admin\/connexion$/);
+  await expect(page.getByRole("heading", { name: "Connexion administrateur" })).toBeVisible();
+  await page.getByRole("link", { name: "Activer ou récupérer mon accès avec un code" }).click();
+  await expect(page.getByRole("heading", { name: "Activer ou récupérer l’accès" })).toBeVisible();
+  const res = await request.get("/admin/newsletter/export");
+  expect(res.status()).toBe(403);
 });

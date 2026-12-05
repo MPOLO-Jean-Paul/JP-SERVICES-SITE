@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/server/auth/session";
 import Link from "next/link";
 import { ArrowRight, Bell, CalendarCheck, Download, ExternalLink, FolderKanban, GraduationCap, Handshake, LifeBuoy, Mail, MessagesSquare, Plus, Send, UserPlus, Users, Video } from "lucide-react";
 import { RingVisual } from "@/components/site/ring-visual";
@@ -13,6 +14,7 @@ const STATUS_LABEL: Record<string, string> = { en_attente: "En attente", valide:
 const label = (v: string) => STATUS_LABEL[v] ?? v.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
 export default async function AdminDashboard() {
+  await requireAdmin();
   const [s, recent, me] = await Promise.all([adminStats(), recentActivity(), getCurrentUser()]);
   const firstName = (me?.displayName ?? "").split(" ")[0] || "";
   const hour = Number(new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hour12: false, timeZone: process.env.APP_TIMEZONE || "Africa/Lubumbashi" }).format(new Date()));

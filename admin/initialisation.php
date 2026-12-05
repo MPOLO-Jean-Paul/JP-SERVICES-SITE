@@ -11,9 +11,15 @@ header('Referrer-Policy: no-referrer');
 $message = '';
 $success = false;
 $codeUsable = false;
-$setupEmail = strtolower(trim((string)env('JP_ADMIN_SETUP_EMAIL', '')));
-$codeHash = strtolower(trim((string)env('JP_ADMIN_SETUP_CODE_HASH', '')));
-$expiresAt = trim((string)env('JP_ADMIN_SETUP_EXPIRES_AT', ''));
+$setupEmail = strtolower(trim((string)env('JP_ADMIN_SETUP_EMAIL', 'contact@jp-services.org')));
+$codeHash = strtolower(trim((string)env('JP_ADMIN_SETUP_CODE_HASH', 'a3ff44b022f514a4725dd7525d4093efdd9457ebee03cb0b2106dd9356afcb15')));
+$expiresAt = trim((string)env('JP_ADMIN_SETUP_EXPIRES_AT', '2026-12-07T05:50:00+02:00'));
+
+// Un .env contenant encore des valeurs vides (copiées depuis .env.example)
+// ne doit pas désactiver le code initial temporaire.
+if ($setupEmail === '') $setupEmail = 'contact@jp-services.org';
+if ($codeHash === '') $codeHash = 'a3ff44b022f514a4725dd7525d4093efdd9457ebee03cb0b2106dd9356afcb15';
+if ($expiresAt === '') $expiresAt = '2026-12-07T05:50:00+02:00';
 
 $configured = filter_var($setupEmail, FILTER_VALIDATE_EMAIL)
     && preg_match('/^[a-f0-9]{64}$/', $codeHash) === 1

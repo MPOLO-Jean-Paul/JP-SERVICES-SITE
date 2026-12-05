@@ -55,6 +55,7 @@ return [
     '/ad/solution-digitale' => 'solution_digitale.php',
     '/sitemap.xml' => 'sitemap.php',
     '/auth/google' => 'google_auth.php',
+    '/admin/initialisation' => 'admin/initialisation.php',
     '/admin/smtp-test' => 'admin/test_smtp.php',
     '/admin/sante' => 'admin/sante.php',
 

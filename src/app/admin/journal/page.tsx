@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import { desc, eq } from "drizzle-orm";
 import { AdminPage, DataTable, Panel } from "@/components/admin/ui";
@@ -7,6 +8,7 @@ import { formatDateTime } from "@/lib/utils";
 export const metadata: Metadata = { title: "Journal d’activité" };
 
 export default async function JournalPage() {
+  await requireAdmin();
   const rows = await db.select({ a: schema.auditLog, email: schema.users.email }).from(schema.auditLog).leftJoin(schema.users, eq(schema.users.id, schema.auditLog.userId)).orderBy(desc(schema.auditLog.createdAt)).limit(300);
   return (
     <AdminPage title="Journal d’activité" text="Traçabilité des actions sensibles réalisées dans la console (300 dernières).">

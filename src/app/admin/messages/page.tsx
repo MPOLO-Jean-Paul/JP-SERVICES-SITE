@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
@@ -14,6 +15,7 @@ import { cn, formatDateTime } from "@/lib/utils";
 export const metadata: Metadata = { title: "Messages" };
 
 export default async function MessagesAdminPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const rows = await db.select().from(schema.messages).orderBy(desc(schema.messages.dateEnvoi)).limit(200);
   const selected = sp.id ? (await db.select().from(schema.messages).where(eq(schema.messages.id, Number(sp.id))).limit(1))[0] : rows[0];

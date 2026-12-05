@@ -1,9 +1,9 @@
 "use server";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db, schema } from "@/server/db";
 import { destroyAllSessions } from "@/server/auth/session";
-import { hashPassword, passwordPolicyError } from "@/server/auth/password";
+import { adminPasswordPolicyError, hashPassword, passwordPolicyError } from "@/server/auth/password";
 import { audit, fail, ok, requireAdminAction, str } from "./_helpers";
 import type { FormState } from "@/server/actions/contact";
 
@@ -21,7 +21,11 @@ export async function setUserRoleAction(userId: number, role: string) {
   const admin = await requireAdminAction();
   if (!["utilisateur", "admin"].includes(role)) return { ok: false, message: "Rôle invalide." };
   if (userId === admin.id && role !== "admin") return { ok: false, message: "Vous ne pouvez pas retirer votre propre rôle administrateur." };
-  await db.update(schema.users).set({ role }).where(eq(schema.users.id, userId));
+  await db.transaction(async (tx) => {
+    const [updated] = await tx.update(schema.users).set({ role, resetToken: null, resetExpire: null })
+      .where(and(eq(schema.users.id, userId), ne(schema.users.role, role))).returning({ id: schema.users.id });
+    if (updated) await tx.delete(schema.sessions).where(eq(schema.sessions.userId, userId));
+  });
   await audit("user.role", `user:${userId}`, { role });
   revalidatePath("/admin/utilisateurs");
   return { ok: true };
@@ -54,11 +58,11 @@ export async function createUserAction(_p: FormState, fd: FormData): Promise<For
   const email = str(fd, "email", 254).toLowerCase();
   const password = String(fd.get("mot_de_passe") ?? "");
   const role = str(fd, "role") === "admin" ? "admin" : "utilisateur";
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail("Adresse e-mail invalide.", fd);
-  const policy = passwordPolicyError(password);
-  if (policy) return fail("Mot de passe trop faible (10 caractères, majuscule, minuscule, chiffre).", fd);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail("Adresse e-mail invalide.");
+  const policy = role === "admin" ? adminPasswordPolicyError(password) : passwordPolicyError(password);
+  if (policy) return fail("Mot de passe invalide. Utilisez au moins 14 caractères pour un administrateur, dont une majuscule, une minuscule et un chiffre.");
   const exists = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, email)).limit(1);
-  if (exists.length) return fail("Cette adresse est déjà utilisée.", fd);
+  if (exists.length) return fail("Cette adresse est déjà utilisée.");
   await db.insert(schema.users).values({ email, prenom: str(fd, "prenom", 100), nom: str(fd, "nom", 100), motDePasse: await hashPassword(password), role, isActive: 1 });
   await audit("user.create", email, { role });
   revalidatePath("/admin/utilisateurs");

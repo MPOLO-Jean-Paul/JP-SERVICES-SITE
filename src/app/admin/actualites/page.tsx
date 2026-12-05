@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { desc } from "drizzle-orm";
@@ -14,6 +15,7 @@ import { excerpt, formatDateTime } from "@/lib/utils";
 export const metadata: Metadata = { title: "Actualités" };
 
 export default async function ActualitesAdminPage({ searchParams }: { searchParams: Promise<{ edit?: string; supprimee?: string }> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const rows = await db.select().from(schema.actualites).orderBy(desc(schema.actualites.datePublication));
   const e = rows.find((r) => r.id === Number(sp.edit)) ?? null;

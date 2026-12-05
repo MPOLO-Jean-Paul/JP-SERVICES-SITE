@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { asc } from "drizzle-orm";
@@ -13,6 +14,7 @@ import { deleteMembreAction, saveMembreAction } from "@/server/actions/admin/con
 export const metadata: Metadata = { title: "Équipe JP-Services" };
 
 export default async function EquipeAdminPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const rows = await db.select().from(schema.equipe).orderBy(asc(schema.equipe.ordre), asc(schema.equipe.nom));
   const e = rows.find((r) => r.id === Number(sp.edit)) ?? null;

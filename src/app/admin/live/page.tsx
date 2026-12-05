@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { asc, desc, eq } from "drizzle-orm";
@@ -16,6 +17,7 @@ const STATUS = [{ value: "planifiee", label: "Planifiée" }, { value: "en_cours"
 const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 export default async function LiveAdminPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const [rows, formations] = await Promise.all([
     db.select({ s: schema.liveSessions, formation: schema.formations.titre }).from(schema.liveSessions).leftJoin(schema.formations, eq(schema.formations.id, schema.liveSessions.formationId)).orderBy(desc(schema.liveSessions.dateDebut)),

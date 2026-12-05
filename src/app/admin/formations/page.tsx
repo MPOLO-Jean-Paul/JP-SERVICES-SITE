@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { desc, eq, sql } from "drizzle-orm";
@@ -12,6 +13,7 @@ import { detectDomain, formatDate, formatPrice } from "@/lib/utils";
 export const metadata: Metadata = { title: "Formations" };
 
 export default async function AdminFormationsPage({ searchParams }: { searchParams: Promise<{ supprimee?: string }> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const rows = await db
     .select({ f: schema.formations, inscrits: sql<number>`(SELECT COUNT(*) FROM inscriptions i WHERE i.formation_id = ${schema.formations.id})`, plannings: sql<number>`(SELECT COUNT(*) FROM planning_valide p WHERE p.formation_id = ${schema.formations.id} AND p.statut = 'en_attente')` })

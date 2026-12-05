@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { asc, desc } from "drizzle-orm";
@@ -17,6 +18,7 @@ export const metadata: Metadata = { title: "Partenariats" };
 const STATUS = [{ value: "nouvelle", label: "Nouvelle" }, { value: "en_discussion", label: "En discussion" }, { value: "acceptee", label: "Acceptée" }, { value: "refusee", label: "Refusée" }];
 
 export default async function PartenariatsAdminPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const [partenaires, demandes] = await Promise.all([db.select().from(schema.partenaires).orderBy(asc(schema.partenaires.ordre)), db.select().from(schema.partenariatDemandes).orderBy(desc(schema.partenariatDemandes.dateDemande))]);
   const e = partenaires.find((p) => p.id === Number(sp.edit)) ?? null;

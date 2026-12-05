@@ -193,6 +193,21 @@
     "seeAllResults": "Voir tous les résultats"
   },
   "auth": {
+    "admin": {
+      "loginTitle": "Connexion administrateur",
+      "loginIntro": "Identifiez-vous pour ouvrir la console JP-Services.",
+      "setupLink": "Activer ou récupérer mon accès avec un code",
+      "activated": "Votre mot de passe est enregistré. Connectez-vous pour ouvrir la console.",
+      "setupTitle": "Activer ou récupérer l’accès",
+      "setupIntro": "Saisissez le code temporaire remis par le responsable de l’hébergement.",
+      "code": "Code administrateur",
+      "newPassword": "Nouveau mot de passe",
+      "confirmPassword": "Confirmer le mot de passe",
+      "passwordHint": "Utilisez au moins 14 caractères avec une majuscule, une minuscule et un chiffre. Maximum 72 octets.",
+      "submit": "Enregistrer le mot de passe",
+      "unavailable": "Aucune opération disponible. Demandez un code au responsable de l’hébergement.",
+      "invalidCode": "Les informations sont incorrectes ou le code a expiré ou a déjà été utilisé."
+    },
     "loginTitle": "Bon retour",
     "loginIntro": "Connectez-vous pour retrouver vos formations, projets et notifications.",
     "email": "Adresse e-mail",
@@ -240,7 +255,7 @@
       "mismatch": "Les mots de passe ne correspondent pas.",
       "exists": "Cette adresse e-mail est déjà utilisée ou en attente d’activation.",
       "tooShort": "Le mot de passe doit contenir au moins 8 caractères.",
-      "tooLong": "Le mot de passe ne doit pas dépasser 128 caractères.",
+      "tooLong": "Le mot de passe ne doit pas dépasser 72 octets.",
       "complexity": "Utilisez au moins une majuscule, une minuscule et un chiffre.",
       "predictable": "Choisissez un mot de passe moins prévisible.",
       "codeInvalid": "Code invalide ou expiré.",

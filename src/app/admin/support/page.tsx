@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import { desc } from "drizzle-orm";
 import { LifeBuoy } from "lucide-react";
@@ -13,6 +14,7 @@ export const metadata: Metadata = { title: "Support" };
 const STATUS = [{ value: "nouveau", label: "Nouveau" }, { value: "en_cours", label: "En cours" }, { value: "resolu", label: "Résolu" }, { value: "ferme", label: "Fermé" }];
 
 export default async function SupportAdminPage() {
+  await requireAdmin();
   const rows = await db.select().from(schema.supportTickets).orderBy(desc(schema.supportTickets.dateEnvoi)).limit(200);
   return (
     <AdminPage title="Support" text="Demandes d’assistance du centre d’aide. Répondez par e-mail puis mettez à jour le statut.">

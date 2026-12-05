@@ -1,14 +1,15 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, eq, gt, lt } from "drizzle-orm";
+import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { db, schema } from "@/server/db";
 import { env } from "@/env";
 
 export const SESSION_COOKIE = "jp_session";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 14; // 14 jours glissants
+const ADMIN_TTL_MS = 8 * 60 * 60 * 1000;
 const ROTATE_AFTER_MS = 1000 * 60 * 60 * 24; // prolonge la session au plus une fois par jour
 
 export type SessionUser = {
@@ -27,6 +28,10 @@ function hashToken(token: string) {
   return createHash("sha256").update(token + env.APP_SECRET).digest("hex");
 }
 
+function adminCredential(passwordHash: string) {
+  return createHash("sha256").update(passwordHash).digest("hex");
+}
+
 async function requestMeta() {
   const h = await headers();
   const forwarded = h.get("x-forwarded-for");
@@ -39,18 +44,26 @@ async function requestMeta() {
  * `persistent: false` (« Rester connecté » décoché) : cookie de session effacé à la fermeture
  * du navigateur, et session serveur limitée à 12 heures.
  */
-export async function createSession(userId: number, { persistent = true }: { persistent?: boolean } = {}) {
+export async function createSession(
+  userId: number,
+  { persistent = true, adminPasswordHash }: { persistent?: boolean; adminPasswordHash?: string } = {},
+) {
   const token = randomBytes(32).toString("base64url");
   const meta = await requestMeta();
-  const expiresAt = new Date(Date.now() + (persistent ? SESSION_TTL_MS : 12 * 60 * 60 * 1000));
-  await db.insert(schema.sessions).values({ id: hashToken(token), userId, userAgent: meta.userAgent, ipAddress: meta.ip, expiresAt });
+  const remember = persistent && !adminPasswordHash;
+  const ttl = adminPasswordHash ? ADMIN_TTL_MS : remember ? SESSION_TTL_MS : 12 * 60 * 60 * 1000;
+  const expiresAt = new Date(Date.now() + ttl);
+  const credential = adminPasswordHash ? adminCredential(adminPasswordHash) : null;
+  await db.insert(schema.sessions).values({
+    id: hashToken(token), userId, userAgent: meta.userAgent, ipAddress: meta.ip, expiresAt, adminCredential: credential,
+  });
   const jar = await cookies();
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: env.NODE_ENV === "production",
     path: "/",
-    ...(persistent ? { expires: expiresAt } : {}),
+    ...(remember ? { expires: expiresAt } : {}),
   });
   // Nettoyage opportuniste des sessions expirées.
   if (Math.random() < 0.05) await db.delete(schema.sessions).where(lt(schema.sessions.expiresAt, new Date())).catch(() => {});
@@ -71,11 +84,13 @@ export async function destroyAllSessions(userId: number) {
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
-  if (!token) return null;
+  if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const id = hashToken(token);
   const rows = await db
     .select({
-      sid: schema.sessions.id,
+      adminCredential: schema.sessions.adminCredential,
+      adminPasswordHash: sql<string | null>`CASE WHEN ${schema.users.role} = 'admin' THEN ${schema.users.motDePasse} END`,
+      createdAt: schema.sessions.createdAt,
       lastSeenAt: schema.sessions.lastSeenAt,
       user: {
         id: schema.users.id,
@@ -94,7 +109,16 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
     .limit(1);
   const row = rows[0];
   if (!row || row.user.isActive !== 1) return null;
-  if (Date.now() - row.lastSeenAt.getTime() > ROTATE_AFTER_MS) {
+  const isAdmin = row.user.role === "admin";
+  if (isAdmin) {
+    const credential = row.adminCredential;
+    if (!row.adminPasswordHash || !credential || !/^[a-f0-9]{64}$/.test(credential)
+      || Date.now() - row.createdAt.getTime() >= ADMIN_TTL_MS
+      || !timingSafeEqual(Buffer.from(credential), Buffer.from(adminCredential(row.adminPasswordHash)))) return null;
+  } else if (row.adminCredential) {
+    return null;
+  }
+  if (!isAdmin && Date.now() - row.lastSeenAt.getTime() > ROTATE_AFTER_MS) {
     await db
       .update(schema.sessions)
       .set({ lastSeenAt: new Date(), expiresAt: new Date(Date.now() + SESSION_TTL_MS) })
@@ -103,7 +127,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   }
   const u = row.user;
   const displayName = `${u.prenom} ${u.nom}`.trim() || u.email.split("@")[0] || "Membre";
-  return { ...u, displayName, isAdmin: u.role === "admin" };
+  return { ...u, displayName, isAdmin };
 });
 
 export async function requireUser(returnTo?: string): Promise<SessionUser> {
@@ -117,7 +141,7 @@ export async function requireUser(returnTo?: string): Promise<SessionUser> {
 
 export async function requireAdmin(): Promise<SessionUser> {
   const user = await getCurrentUser();
-  if (!user) redirect("/connexion?redirect_to=/admin");
+  if (!user) redirect("/admin/connexion");
   if (!user.isAdmin) redirect("/?acces=refuse");
   return user;
 }

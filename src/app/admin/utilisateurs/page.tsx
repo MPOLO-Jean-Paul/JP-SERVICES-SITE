@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import { desc, ilike, or, sql } from "drizzle-orm";
 import { UserPlus } from "lucide-react";
@@ -18,6 +19,7 @@ export const metadata: Metadata = { title: "Utilisateurs" };
 const PER_PAGE = 25;
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string; page?: string }> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
   const page = Math.max(1, Number(sp.page ?? 1) || 1);

@@ -55,6 +55,8 @@ jobs:
         run: pnpm db:migrate
       - name: Tests unitaires
         run: pnpm test
+        env:
+          JP_TEST_ADMIN_DATABASE: "1"
       - name: Ajouter les données de test (CI seulement)
         run: pnpm db:seed
         env:

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import { AdminPage, Panel } from "@/components/admin/ui";
 import { ResourceForm, type FieldDef } from "@/components/admin/resource-form";
@@ -7,6 +8,7 @@ import { saveSettingsAction } from "@/server/actions/admin/content";
 export const metadata: Metadata = { title: "Paramètres du site" };
 
 export default async function ParametresPage() {
+  await requireAdmin();
   const settings = await getSettings();
   const fields: FieldDef[] = SETTING_FIELDS.map((f) => ({ name: f.key, label: f.label, group: f.group, hint: f.help || undefined, type: f.toggle ? "checkbox" : f.multiline ? "textarea" : "text", rows: 3, value: settings[f.key] ?? "", half: !f.multiline && f.group !== "Annonce" }));
   return (

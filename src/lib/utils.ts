@@ -132,7 +132,11 @@ export function isVideoPath(path: string | null | undefined): boolean {
 }
 
 export function safeLocalRedirect(candidate: string | null | undefined, fallback = "/"): string {
-  const value = (candidate ?? "").trim();
+  const value = typeof candidate === "string" ? candidate.trim() : "";
   if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\") || /^\/[a-z]+:/i.test(value)) return fallback;
+  for (const character of value) {
+    const code = character.charCodeAt(0);
+    if (code < 32 || code === 127) return fallback;
+  }
   return value;
 }

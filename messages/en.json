@@ -193,6 +193,21 @@
     "seeAllResults": "See all results"
   },
   "auth": {
+    "admin": {
+      "loginTitle": "Administrator sign-in",
+      "loginIntro": "Sign in to open the JP-Services console.",
+      "setupLink": "Activate or recover my access with a code",
+      "activated": "Your password has been saved. Sign in to open the console.",
+      "setupTitle": "Activate or recover access",
+      "setupIntro": "Enter the temporary code provided by the hosting administrator.",
+      "code": "Administrator code",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm password",
+      "passwordHint": "Use at least 14 characters, including an uppercase letter, a lowercase letter and a digit. Maximum 72 bytes.",
+      "submit": "Save password",
+      "unavailable": "No operation is available. Ask the hosting administrator for a code.",
+      "invalidCode": "The information is incorrect or the code has expired or already been used."
+    },
     "loginTitle": "Welcome back",
     "loginIntro": "Sign in to find your courses, projects and notifications.",
     "email": "E-mail address",
@@ -240,7 +255,7 @@
       "mismatch": "Passwords do not match.",
       "exists": "This e-mail address is already used or awaiting activation.",
       "tooShort": "Password must be at least 8 characters.",
-      "tooLong": "Password must not exceed 128 characters.",
+      "tooLong": "Password must not exceed 72 bytes.",
       "complexity": "Use at least one upper case, one lower case and one digit.",
       "predictable": "Choose a less predictable password.",
       "codeInvalid": "Invalid or expired code.",

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import { sql } from "drizzle-orm";
 import { stat, mkdir, writeFile, unlink } from "node:fs/promises";
@@ -56,6 +57,7 @@ async function runChecks(): Promise<Check[]> {
 const ICON = { ok: <CheckCircle2 className="size-5 text-emerald-600" />, warn: <CircleAlert className="size-5 text-amber-600" />, error: <XCircle className="size-5 text-red-600" /> };
 
 export default async function SantePage() {
+  await requireAdmin();
   const checks = await runChecks();
   return (
     <AdminPage title="Santé du système" text="Diagnostic de la configuration de production. Aucune donnée sensible n’est affichée.">

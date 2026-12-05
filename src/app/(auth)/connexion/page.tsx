@@ -24,12 +24,15 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       title={t("loginTitle")}
       intro={t("loginIntro")}
       footer={
+        <>
         <p>
           {t("noAccount")}{" "}
           <Link href={`/inscription${redirectTo ? `?redirect_to=${encodeURIComponent(redirectTo)}` : ""}`} className="font-semibold text-primary hover:underline">
             {t("createAccount")}
           </Link>
         </p>
+        <p className="mt-3"><Link href="/admin/connexion" className="font-semibold text-primary hover:underline">{t("admin.loginTitle")}</Link></p>
+        </>
       }
     >
       {notice ? (

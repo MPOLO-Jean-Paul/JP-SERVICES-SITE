@@ -57,7 +57,7 @@
   #main-content .jp-hero-main h1 {
     max-width: 18ch;
     margin-block: 21px 26px;
-    font-size: clamp(3.12rem, 4.35vw, 4.8rem);
+    font-size: clamp(2.75rem, 2.6rem + 1vw, 3.75rem);
     font-weight: 680;
     line-height: 1.075;
     letter-spacing: -.058em;
@@ -291,7 +291,6 @@
 
 @media (min-width: 1440px) {
   #main-content .jp-hero .jp-hero-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
-  #main-content .jp-hero-main h1 { font-size: clamp(4rem, 4.25vw, 4.95rem); }
   #main-content .jp-hero-art { width: min(100%, 670px); }
   #main-content .jp-areas-layout { gap: 100px; }
 }

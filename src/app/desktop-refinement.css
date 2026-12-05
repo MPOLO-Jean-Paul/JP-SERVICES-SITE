@@ -159,13 +159,18 @@
   #site-header .jp-header-inner {
     display: grid;
     grid-template-columns: 51px minmax(0, 1fr) max-content;
-    column-gap: clamp(13px, 1.6vw, 28px);
+    column-gap: clamp(12px, 1.35vw, 24px);
     min-height: 78px;
   }
+  /* Place explicitly so a responsive drawer trigger cannot shift the grid. */
+  #site-header .jp-header-inner > button[aria-controls="mobile-drawer"] { display: none; }
+  #site-header .jp-site-logo { grid-area: 1 / 1; }
   #site-header .jp-header-navigation {
+    grid-area: 1 / 2;
     width: 100%;
     margin: 0;
   }
+  #site-header .jp-header-actions { grid-area: 1 / 3; }
   #site-header nav[aria-label="Menu principal"] {
     display: flex;
     align-items: center;
@@ -177,7 +182,7 @@
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    padding-inline: clamp(8px, .68vw, 12px);
+    padding-inline: clamp(7px, .58vw, 11px);
     color: var(--copy);
     border: 1px solid transparent;
     border-radius: 12px;

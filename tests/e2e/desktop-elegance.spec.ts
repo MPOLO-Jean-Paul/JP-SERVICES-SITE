@@ -106,6 +106,7 @@ test("La recherche devient lisible sur grand écran sans changer le mobile", asy
   const search = page.locator("#site-header .jp-header-search-trigger");
   const label = search.locator(".jp-header-search-text");
   const kbd = search.locator(".jp-header-search-kbd");
+  const searchDialog = page.getByRole("dialog").and(page.getByTestId("global-search-dialog"));
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -123,14 +124,17 @@ test("La recherche devient lisible sur grand écran sans changer le mobile", asy
   await expect(kbd).toBeVisible();
 
   await search.click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(searchDialog).toBeVisible();
+  await expect(searchDialog.getByRole("combobox")).toBeFocused();
   await expect(search).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(searchDialog).toBeHidden();
+  await expect(search).toHaveAttribute("aria-expanded", "false");
 
   await page.keyboard.press("Control+k");
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(searchDialog).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(searchDialog).toBeHidden();
 });
 
 test("L'en-tête reste collant sans mouvement ni débordement après le défilement", async ({ page }) => {

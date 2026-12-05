@@ -316,7 +316,11 @@ test("à 1024 px, la navigation reste compacte et accessible", async ({page,isMo
   await page.goto("/");
   const mobileTrigger=page.locator('button[aria-controls="mobile-drawer"]');
   await expect(mobileTrigger).toBeVisible();
-  await expect(page.getByRole("navigation",{name:"Menu principal"})).toBeHidden();
+  const nav = page.getByRole("navigation",{name:"Menu principal"});
+  await expect(nav).toBeVisible();
+  // À cette largeur, deux rubriques prioritaires restent visibles avec le tiroir complet.
+  await expect(nav.locator("a.jp-nav-link:visible")).toHaveCount(2);
+  await expect(nav.locator('a[href="/formations"]')).toBeVisible();
   await mobileTrigger.click();
   await expect(page.locator("#mobile-drawer")).toBeVisible();
   await page.locator('#mobile-drawer a[href="/formations"]').click();

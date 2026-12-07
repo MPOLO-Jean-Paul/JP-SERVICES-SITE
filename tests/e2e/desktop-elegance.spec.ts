@@ -62,7 +62,7 @@ test("Le nouvel en-tête desktop ne chevauche ni le menu ni les actions", async 
 
     const sizes = await page.evaluate(() => {
       const nav = document.querySelector<HTMLElement>('#site-header nav[aria-label="Menu principal"]')!;
-      const links = [...nav.querySelectorAll("a.jp-nav-link")];
+      const links = [...nav.querySelectorAll("a.jp-nav-link, .jp-explore-trigger")];
       const actions = document.querySelector<HTMLElement>("#site-header .jp-header-actions")!;
       const logo = document.querySelector<HTMLElement>("#site-header .jp-site-logo")!;
       return {
@@ -130,11 +130,29 @@ test("La recherche devient lisible sur grand écran sans changer le mobile", asy
   await page.keyboard.press("Escape");
   await expect(searchDialog).toBeHidden();
   await expect(search).toHaveAttribute("aria-expanded", "false");
+  await expect(search).toBeFocused();
 
   await page.keyboard.press("Control+k");
   await expect(searchDialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(searchDialog).toBeHidden();
+});
+
+test("L’exploration desktop expose les rubriques et rend le focus à la fermeture", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: "Explorer", exact: true });
+  const panel = page.getByRole("dialog", { name: "Explorer", exact: true });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Centre d’aide" })).toHaveAttribute("href", "/aide");
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await trigger.click();
+  await expect(panel).toBeVisible();
 });
 
 test("L'en-tête reste collant sans mouvement ni débordement après le défilement", async ({ page }) => {

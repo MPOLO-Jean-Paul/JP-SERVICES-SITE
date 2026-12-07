@@ -27,7 +27,7 @@ export async function SiteHeader() {
   return (
     <>
       {announcement && !announcementClosed ? <AnnouncementBar text={announcement} href={announcementHref} label={settings.annonce_lien_label || "En savoir plus"} /> : null}
-      <header className="glass sticky top-0 z-40 border-b" id="site-header">
+      <header className="jp-masthead glass sticky top-0 z-40 border-b" id="site-header">
         <div className="shell jp-header-inner flex h-16 items-center gap-2.5 sm:gap-3">
           <MobileDrawer user={publicUser} logoutAction={logoutAction} preview={preview} />
           <Link href="/" className="jp-site-logo flex items-center gap-2" aria-label="JP-Services — Accueil">

@@ -9,6 +9,7 @@ import { NewsletterForm } from "./newsletter-form";
 import { OpenCookiesButton } from "./cookie-consent";
 import { LanguageMenu } from "./language-menu";
 import { PwaInstall } from "./pwa-install";
+import { FooterGroup } from "./footer-group";
 
 export async function SiteFooter() {
   const [t, tn, user, s, locale] = await Promise.all([getTranslations("footer"), getTranslations("nav"), getCurrentUser(), getSettings(), getLocale()]);
@@ -68,7 +69,7 @@ export async function SiteFooter() {
   ];
 
   return (
-    <footer className="jp-site-footer border-t bg-canvas-soft">
+    <footer className="jp-site-footer jp-editorial-footer border-t">
       <div className="shell">
         <div className="jp-footer-intro grid gap-12 border-b py-14 sm:py-16 lg:grid-cols-[1.15fr_.85fr] lg:items-center">
           <div className="relative">
@@ -95,7 +96,7 @@ export async function SiteFooter() {
       </div>
 
       <div className="shell jp-footer-directory grid grid-cols-2 gap-x-7 gap-y-10 py-12 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr] lg:gap-x-12 lg:py-16">
-        <div className="col-span-2 lg:col-span-1">
+        <div className="jp-footer-brand col-span-2 lg:col-span-1">
           <Link href="/" className="inline-flex items-center gap-3" aria-label="JP-Services — Accueil">
             <LogoMark className="size-9" />
           </Link>
@@ -114,21 +115,7 @@ export async function SiteFooter() {
             <PwaInstall variant="text" />
           </div>
         </div>
-        {cols.map((col) => (
-          <nav className="jp-footer-navigation" key={col.title} aria-label={col.title}>
-            <p className="border-b pb-3 text-[12px] font-semibold text-ink">{col.title}</p>
-            <ul className="mt-3 space-y-1">
-              {col.links.map((l) => (
-                <li key={l.href + l.label}>
-                  <Link href={l.href} className="group inline-flex min-h-9 items-center gap-1 py-1 text-[12px] leading-[1.45] text-copy transition-colors hover:text-primary">
-                    {l.label}
-                    <MaterialIcon name="north_east" size={20} className="size-3 opacity-0 transition group-hover:opacity-100" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ))}
+        {cols.map(col => <FooterGroup key={col.title} title={col.title} links={col.links} />)}
       </div>
 
       <div className="border-t">

@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { MaterialIcon } from "@/components/ui/material-symbol";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,7 @@ export function SearchPalette({ triggerClassName, compact, desktopExpanded = fal
   const tn = useTranslations("nav");
   const [open, setOpen] = useState(false);
   const [requested, setRequested] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -33,6 +34,7 @@ export function SearchPalette({ triggerClassName, compact, desktopExpanded = fal
     <>
       <button
         type="button"
+        ref={trigger}
         aria-label={tn("searchLabel")}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -45,7 +47,7 @@ export function SearchPalette({ triggerClassName, compact, desktopExpanded = fal
         <MaterialIcon name="search" size={20} />
         {compact && desktopExpanded ? (
           <>
-            <span className="jp-header-search-text" aria-hidden="true">{tn("searchLabel")}</span>
+            <span className="jp-header-search-text" aria-hidden="true">{tn("searchShort")}</span>
             <kbd className="jp-header-search-kbd" aria-hidden="true">Ctrl K</kbd>
           </>
         ) : null}
@@ -56,7 +58,7 @@ export function SearchPalette({ triggerClassName, compact, desktopExpanded = fal
           </>
         )}
       </button>
-      {requested ? <SearchDialog open={open} onOpenChange={setOpen} /> : null}
+      {requested ? <SearchDialog open={open} onOpenChange={setOpen} onDismiss={() => trigger.current?.focus()} /> : null}
     </>
   );
 }

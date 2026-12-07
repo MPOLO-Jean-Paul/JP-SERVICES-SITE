@@ -24,7 +24,11 @@ const PAGES = [
 const normalizeSearch = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /** Fenêtre de recherche (chargée seulement à la première ouverture, voir SearchPalette). */
-export function SearchDialog({ open, onOpenChange: setOpen }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function SearchDialog({ open, onOpenChange: setOpen, onDismiss }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onDismiss: () => void;
+}) {
   const t = useTranslations("search");
   const tn = useTranslations("nav");
   const locale = useLocale();
@@ -34,6 +38,7 @@ export function SearchDialog({ open, onOpenChange: setOpen }: { open: boolean; o
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const navigating = useRef(false);
 
   useEffect(() => {
     abortRef.current?.abort();
@@ -69,6 +74,7 @@ export function SearchDialog({ open, onOpenChange: setOpen }: { open: boolean; o
 
   const go = useCallback(
     (href: string) => {
+      navigating.current = true;
       setOpen(false);
       window.dispatchEvent(new Event("jp:navigation-start"));
       router.push(href);
@@ -84,7 +90,13 @@ export function SearchDialog({ open, onOpenChange: setOpen }: { open: boolean; o
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="jp-scrim fixed inset-0 z-50 bg-black/55 backdrop-blur-sm" />
-        <DialogPrimitive.Content data-testid="global-search-dialog" className="fixed left-1/2 top-[8vh] z-50 w-[calc(100%-1.5rem)] max-w-2xl -translate-x-1/2 overflow-hidden rounded-xl border bg-panel shadow-lg jp-window focus:outline-none">
+        <DialogPrimitive.Content data-testid="global-search-dialog"
+          className="jp-editorial-search fixed left-1/2 top-[8vh] z-50 w-[calc(100%-1.5rem)] max-w-2xl -translate-x-1/2 overflow-hidden rounded-xl border bg-panel shadow-lg jp-window focus:outline-none"
+          onCloseAutoFocus={event => {
+            event.preventDefault();
+            if (!navigating.current) onDismiss();
+            navigating.current = false;
+          }}>
           <DialogPrimitive.Title className="sr-only">{tn("searchLabel")}</DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">{t("hint")}</DialogPrimitive.Description>
           <Command shouldFilter={false} label={tn("searchLabel")}>

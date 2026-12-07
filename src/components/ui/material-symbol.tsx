@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import {
- ArrowRight, ArrowUp, ArrowUpRight, Bell, BookOpen, CalendarCheck, CalendarDays,
+ ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Bell, BookOpen, CalendarCheck, CalendarDays,
  Check, ChevronDown, ChevronRight, CircleHelp, Clock3, Contrast, Download, FileText,
  FolderOpen, GraduationCap, Grid2X2, Handshake, Headset, Info, Languages, LayoutGrid,
  LockKeyhole, LogOut, Mail, MapPin, Menu, MessageSquareText, Monitor, Moon, Newspaper,
@@ -14,7 +14,7 @@ type Props={name:string;size?:number;filled?:boolean;className?:string};
 /** Local SVG symbols: no Google Fonts dependence and no broken text ligatures on slow mobile connections. */
 const icons: Record<string,LucideIcon>={
  menu:Menu,close:X,search:Search,help:CircleHelp,north_east:ArrowUpRight,
- arrow_forward:ArrowRight,arrow_upward:ArrowUp,chevron_right:ChevronRight,
+ arrow_forward:ArrowRight,arrow_back:ArrowLeft,arrow_upward:ArrowUp,chevron_right:ChevronRight,
  keyboard_arrow_down:ChevronDown,check:Check,school:GraduationCap,apps:LayoutGrid,
  workspaces:Users,rocket_launch:Rocket,videocam:Video,video:Video,
  download:Download,folder_open:FolderOpen,account_tree:Network,

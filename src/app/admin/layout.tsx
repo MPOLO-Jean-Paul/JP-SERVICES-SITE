@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireAdmin();
   return (
-    <div className="flex min-h-dvh flex-col lg:flex-row">
+    <div className="jp-admin-workspace flex min-h-dvh flex-col lg:flex-row">
       <AdminSidebar user={{ displayName: user.displayName, email: user.email, photoProfil: user.photoProfil }} logoutAction={logoutAction} />
       <main id="main-content" className="min-w-0 flex-1">{children}</main>
     </div>

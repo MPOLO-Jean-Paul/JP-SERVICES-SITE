@@ -116,6 +116,41 @@ test("les liens principaux sont accessibles directement au clavier sur ordinateu
   await expect(page).toHaveURL(/\/projets$/);
 });
 
+test("le panneau mobile conserve le focus entre les niveaux", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  const trigger = page.locator('button[aria-controls="mobile-drawer"]');
+  const drawer = page.locator("#mobile-drawer");
+  await trigger.click();
+  const group = drawer.getByRole("button", { name: "Ressources" });
+  await group.click();
+  const back = drawer.getByRole("button", { name: "Retour" });
+  await expect(back).toBeFocused();
+  await expect(drawer.getByRole("link", { name: "Centre d’aide" })).toHaveAttribute("href", "/aide");
+  await back.click();
+  await expect(group).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test("les liens du pied de page sont dépliables sur mobile et visibles sur ordinateur", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  await page.goto("/");
+  const group = page.locator("footer").getByRole("navigation", { name: "Services et communauté" });
+  const trigger = group.getByRole("button", { name: "Services et communauté" });
+  const news = group.locator('a[href="/actualites"]');
+  await expect(news).toBeHidden();
+  await trigger.click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect(news).toBeVisible();
+  await trigger.click();
+  await expect(news).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(trigger).toBeHidden();
+  await expect(news).toBeVisible();
+});
+
 test("le formulaire de contact conserve le sujet transmis depuis SCOLIA Pro", async ({page}) => {
   await page.goto("/contact?sujet=SCOLIA%20Pro");
   await expect(page.locator("#sujet")).toHaveValue("SCOLIA Pro");

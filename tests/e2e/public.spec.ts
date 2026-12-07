@@ -55,6 +55,59 @@ test("la recherche globale s’ouvre au clavier", async ({ page, isMobile }) => 
   await expect(page.getByRole("option").first()).toBeVisible();
 });
 
+test("la page de recherche permet de relancer une requête sur petit écran", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/recherche?q=logiciel&q=zzz");
+  const form = page.getByRole("search", { name: "Recherche dans les contenus" });
+  const query = form.getByLabel("Mot-clé");
+  await expect(query).toHaveValue("logiciel");
+  await query.fill("zzzzz-introuvable");
+  await form.getByRole("button", { name: "Rechercher" }).click();
+  await expect(page.getByRole("heading", { name: "Aucun résultat" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+});
+
+test("la newsletter affiche les thèmes enregistrés, y compris une sélection vide", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto("/newsletter/preferences");
+  await page.getByRole("link", { name: "abonnez-vous à nouveau" }).click();
+  const subscription = page.locator("#newsletter form");
+  await subscription.locator('input[type="email"]').fill(`newsletter-${testInfo.project.name}@exemple.test`);
+  await subscription.locator('button[type="submit"]').click();
+  await subscription.getByRole("link", { name: "Gérer mes préférences" }).click();
+  const preferences = page.getByRole("form", { name: "Préférences de la newsletter" });
+  const themes = preferences.getByRole("checkbox");
+  for (const theme of await themes.all()) await theme.uncheck();
+  await preferences.getByRole("button", { name: "Enregistrer mes préférences" }).click();
+  await expect(preferences.getByRole("status")).toContainText("Vos préférences sont enregistrées.");
+  await expect(preferences.locator('input:checked')).toHaveCount(0);
+  await page.reload();
+  await expect(themes).toHaveCount(5);
+  await expect(preferences.locator('input:checked')).toHaveCount(0);
+});
+
+test("le sommaire juridique et les onglets de formation dégagent la section demandée", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/conditions");
+  const toc = page.getByRole("navigation", { name: "Sommaire" });
+  const first = toc.getByRole("link").first();
+  const target = await first.getAttribute("href");
+  await first.click();
+  await expect(page).toHaveURL(new RegExp(`${target}$`));
+  await expect.poll(async () => page.locator(`${target} h2`).evaluate(heading =>
+    heading.getBoundingClientRect().top >= document.querySelector("#site-header")!.getBoundingClientRect().bottom
+  )).toBe(true);
+
+  await page.goto("/formations");
+  await page.locator('article h3 a[href^="/formations/"]').first().click();
+  const tabs = page.getByRole("navigation", { name: "Sections de la formation" });
+  await tabs.getByRole("link", { name: "Compétences" }).click();
+  await expect(page).toHaveURL(/#competences$/);
+  await expect.poll(async () => page.locator("#competences h2").evaluate(heading =>
+    heading.getBoundingClientRect().top >= document.querySelector(".jp-course-tabs")!.getBoundingClientRect().bottom
+  )).toBe(true);
+});
+
 test("la sonde indépendante identifie la nouvelle révision et vérifie les tables", async ({request}) => {
   const response = await request.get("/api/readiness");
   expect(response.status()).toBe(200);

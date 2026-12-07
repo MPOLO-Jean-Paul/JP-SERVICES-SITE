@@ -6,7 +6,23 @@ import { RingVisual, type Tone } from "./ring-visual";
 
 export type Crumb = { href?: string; label: string };
 
-export function PageHeader({ title, crumbs, text, actions, illustration, tone, className }: {
+export function Breadcrumbs({ items }: { items: Crumb[] }) {
+  return (
+    <nav aria-label="Fil d’Ariane" className="jp-breadcrumb">
+      <ol>
+        <li><Link href="/">Accueil</Link></li>
+        {items.map((item) => (
+          <li key={item.href ?? item.label}>
+            <ChevronRight size={14} aria-hidden="true" />
+            {item.href ? <Link href={item.href}>{item.label}</Link> : <span aria-current="page">{item.label}</span>}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+export function PageHeader({ title, icon: Icon, crumbs, text, actions, illustration, tone, className, badges, meta, detail }: {
   title: string;
   icon?: LucideIcon;
   crumbs?: Crumb[];
@@ -16,22 +32,24 @@ export function PageHeader({ title, crumbs, text, actions, illustration, tone, c
   illustration?: string;
   tone?: Tone;
   className?: string;
+  badges?: React.ReactNode;
+  meta?: React.ReactNode;
+  detail?: boolean;
 }) {
-  return <div className={cn("jp-page-heading border-b", className)}>
-    <div className="shell jp-page-heading-layout">
-      <div className="min-w-0">
-        <nav aria-label="Fil d’Ariane" className="jp-breadcrumb">
-          <Link href="/">Accueil</Link>
-          {(crumbs ?? [{ label: title }]).map((c,i)=><span key={i} className="inline-flex min-w-0 items-center gap-1.5">
-            <ChevronRight size={14} aria-hidden="true"/>
-            {c.href ? <Link href={c.href}>{c.label}</Link> : <span aria-current="page">{c.label}</span>}
-          </span>)}
-        </nav>
-        <h1>{title}</h1>
+  return <header className={cn("jp-page-heading border-b", detail && "jp-page-heading-detail", className)}>
+    <div className={cn(detail ? "shell-narrow" : "shell", "jp-page-heading-layout")}>
+      <div className="jp-page-heading-copy min-w-0">
+        <Breadcrumbs items={crumbs ?? [{ label: title }]} />
+        {badges ? <div className="jp-page-heading-badges">{badges}</div> : null}
+        <div className="jp-page-heading-title">
+          {Icon && !illustration && !detail ? <span className="jp-page-heading-icon"><Icon aria-hidden="true" /></span> : null}
+          <h1>{title}</h1>
+        </div>
         {text ? <p className="jp-page-heading-lead">{text}</p> : null}
+        {meta ? <div className="jp-page-heading-meta">{meta}</div> : null}
       </div>
       {actions ? <div className="jp-page-heading-actions">{actions}</div> : null}
       {illustration ? <RingVisual src={illustration} tone={tone} size="md" className="jp-page-heading-art" /> : null}
     </div>
-  </div>;
+  </header>;
 }

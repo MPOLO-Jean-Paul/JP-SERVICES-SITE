@@ -1,26 +1,31 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { cn } from "@/lib/utils";
+
+const control = "jp-pagination-control";
 
 export function Pagination({ page, totalPages, hrefFor }: { page: number; totalPages: number; hrefFor: (p: number) => string }) {
   if (totalPages <= 1) return null;
   const pages = Array.from({ length: totalPages }, (_, i) => i + 1).filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1);
   return (
-    <nav className="mt-10 flex items-center justify-center gap-1.5" aria-label="Pagination">
-      <Link aria-disabled={page <= 1} className={cn("inline-flex size-10 items-center justify-center rounded-full border hover:bg-panel-2", page <= 1 && "pointer-events-none opacity-40")} href={hrefFor(Math.max(1, page - 1))}>
-        <ChevronLeft className="size-4" />
-      </Link>
+    <nav className="jp-pagination" aria-label="Pagination">
+      {page > 1 ? (
+        <Link className={control} href={hrefFor(page - 1)} aria-label="Page précédente"><ChevronLeft className="size-4" aria-hidden="true" /></Link>
+      ) : (
+        <span className={control} aria-hidden="true"><ChevronLeft className="size-4" /></span>
+      )}
       {pages.map((p, i) => (
-        <span key={p} className="flex items-center gap-1.5">
-          {i > 0 && pages[i - 1]! < p - 1 ? <span className="px-1 text-muted">…</span> : null}
-          <Link aria-current={p === page ? "page" : undefined} className={cn("inline-flex size-10 items-center justify-center rounded-full border text-sm font-medium hover:bg-panel-2", p === page && "border-primary bg-primary text-white hover:bg-primary")} href={hrefFor(p)}>
-            {p}
-          </Link>
+        <span key={p} className="jp-pagination-group">
+          {i > 0 && pages[i - 1]! < p - 1 ? <span className="text-muted" aria-hidden="true">…</span> : null}
+          {p === page ? <span aria-current="page" className={control}><span className="sr-only">Page </span>{p}</span> : (
+            <Link className={control} href={hrefFor(p)} aria-label={`Page ${p}`}>{p}</Link>
+          )}
         </span>
       ))}
-      <Link aria-disabled={page >= totalPages} className={cn("inline-flex size-10 items-center justify-center rounded-full border hover:bg-panel-2", page >= totalPages && "pointer-events-none opacity-40")} href={hrefFor(Math.min(totalPages, page + 1))}>
-        <ChevronRight className="size-4" />
-      </Link>
+      {page < totalPages ? (
+        <Link className={control} href={hrefFor(page + 1)} aria-label="Page suivante"><ChevronRight className="size-4" aria-hidden="true" /></Link>
+      ) : (
+        <span className={control} aria-hidden="true"><ChevronRight className="size-4" /></span>
+      )}
     </nav>
   );
 }

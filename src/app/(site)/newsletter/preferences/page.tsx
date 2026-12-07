@@ -17,8 +17,19 @@ export default async function PrefsPage({ searchParams }: { searchParams: Promis
   const sub = valid ? (await db.select().from(schema.newsletterSubscribers).where(eq(schema.newsletterSubscribers.email, email)).limit(1))[0] : undefined;
   return (
     <>
-      <PageHeader title="Préférences newsletter" icon={MailCheck} text="Gérez les thèmes de la newsletter JP-Services ou désinscrivez-vous à tout moment." />
-      <section className="section"><div className="shell-narrow">{valid ? <div className="card p-6 sm:p-8"><p className="text-sm text-copy">Préférences pour <strong className="text-ink">{email}</strong>{sub?.statut === "desinscrit" ? " (actuellement désinscrit)" : ""}.</p><div className="mt-6"><PrefsForm email={email} token={sp.t ?? ""} themes={(sub?.themes ?? "").split(",").filter(Boolean)} /></div></div> : <Alert tone="danger" title="Lien invalide">Ce lien de préférences n’est pas valide ou a été modifié. Utilisez le lien reçu dans un e-mail ou abonnez-vous à nouveau depuis le pied de page.</Alert>}</div></section>
+      <PageHeader className="jp-page-heading-compact" title="Préférences newsletter" icon={MailCheck} text="Gérez les thèmes de la newsletter JP-Services ou désinscrivez-vous à tout moment." />
+      <section className="jp-interior-section">
+        <div className="shell-narrow">
+          {valid ? (
+            <div className="card jp-interior-card p-5 sm:p-8">
+              <p className="text-sm text-copy [overflow-wrap:anywhere]">Préférences pour <strong className="text-ink">{email}</strong>{sub?.statut === "desinscrit" ? " (actuellement désinscrit)" : ""}.</p>
+              <div className="mt-6"><PrefsForm key={email} email={email} token={sp.t ?? ""} themes={sub?.themes.split(",").filter(Boolean)} /></div>
+            </div>
+          ) : (
+            <Alert tone="danger" title="Lien invalide">Ce lien de préférences n’est pas valide ou a été modifié. Utilisez le lien reçu dans un e-mail ou <a href="#newsletter" className="font-semibold underline underline-offset-4">abonnez-vous à nouveau</a>.</Alert>
+          )}
+        </div>
+      </section>
     </>
   );
 }

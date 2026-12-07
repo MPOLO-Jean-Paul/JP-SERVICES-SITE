@@ -1,0 +1,244 @@
+/* Les gabarits intérieurs reprennent les repères de la vitrine JP-Services. */
+:root {
+  --jp-masthead-height: 69px;
+  --jp-interior-radius: 16px;
+  --jp-interior-padding: clamp(1.125rem, 3vw, 2rem);
+}
+
+@media (min-width: 1280px) {
+  :root { --jp-masthead-height: 79px; }
+}
+
+.jp-interior-section { padding-block: clamp(2rem, 5vw, 4.75rem); }
+.jp-interior-tint { background: var(--jp-surface-tint); }
+.jp-interior-card {
+  min-width: 0;
+  border-color: var(--jp-rule);
+  border-radius: var(--jp-interior-radius);
+  overflow-wrap: anywhere;
+}
+
+.jp-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25rem .45rem;
+}
+.jp-breadcrumb li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: .45rem;
+  line-height: 1.5;
+}
+.jp-breadcrumb li > svg { flex: none; color: var(--muted); }
+.jp-breadcrumb li :is(a, span) { overflow-wrap: anywhere; }
+.jp-breadcrumb li a { text-underline-offset: 3px; }
+.jp-breadcrumb li a:hover { color: var(--primary); text-decoration: underline; }
+.jp-breadcrumb [aria-current="page"] { color: var(--copy); }
+
+#main-content .jp-page-heading-layout { gap: clamp(1rem, 3vw, 2.5rem); }
+.jp-page-heading-title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: clamp(.65rem, 1.6vw, 1rem);
+  margin-block-start: clamp(1rem, 2.3vw, 1.65rem);
+}
+#main-content .jp-page-heading h1 {
+  margin: 0;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.jp-page-heading-icon {
+  display: grid;
+  flex: none;
+  width: clamp(2.25rem, 4vw, 3.25rem);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid var(--jp-rule);
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.jp-page-heading-icon svg { width: 52%; height: 52%; }
+.jp-page-heading-badges { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.jp-page-heading-badges + .jp-page-heading-title { margin-block-start: .75rem; }
+#main-content .jp-page-heading-compact .jp-page-heading-layout,
+#main-content .jp-page-heading-detail .jp-page-heading-layout { padding-block: clamp(1.65rem, 4vw, 3.75rem); }
+#main-content .jp-page-heading-detail .jp-page-heading-layout { display: block; }
+#main-content .jp-page-heading-detail h1 { font-size: clamp(1.8rem, 4.6vw, 3.2rem); }
+.jp-page-heading-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .85rem 1.25rem;
+  margin-block-start: clamp(1rem, 2.4vw, 1.5rem);
+  padding-block-start: .85rem;
+  border-block-start: 1px solid var(--jp-rule);
+  color: var(--copy);
+  font-size: .875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.jp-reading-body { padding-block: clamp(1.75rem, 5vw, 4rem); overflow-wrap: anywhere; }
+.jp-reading-media { padding-block-start: clamp(1.25rem, 3vw, 2.25rem); }
+.jp-reading-body .jp-reading-text, .jp-reading-text {
+  max-width: 70ch;
+  font-size: clamp(1rem, .95rem + .3vw, 1.15rem);
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.jp-reading-note {
+  border: 1px solid var(--jp-rule);
+  border-inline-start: 3px solid var(--primary);
+  border-radius: 10px;
+  background: var(--jp-surface-tint);
+}
+.jp-discussion-replies { padding-block-start: 1.25rem; border-block-start: 1px solid var(--jp-rule); }
+.jp-news-feature { background: var(--jp-surface-tint); }
+.jp-news-feature a:focus-visible { outline: 2px solid var(--primary); outline-offset: -4px; }
+.jp-wrap-button { max-width: 100%; height: auto; min-height: 44px; white-space: normal; text-align: center; overflow-wrap: anywhere; }
+
+/* Recherche, pagination, aide et documents. */
+.jp-results-form { display: grid; gap: .65rem; padding: var(--jp-interior-padding); }
+.jp-results-input { display: grid; gap: .65rem; }
+@media (min-width: 540px) {
+  .jp-results-input { grid-template-columns: minmax(0, 1fr) auto; }
+}
+.jp-results-group h2 {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: 1rem var(--jp-interior-padding);
+  border-block-end: 1px solid var(--jp-rule);
+  border-radius: var(--jp-interior-radius) var(--jp-interior-radius) 0 0;
+  background: var(--jp-surface-tint);
+  color: var(--jp-content-ink);
+  font-size: 1rem;
+}
+.jp-results-group svg { width: 1rem; height: 1rem; flex: none; color: var(--primary); }
+.jp-results-group li a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 44px;
+  padding: .85rem var(--jp-interior-padding);
+}
+.jp-results-group li a:hover { background: var(--primary-soft); color: var(--primary); }
+.jp-results-group li a:focus-visible { outline: 2px solid var(--primary); outline-offset: -3px; }
+.jp-results-group li:last-child a { border-radius: 0 0 var(--jp-interior-radius) var(--jp-interior-radius); }
+.jp-pagination, .jp-pagination-group { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35rem; }
+.jp-pagination { margin-block-start: clamp(1.5rem, 4vw, 2.75rem); }
+.jp-pagination-control {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding-inline: .4rem;
+  border: 1px solid var(--jp-rule);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--copy);
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+a.jp-pagination-control:hover { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+.jp-pagination-control[aria-current="page"] { background: var(--jp-action-blue); color: white; font-weight: 650; }
+.jp-pagination-control[aria-hidden="true"] { opacity: .45; }
+.jp-legal-toc { border-color: var(--jp-rule); }
+.jp-legal-layout .jp-legal-section { scroll-margin-block-start: calc(var(--jp-masthead-height) + 1.25rem); }
+.jp-legal-section:target h2 { color: var(--primary); }
+.jp-legal-section .prose-jp { line-height: 1.7; }
+.jp-legal-section .prose-jp li + li { margin-block-start: .35rem; }
+@media (min-width: 1024px) {
+  .jp-legal-toc {
+    top: calc(var(--jp-masthead-height) + 1rem);
+    max-height: calc(100dvh - var(--jp-masthead-height) - 2rem);
+    overflow-y: auto;
+  }
+}
+#main-content :is(.jp-help-topic, .jp-help-faq, .jp-public-form-panel, .jp-contact-aside, .jp-contact-main, .jp-mission-card) { border-color: var(--jp-rule); }
+#main-content .jp-help-faq details[open] { background: var(--jp-surface-tint); }
+#main-content .jp-contact-aside { background: var(--jp-surface-tint); }
+.jp-contact-line :is(strong, span) { overflow-wrap: anywhere; }
+#newsletter { scroll-margin-block-start: calc(var(--jp-masthead-height) + 1rem); }
+
+/* Fiches et parcours d’apprentissage. */
+.jp-course-detail-hero {
+  border-color: var(--jp-rule);
+  background: linear-gradient(110deg, var(--panel), var(--jp-surface-tint));
+}
+.jp-course-detail-intro h1 { color: var(--jp-content-ink); line-height: 1.16; overflow-wrap: anywhere; }
+.jp-course-detail-intro .jp-breadcrumb { border-inline-start: 2px solid var(--color-accent-500); padding-inline-start: .65rem; }
+.jp-course-facts dt svg, .jp-course-benefit > svg { color: var(--primary); }
+.jp-course-facts, .jp-course-enroll-card { border-color: var(--jp-rule); }
+.jp-course-tabs { top: var(--jp-masthead-height); border-color: var(--jp-rule); background: var(--panel); }
+.jp-course-tabs + section :is(#apercu, #competences, #methode, #programme) {
+  scroll-margin-block-start: calc(var(--jp-masthead-height) + 3.75rem);
+}
+.jp-course-tabs .jp-course-tab:hover { background: var(--primary-soft); color: var(--primary); }
+.jp-course-accordion details[open] { background: var(--jp-surface-tint); }
+.jp-visio-room { min-height: clamp(238px, 44vw, 330px); }
+.jp-visio-status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  text-align: center;
+}
+.jp-solution-hero, .jp-not-found { background: linear-gradient(135deg, var(--panel), var(--jp-surface-tint)); }
+.jp-solution-facts li { padding: .45rem .75rem; border: 1px solid var(--jp-rule); border-radius: 9px; background: var(--panel); }
+
+/* Compte, espace membre et console. */
+.jp-auth-main { background: linear-gradient(150deg, var(--canvas) 40%, var(--jp-surface-tint)); }
+.jp-auth-card {
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid var(--jp-rule);
+  border-radius: var(--jp-interior-radius);
+  background: var(--panel);
+}
+.jp-auth-card > .h1, .jp-member-heading h1, .jp-admin-heading h1 { color: var(--jp-content-ink); }
+.jp-auth-card > .h1::before {
+  content: "";
+  display: block;
+  width: 32px;
+  height: 3px;
+  margin-block-end: .75rem;
+  border-radius: 2px;
+  background: var(--color-accent-500);
+}
+.jp-auth-content { max-width: 500px; }
+.jp-auth-fields :is(button, a).jp-md3-button, .jp-admin-heading-actions > a { height: auto; min-height: 44px; white-space: normal; text-align: center; }
+.jp-member-heading, .jp-admin-heading {
+  padding: var(--jp-interior-padding);
+  border: 1px solid var(--jp-rule);
+  border-inline-start: 3px solid var(--primary);
+  border-radius: var(--jp-interior-radius);
+  background: linear-gradient(110deg, var(--panel), var(--jp-surface-tint));
+}
+.jp-member-shell .jp-member-account, .jp-member-content .jp-empty-state { border-color: var(--jp-rule); }
+.jp-admin-heading-actions { flex-shrink: 0; }
+.jp-admin-workspace .jp-admin-panel { border-radius: var(--jp-interior-radius); }
+.jp-admin-panel-head {
+  border-color: var(--jp-rule);
+  border-radius: var(--jp-interior-radius) var(--jp-interior-radius) 0 0;
+  background: var(--jp-surface-tint);
+}
+.jp-admin-panel-head h2 { color: var(--jp-content-ink); }
+.jp-admin-table-scroll { max-width: 100%; border-color: var(--jp-rule); overscroll-behavior-inline: contain; }
+.jp-admin-table-scroll thead { background: var(--jp-surface-tint); }
+.jp-admin-table-scroll tbody tr:focus-within { background: var(--primary-soft); }
+.jp-admin-table-scroll .table-jp .jp-admin-table-empty { padding-block: 1.75rem; }
+@media (max-width: 639px) {
+  .jp-auth-main { padding-inline: 1rem; }
+  .jp-auth-card > .jp-auth-footer { margin-top: 1.25rem; padding-top: .875rem; }
+}

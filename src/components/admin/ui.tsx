@@ -5,7 +5,13 @@ import { cn } from "@/lib/utils";
 export function AdminPage({ title, text, actions, children }: { title: string; text?: string; actions?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="jp-admin-page mx-auto min-w-0 max-w-[1680px] px-4 py-6 sm:px-6 lg:px-8 lg:py-9 xl:px-10">
-      <header className="flex min-w-0 flex-col gap-4 border-b pb-6 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><h1 className="h2 break-words">{title}</h1>{text ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-copy sm:text-base">{text}</p> : null}</div>{actions ? <div className="flex min-w-0 flex-wrap gap-2">{actions}</div> : null}</header>
+      <header className="jp-admin-heading flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="h2 break-words">{title}</h1>
+          {text ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-copy sm:text-base">{text}</p> : null}
+        </div>
+        {actions ? <div className="jp-admin-heading-actions flex min-w-0 flex-wrap gap-2">{actions}</div> : null}
+      </header>
       <div className="mt-6 min-w-0 space-y-6 sm:mt-8 sm:space-y-8">{children}</div>
     </div>
   );
@@ -20,7 +26,13 @@ export function StatCard({ icon: Icon, label, value, href, tone = "brand", hint 
 export function Panel({ title, text, actions, children, className }: { title?: string; text?: string; actions?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn("card jp-admin-panel min-w-0", className)}>
-      {title ? <header className="flex min-w-0 flex-col gap-2 border-b px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"><div><h2 className="font-semibold">{title}</h2>{text ? <p className="text-sm text-muted">{text}</p> : null}</div>{actions}</header> : null}
+      {title ? <header className="jp-admin-panel-head flex min-w-0 flex-col gap-3 border-b px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-semibold [overflow-wrap:anywhere]">{title}</h2>
+          {text ? <p className="mt-1 text-sm text-copy [overflow-wrap:anywhere]">{text}</p> : null}
+        </div>
+        {actions}
+      </header> : null}
       <div className="min-w-0 p-4 sm:p-5">{children}</div>
     </section>
   );
@@ -30,7 +42,10 @@ export function DataTable({ head, children, empty }: { head: string[]; children:
   const rows = Array.isArray(children) ? children.filter(Boolean) : children ? [children] : [];
   return (
     <div role="region" aria-label="Tableau de données" tabIndex={0} className="jp-admin-table-scroll overflow-x-auto rounded-xl border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-      <table className="table-jp min-w-full"><thead className="bg-panel-2/60"><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.length ? rows : <tr><td colSpan={head.length} className="py-10 text-center text-muted">{empty ?? "Aucun élément."}</td></tr>}</tbody></table>
+      <table className="table-jp min-w-full">
+        <thead><tr>{head.map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
+        <tbody>{rows.length ? rows : <tr><td colSpan={head.length} className="jp-admin-table-empty text-center text-muted">{empty ?? "Aucun élément."}</td></tr>}</tbody>
+      </table>
     </div>
   );
 }

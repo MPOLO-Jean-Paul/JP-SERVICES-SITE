@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, UserRound } from "lucide-react";
+import { CalendarDays, UserRound } from "lucide-react";
+import { PageHeader } from "@/components/site/page-header";
 import { Badge } from "@/components/ui/badge";
 import { getProject } from "@/server/services/content";
 import { getCurrentUser } from "@/server/auth/session";
@@ -25,15 +25,16 @@ export default async function ProjetPage({ params }: { params: Promise<{ id: str
   const p = row.projet;
   return (
     <article>
-      <header className="border-b bg-canvas-soft">
-        <div className="shell-narrow py-12">
-          <Link href="/projets" className="inline-flex items-center gap-2 text-sm font-medium text-copy hover:text-ink"><ArrowLeft className="size-4" /> Projets</Link>
-          <div className="mt-5"><Badge tone={isValidated ? "success" : "warning"}>{isValidated ? "Projet validé" : "En cours d’analyse"}</Badge></div>
-          <h1 className="h1 mt-3">{p.titre}</h1>
-          <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted"><span className="inline-flex items-center gap-2"><UserRound className="size-4" /> {`${row.auteurPrenom} ${row.auteurNom}`.trim() || "Membre JP-Services"}</span><span className="inline-flex items-center gap-2"><CalendarDays className="size-4" /> {formatDate(p.dateSoumission)}</span></p>
-        </div>
-      </header>
-      <div className="shell-narrow py-12"><h2 className="h3">Description du projet</h2><div className="prose-jp mt-4 whitespace-pre-line text-lg">{p.description}</div></div>
+      <PageHeader detail title={p.titre} crumbs={[{ href: "/projets", label: "Projets" }, { label: "Fiche projet" }]}
+        badges={<Badge tone={isValidated ? "success" : "warning"}>{isValidated ? "Projet validé" : "En cours d’analyse"}</Badge>}
+        meta={<div className="flex flex-wrap gap-x-6 gap-y-2">
+          <span className="inline-flex items-center gap-2"><UserRound className="size-4 shrink-0" aria-hidden="true" /> {`${row.auteurPrenom} ${row.auteurNom}`.trim() || "Membre JP-Services"}</span>
+          <time dateTime={p.dateSoumission.toISOString()} className="inline-flex items-center gap-2"><CalendarDays className="size-4 shrink-0" aria-hidden="true" /> {formatDate(p.dateSoumission)}</time>
+        </div>} />
+      <div className="shell-narrow jp-reading-body">
+        <h2 className="h3">Description du projet</h2>
+        <div className="prose-jp jp-reading-text mt-4 whitespace-pre-line">{p.description}</div>
+      </div>
     </article>
   );
 }

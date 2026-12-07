@@ -21,24 +21,22 @@ export default async function SolutionPage() {
   ];
   return (
     <>
-      <section className="relative overflow-hidden border-b">
-        <div className="bg-grid fade-mask absolute inset-0" aria-hidden />
-        
-        <div className="shell relative py-20 text-center lg:py-28">
+      <section className="jp-solution-hero jp-interior-tint border-b">
+        <div className="shell jp-interior-section text-center">
           <span className="eyebrow">Plateforme tout-en-un</span>
           <h1 className="h-display reveal mx-auto mt-6 max-w-3xl">Votre élan numérique, dans un même espace.</h1>
           <p className="lead reveal mx-auto mt-6 max-w-2xl">Construisez des compétences utiles, accédez à des ressources sélectionnées et avancez avec une communauté qui partage vos ambitions.</p>
-          <ul className="reveal mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-copy">{["À votre rythme", "Ressources vérifiées", "Accompagnement humain"].map((p) => <li key={p} className="inline-flex items-center gap-2"><CheckCircle2 className="size-4" /> {p}</li>)}</ul>
+          <ul className="jp-solution-facts mt-8 flex flex-wrap justify-center gap-2 text-sm text-copy">{["À votre rythme", "Ressources vérifiées", "Accompagnement humain"].map((p) => <li key={p} className="inline-flex items-center gap-2"><CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden="true" /> {p}</li>)}</ul>
           <div className="reveal mt-8 flex flex-wrap justify-center gap-3"><Link href={user ? "/formations" : "/inscription"} className={buttonVariants({ variant: "dark", size: "xl" })}>{user ? "Explorer les formations" : "Créer mon espace gratuit"} <ArrowRight /></Link><Link href="/a-propos" className={buttonVariants({ variant: "outline", size: "xl" })}>Découvrir JP-Services</Link></div>
         </div>
       </section>
-      <section className="section">
+      <section className="jp-interior-section">
         <div className="shell">
           <SectionHeading align="center" kicker="Une plateforme conçue pour faire le lien" title="Un environnement simple pour passer de l’idée à l’action." text="Chaque espace est pensé pour vous aider à choisir, apprendre, essayer et partager sans multiplier les outils." />
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{blocks.map(({ Icon, t, d, href }) => <Link key={t} href={href} className="card card-hover reveal group p-7"><span className="icon-box"><Icon /></span><h3 className="h3 mt-6">{t}</h3><p className="mt-2 text-copy">{d}</p><span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">Ouvrir <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" /></span></Link>)}</div>
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{blocks.map(({ Icon, t, d, href }) => <Link key={t} href={href} className="card card-hover jp-interior-card group p-5 sm:p-7"><span className="icon-box"><Icon aria-hidden="true" /></span><h3 className="h3 mt-4">{t}</h3><p className="mt-2 text-copy">{d}</p><span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">Ouvrir <ArrowRight className="size-4" aria-hidden="true" /></span></Link>)}</div>
         </div>
       </section>
-      <section className="section border-y bg-canvas-soft">
+      <section className="jp-interior-section jp-interior-tint border-y">
         <div className="shell grid gap-10 lg:grid-cols-2 lg:items-center">
           <div className="reveal"><span className="eyebrow">Progressez étape par étape</span><h2 className="h2 mt-2">Moins de dispersion. Plus de progression.</h2><p className="mt-4 text-lg text-copy">JP-Services rassemble les éléments essentiels de votre parcours dans une interface accueillante : contenus, outils, rendez-vous et échanges.</p></div>
           <ol className="reveal space-y-4">{["Choisissez votre voie selon votre besoin du moment.", "Apprenez, téléchargez, participez ou lancez un projet.", "La communauté et les échanges restent accessibles."].map((t, i) => <li key={t} className="card flex items-center gap-4 p-5"><span className="font-mono text-sm text-muted">0{i + 1}</span><p className="font-medium">{t}</p></li>)}</ol>

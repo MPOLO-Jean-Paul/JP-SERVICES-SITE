@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, CalendarCheck, ChevronRight, Clock, Laptop, Plus, Signal, UserCheck, Users } from "lucide-react";
+import { ArrowRight, CalendarCheck, Clock, Laptop, Plus, Signal, UserCheck, Users } from "lucide-react";
 import { EnrollCard } from "@/components/formations/enroll-card";
+import { Breadcrumbs } from "@/components/site/page-header";
 import { getFormation, getRelatedFormations, getUserFormationState } from "@/server/services/formations";
 import { getCurrentUser } from "@/server/auth/session";
 import { excerpt, formatDate, formatPrice, uploadedImage } from "@/lib/utils";
@@ -41,15 +42,9 @@ export default async function FormationPage({ params }: { params: Promise<{ id: 
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd({ "@type": "Course", name: f.titre, description: excerpt(f.description, 300), provider: { "@type": "Organization", name: "JP-Services", url: SITE_URL }, offers: { "@type": "Offer", price: price, priceCurrency: "USD", availability: "https://schema.org/InStock" }, hasCourseInstance: f.dateDebut ? { "@type": "CourseInstance", courseMode: "blended", startDate: f.dateDebut, location: { "@type": "Place", name: "JP-Services, Lubumbashi" } } : undefined })} />
       <section className="jp-course-detail-hero relative overflow-hidden border-b">
-        <div className="bg-grid fade-mask pointer-events-none absolute inset-0" aria-hidden />
-        
         <div className="shell relative grid min-w-0 gap-7 py-10 sm:gap-10 sm:py-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)] lg:items-center lg:py-20">
-          <div>
-            <nav aria-label="Fil d’Ariane" className="flex items-center gap-1.5 text-[11px] text-muted font-medium">
-              <Link href="/formations" className="hover:text-ink">Formations</Link>
-              <ChevronRight className="size-3" />
-              <span>{f.domain.label}</span>
-            </nav>
+          <div className="jp-course-detail-intro">
+            <Breadcrumbs items={[{ href: "/formations", label: "Formations" }, { label: f.domain.label }]} />
             <h1 className="h1 mt-5 break-words">{f.titre}</h1>
             <p className="lead mt-5 max-w-2xl">{excerpt(f.description, 220)}</p>
             <dl className="jp-course-facts mt-7 grid max-w-xl grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-line shadow-xs sm:grid-cols-3">
@@ -79,7 +74,7 @@ export default async function FormationPage({ params }: { params: Promise<{ id: 
         </div>
       </section>
 
-      <nav className="jp-course-tabs glass sticky top-16 z-30 border-b" aria-label="Sections de la formation">
+      <nav className="jp-course-tabs sticky z-30 border-b" aria-label="Sections de la formation">
         <div className="shell flex min-w-0 gap-1 overflow-x-auto text-sm font-medium no-scrollbar sm:gap-3">
           {[
             ["#apercu", "Aperçu"],
@@ -94,13 +89,13 @@ export default async function FormationPage({ params }: { params: Promise<{ id: 
         </div>
       </nav>
 
-      <section className="section">
+      <section className="jp-interior-section">
         <div className="shell grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] lg:items-start lg:gap-10">
           <div className="min-w-0 space-y-12 sm:space-y-16">
             <section id="apercu" className="reveal scroll-mt-32">
               <span className="eyebrow">À propos de cette formation</span>
               <h2 className="h2 mt-2">Développez une compétence utile, avec un cadre clair.</h2>
-              <div className="prose-jp mt-5 whitespace-pre-line text-lg">{f.description}</div>
+              <div className="prose-jp jp-reading-text mt-5 whitespace-pre-line">{f.description}</div>
               <div className="mt-8 grid gap-4 sm:grid-cols-3">
                 {[
                   [Laptop, "Apprentissage concret", "Des notions expliquées puis appliquées progressivement."],
@@ -175,7 +170,7 @@ export default async function FormationPage({ params }: { params: Promise<{ id: 
       </section>
 
       {related.length ? (
-        <section className="section bg-canvas-soft">
+        <section className="jp-interior-section jp-interior-tint border-t">
           <div className="shell">
             <span className="eyebrow">À découvrir aussi</span>
             <h2 className="h2 mt-2">D’autres formations pour continuer.</h2>

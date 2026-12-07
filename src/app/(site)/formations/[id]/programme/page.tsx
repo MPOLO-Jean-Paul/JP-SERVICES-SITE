@@ -3,7 +3,7 @@ import { Cover } from "@/components/visuals/cover";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
-import { ArrowLeft, CheckCircle2, Clock3, LifeBuoy } from "lucide-react";
+import { CheckCircle2, Clock3, LifeBuoy } from "lucide-react";
 import { db, schema } from "@/server/db";
 import { requireUser } from "@/server/auth/session";
 import { getFormation } from "@/server/services/formations";
@@ -11,6 +11,7 @@ import { splitList } from "@/lib/utils";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { Breadcrumbs } from "@/components/site/page-header";
 import { PlanningForm } from "./planning-form";
 
 export const dynamic = "force-dynamic";
@@ -39,19 +40,15 @@ export default async function ProgrammePage({ params, searchParams }: { params: 
 
   return (
     <>
-      <section className="relative overflow-hidden border-b">
-        <div className="bg-grid fade-mask pointer-events-none absolute inset-0" aria-hidden />
+      <section className="jp-course-detail-hero border-b">
         <div className="shell relative grid min-w-0 gap-8 py-10 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,384px)] lg:items-center">
-          <div>
-            <Link href={`/formations/${formationId}`} className="inline-flex items-center gap-2 text-sm font-medium text-copy hover:text-ink">
-              <ArrowLeft className="size-4" /> Retour à la formation
-            </Link>
-            <span className="eyebrow mt-6">Programme personnalisé</span>
+          <div className="jp-course-detail-intro">
+            <Breadcrumbs items={[{ href: "/formations", label: "Formations" }, { href: `/formations/${formationId}`, label: "Fiche de formation" }, { label: "Mon programme" }]} />
             <h1 className="h1 mt-4">Organisez votre rythme d’apprentissage.</h1>
             <p className="mt-3 max-w-xl text-lg text-copy">Sélectionnez les modules souhaités et jusqu’à trois créneaux. L’équipe vérifiera ensuite la disponibilité du planning.</p>
           </div>
-          <div className="card flex items-center gap-4 p-4 lg:w-96">
-            <Cover seed={formation.id} palette={formation.domain.slug} className="aspect-[4/3] w-24 shrink-0 rounded-lg" />
+          <div className="card jp-interior-card flex min-w-0 items-center gap-3 p-3 sm:gap-4 sm:p-4">
+            <Cover seed={formation.id} palette={formation.domain.slug} className="aspect-[4/3] w-20 shrink-0 rounded-lg sm:w-24" />
             <div className="min-w-0">
               <span className="text-xs text-muted">Votre formation</span>
               <h2 className="break-words font-semibold leading-snug">{formation.titre}</h2>
@@ -63,7 +60,7 @@ export default async function ProgrammePage({ params, searchParams }: { params: 
         </div>
       </section>
 
-      <section className="section">
+      <section className="jp-interior-section">
         <div className="shell">
           {sp.envoye ? (
             <Alert tone="success" className="mb-8">

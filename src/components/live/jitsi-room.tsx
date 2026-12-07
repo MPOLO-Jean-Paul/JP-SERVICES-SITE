@@ -29,12 +29,12 @@ export function JitsiRoom({ roomName, displayName, isHost, locale, subject }: { 
     return () => api.dispose();
   }, [ready, roomName, displayName, isHost, locale, subject]);
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-brand-950 shadow-lg lg:aspect-[16/9]">
+    <div className="jp-visio-room relative aspect-video w-full overflow-hidden rounded-2xl bg-brand-950 shadow-lg">
       <Script src="https://meet.jit.si/external_api.js" strategy="afterInteractive" onLoad={() => setReady(true)} onError={() => setFailed(true)} />
       <div ref={container} className="absolute inset-0" />
-      {!ready && !failed ? <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white/80"><Loader2 className="size-8 animate-spin" /><p className="text-sm">Préparation de la salle…</p></div> : null}
-      {failed ? <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-white"><TriangleAlert className="size-8 text-amber-300" /><h3 className="font-semibold">La visioconférence n’a pas pu se charger</h3><p className="text-sm text-white/70">Vérifiez votre connexion puis rechargez la page.</p><Button variant="outline" className="border-white/30 text-white hover:bg-white/10" onClick={() => location.reload()}>Recharger</Button></div> : null}
-      {left ? <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-brand-950 p-6 text-center text-white"><h3 className="h3 text-white">Vous avez quitté la salle</h3><Button onClick={() => location.reload()}>Rejoindre à nouveau</Button></div> : null}
+      {!ready && !failed ? <div role="status" className="jp-visio-status text-white/80"><Loader2 className="size-8 animate-spin" aria-hidden="true" /><p className="text-sm">Préparation de la salle…</p></div> : null}
+      {failed ? <div className="jp-visio-status text-white"><TriangleAlert className="size-8 text-amber-300" aria-hidden="true" /><h3 className="font-semibold text-white" role="alert">La visioconférence n’a pas pu se charger</h3><p className="text-sm text-white/80">Vérifiez votre connexion puis rechargez la page.</p><Button variant="outline" className="border-white/30 bg-transparent text-white hover:bg-white/10" onClick={() => location.reload()}>Recharger</Button></div> : null}
+      {left ? <div className="jp-visio-status bg-brand-950 text-white"><h3 className="h3 text-white">Vous avez quitté la salle</h3><Button onClick={() => location.reload()}>Rejoindre à nouveau</Button></div> : null}
     </div>
   );
 }

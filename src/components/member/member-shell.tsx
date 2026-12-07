@@ -65,11 +65,11 @@ export function MemberShell({ user, current, title, text, children, unread = 0 }
       </aside>
 
       <section className="min-w-0" aria-labelledby="jp-member-heading">
-        <header className="min-w-0 border-b border-line pb-5 sm:pb-6">
+        <header className="jp-member-heading min-w-0">
           <h1 id="jp-member-heading" className="max-w-full break-words font-display text-[clamp(1.75rem,4.4vw,2.55rem)] font-semibold leading-tight tracking-tight text-ink">{title}</h1>
           {text ? <p className="mt-2 max-w-2xl break-words text-sm leading-relaxed text-copy sm:text-base">{text}</p> : null}
         </header>
-        <div className="mt-5 min-w-0 sm:mt-6">{children}</div>
+        <div className="jp-member-content mt-5 min-w-0 sm:mt-6">{children}</div>
       </section>
     </div>
   );

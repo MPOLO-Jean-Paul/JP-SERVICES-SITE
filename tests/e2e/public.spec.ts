@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { acceptCookies } from "./helpers";
 
-test.beforeEach(async ({ page }) => acceptCookies(page));
+test.beforeEach(async ({ page }, testInfo) => {
+  if (!testInfo.tags.includes("@nouveau-visiteur")) await acceptCookies(page);
+});
 
 const PAGES: Array<[string, RegExp]> = [
   ["/", /numérique/i],
@@ -73,11 +75,14 @@ test("la newsletter affiche les thèmes enregistrés, y compris une sélection v
   await page.getByRole("link", { name: "abonnez-vous à nouveau" }).click();
   const subscription = page.locator("#newsletter form");
   await subscription.locator('input[type="email"]').fill(`newsletter-${testInfo.project.name}@exemple.test`);
+  await subscription.getByRole("checkbox", { name: "Offres" }).uncheck();
   await subscription.locator('button[type="submit"]').click();
   await subscription.getByRole("link", { name: "Gérer mes préférences" }).click();
   const preferences = page.getByRole("form", { name: "Préférences de la newsletter" });
   const themes = preferences.getByRole("checkbox");
   await expect(themes).toHaveCount(5);
+  await expect(preferences.getByRole("checkbox", { name: "Offres" })).not.toBeChecked();
+  await expect(preferences.getByRole("checkbox", { name: "Formations" })).toBeChecked();
   for (const theme of await themes.all()) await theme.uncheck();
   await expect(preferences.locator('input:checked')).toHaveCount(0);
   await preferences.getByRole("button", { name: "Enregistrer mes préférences" }).click();
@@ -86,6 +91,31 @@ test("la newsletter affiche les thèmes enregistrés, y compris une sélection v
   await page.reload();
   await expect(themes).toHaveCount(5);
   await expect(preferences.locator('input:checked')).toHaveCount(0);
+});
+
+test.describe("Newsletter en anglais", () => {
+  test.use({ locale: "en-US" });
+
+  test("la newsletter traduit la confirmation et respecte une inscription sans thème", async ({ page }, testInfo) => {
+    await page.goto("/contact");
+    const form = page.getByRole("region", { name: "Newsletter" }).getByRole("form");
+    const topics = form.getByRole("group", { name: "Newsletter topics" });
+    await expect(topics.getByRole("checkbox", { name: "Software" })).toBeChecked();
+    for (const topic of await topics.getByRole("checkbox").all()) await topic.uncheck();
+    const email = form.getByRole("textbox", { name: "Your e-mail address" });
+    await email.fill("adresse-invalide");
+    await email.press("Tab");
+    await expect(email).toHaveAccessibleDescription("Enter a valid email address.");
+    await email.fill(`newsletter-en-${testInfo.project.name}@exemple.test`);
+    await form.getByRole("button", { name: "Subscribe" }).click();
+    await expect(form.getByRole("status")).toContainText("Thanks, you’re subscribed.");
+    await form.getByRole("link", { name: "Manage my preferences" }).click();
+    const prefs = page.getByRole("form", { name: "Newsletter preferences" });
+    await expect(prefs.getByRole("checkbox")).toHaveCount(5);
+    await expect(prefs.locator('input:checked')).toHaveCount(0);
+    await prefs.getByRole("button", { name: "Unsubscribe" }).click();
+    await expect(prefs.getByRole("status")).toContainText("You’ve unsubscribed from the newsletter.");
+  });
 });
 
 test("le sommaire juridique et les onglets de formation dégagent la section demandée", async ({ page }) => {
@@ -212,7 +242,8 @@ test("les liens du pied de page sont dépliables sur mobile et visibles sur ordi
   const trigger = group.getByRole("button", { name: "Services et communauté" });
   const news = group.locator('a[href="/actualites"]');
   await expect(news).toBeHidden();
-  await trigger.click();
+  await trigger.focus();
+  await page.keyboard.press("Enter");
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
   await expect(news).toBeVisible();
   await trigger.click();
@@ -220,6 +251,38 @@ test("les liens du pied de page sont dépliables sur mobile et visibles sur ordi
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(trigger).toBeHidden();
   await expect(news).toBeVisible();
+  await news.click();
+  await expect(page).toHaveURL(/\/actualites$/);
+  await expect(news).toHaveAttribute("aria-current", "page");
+});
+
+test("le bandeau de cookies laisse les réglages du pied de page accessibles", { tag: "@nouveau-visiteur" }, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/contact");
+  const banner = page.locator(".jp-cookie-sheet");
+  const footer = page.getByRole("contentinfo");
+  const manage = footer.getByRole("button", { name: "Gérer les cookies" });
+  const language = page.getByTestId("footer-language-trigger");
+  const backToTop = page.getByRole("button", { name: "Retour en haut" });
+  await expect(banner).toBeInViewport();
+  for (const [width, height] of [[320, 640], [568, 260], [768, 900], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    await expect(banner).toBeInViewport();
+    if (width < 640) await expect(backToTop).toBeHidden();
+    await manage.click({ trial: true, timeout: 6000 });
+    await language.click({ trial: true, timeout: 6000 });
+  }
+  await page.setViewportSize({ width: 568, height: 260 });
+  await manage.focus();
+  await page.keyboard.press("Enter");
+  const preferences = page.getByRole("dialog", { name: "Cookies" }).filter({ has: page.getByRole("checkbox") });
+  await expect(preferences).toBeInViewport({ ratio: 1 });
+  await preferences.getByRole("button", { name: "Enregistrer mes préférences" }).click({ trial: true });
+  await page.keyboard.press("Escape");
+  await expect(preferences).toBeHidden();
+  await expect(manage).toBeFocused();
 });
 
 test("le formulaire de contact conserve le sujet transmis depuis SCOLIA Pro", async ({page}) => {

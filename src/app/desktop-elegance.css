@@ -12,7 +12,7 @@
   /* Colonne de lecture cohérente sur toute la vitrine, sans écran étiré. */
   #main-content :is(.jp-hero, .jp-section, .jp-scolia-section, .jp-finale, .jp-inner-hero, .jp-page-heading, .jp-svc-hero) > .shell,
   #site-header > .shell,
-  .jp-site-footer > .shell {
+  .jp-site-footer .shell {
     width: 100%;
     max-width: 1460px;
     padding-inline: clamp(32px, 4.2vw, 76px);

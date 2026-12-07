@@ -314,7 +314,6 @@
   --primary: #b5c4ff;
   --primary-soft: #2e3a65;
   --canvas: var(--jp-deep);
-  --jp-field-leading: var(--muted);
   --color-ink: var(--ink);
   --color-copy: var(--copy);
   --color-muted: var(--muted);
@@ -329,28 +328,76 @@
   color: var(--ink);
   color-scheme: dark;
 }
-.jp-editorial-footer .jp-footer-intro { padding-block: clamp(32px, 5vw, 66px); border-bottom-color: var(--line-strong); }
-.jp-editorial-footer .jp-footer-intro > div:first-child { padding-inline-start: 16px; border-inline-start: 2px solid var(--color-accent-500); }
-.jp-editorial-footer .jp-footer-title { color: var(--ink); }
-.jp-editorial-footer .jp-footer-newsletter {
+.jp-footer-intro {
+  display: grid;
+  gap: clamp(24px, 4vw, 56px);
+  padding-block: clamp(32px, 5vw, 64px);
+  border-bottom: 1px solid var(--line);
+}
+.jp-footer-prompt { padding-inline-start: 16px; border-inline-start: 2px solid var(--color-accent-500); }
+.jp-editorial-footer .jp-footer-title {
+  color: var(--ink);
+  font-size: clamp(1.875rem, 1.5rem + 1.6vw, 2.875rem);
+  font-weight: 650;
+  line-height: 1.16;
+  text-wrap: balance;
+}
+.jp-editorial-footer :is(.jp-footer-actions a, .jp-footer-primary) {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: .875rem;
+  font-weight: 620;
+  line-height: 1.35;
+  text-align: center;
+}
+.jp-footer-actions svg { flex: none; }
+.jp-editorial-footer .jp-footer-primary { color: #172253; background: #e5ebff; }
+.jp-editorial-footer .jp-footer-primary:hover { background: #fff; }
+.jp-editorial-footer .jp-footer-secondary { border-color: var(--line-strong); background: var(--panel); }
+.jp-editorial-footer .jp-footer-secondary:hover { border-color: var(--primary); background: var(--panel-2); }
+.jp-footer-newsletter {
+  container-type: inline-size;
   min-width: 0;
-  padding: clamp(15px, 2.25vw, 26px);
+  padding: clamp(16px, 2.25vw, 26px);
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--panel);
 }
-.jp-editorial-footer .jp-footer-intro > div:first-child a:first-child { color: #172253; background: #e5ebff; }
-.jp-editorial-footer .jp-footer-intro > div:first-child a:first-child:hover { background: #fff; }
-.jp-editorial-footer .jp-footer-newsletter :is(.field, button[type="submit"]) { min-height: 44px; }
-.jp-editorial-footer .jp-footer-newsletter fieldset label { min-height: 34px; }
-.jp-editorial-footer .jp-footer-newsletter .field { border-color: var(--line-strong); }
-.jp-editorial-footer .jp-footer-newsletter .field:focus { border-color: var(--primary); }
-.jp-editorial-footer .jp-footer-directory { border-bottom: 0; }
-.jp-editorial-footer .jp-footer-group { min-width: 0; }
+.jp-newsletter-fields { display: grid; align-items: start; gap: 8px; }
+.jp-footer-newsletter .field { min-width: 0; min-height: 44px; border-color: var(--line-strong); background: var(--canvas); }
+.jp-footer-newsletter .field:focus { border-color: var(--primary); }
+.jp-footer-newsletter .field::placeholder { color: var(--muted); }
+.jp-footer-newsletter .jp-field-error { color: #ffb4ab; }
+.jp-newsletter-topic {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--copy);
+  font-size: .8125rem;
+  cursor: pointer;
+}
+.jp-newsletter-topic:has(:checked) { border-color: var(--line-strong); background: var(--primary-soft); color: var(--ink); }
+.jp-newsletter-topic:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+@container (min-width: 340px) {
+  .jp-newsletter-fields { grid-template-columns: minmax(0, 1fr) auto; }
+}
+
+.jp-footer-directory { display: grid; gap: 24px; padding-block: clamp(28px, 4vw, 52px); }
+.jp-footer-brand, .jp-footer-group { min-width: 0; }
 .jp-footer-group-title { color: var(--ink); font-size: .95rem; line-height: 1.45; letter-spacing: -.01em; }
 .jp-footer-group-title button { display: none; }
 .jp-footer-group ul { margin-block-start: 10px; }
-.jp-editorial-footer .jp-footer-group a {
+.jp-footer-group a {
   display: inline-flex;
   min-height: 36px;
   align-items: center;
@@ -358,13 +405,35 @@
   font-size: .875rem;
   line-height: 1.45;
 }
-.jp-editorial-footer .jp-footer-group a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
-.jp-editorial-footer .jp-footer-bottom { row-gap: 14px; }
+.jp-footer-group a:hover, .jp-footer-legal :is(a, button):hover { color: #fff; text-decoration: underline; }
+.jp-footer-group a[aria-current="page"] { color: var(--primary); text-decoration: underline; }
+.jp-footer-bottom { display: grid; gap: 10px 22px; padding-block: 18px; }
+.jp-footer-legal { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.jp-footer-legal :is(a, button) { display: inline-flex; min-height: 44px; align-items: center; text-underline-offset: 4px; }
+@media (min-width: 768px) {
+  .jp-footer-directory { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .jp-footer-brand { grid-column: 1 / -1; }
+  .jp-footer-bottom { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+}
+@media (min-width: 1024px) {
+  .jp-footer-intro { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+  .jp-footer-directory { grid-template-columns: minmax(0, 1.22fr) repeat(3, minmax(0, 1fr)); column-gap: clamp(24px, 4vw, 56px); }
+  .jp-footer-brand { grid-column: auto; }
+}
+@media (768px <= width <= 1460px) {
+  .jp-site-footer .jp-footer-bottom { padding-inline-end: 72px; }
+}
+@media (max-width: 639px) {
+  .jp-cookie-sheet ~ .jp-back-to-top { display: none; }
+}
+@media (max-height: 380px) {
+  .jp-site-cookie-sheet { position: static; }
+}
 @media (max-width: 767px) {
-  .jp-editorial-footer .jp-footer-directory { display: flex; flex-direction: column; gap: 0; }
-  .jp-editorial-footer .jp-footer-brand { padding-bottom: 24px; }
-  .jp-editorial-footer .jp-footer-group { border-top: 1px solid var(--line-strong); }
-  .jp-editorial-footer .jp-footer-group:last-child { border-bottom: 1px solid var(--line-strong); }
+  .jp-footer-directory { gap: 0; }
+  .jp-footer-brand { padding-bottom: 24px; }
+  .jp-footer-group { border-top: 1px solid var(--line-strong); }
+  .jp-footer-group:last-child { border-bottom: 1px solid var(--line-strong); }
   .jp-footer-group-title span { display: none; }
   .jp-footer-group-title button {
     display: flex;
@@ -378,6 +447,7 @@
   .jp-footer-group-title button[aria-expanded="true"] svg { transform: rotate(180deg); }
   .jp-footer-group ul { display: none; margin-block: 0 10px; }
   .jp-footer-group[data-open="true"] ul { display: block; }
+  .jp-footer-group a { min-height: 44px; }
 }
 
 .jp-editorial-search[data-testid="global-search-dialog"] {

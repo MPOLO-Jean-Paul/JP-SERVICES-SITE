@@ -7,7 +7,7 @@ export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
 
-export function DialogContent({ className, children, title, description, ...props }: React.ComponentProps<typeof DialogPrimitive.Content> & { title: string; description?: string }) {
+export function DialogContent({ className, children, title, description, closeLabel = "Fermer", ...props }: React.ComponentProps<typeof DialogPrimitive.Content> & { title: string; description?: string; closeLabel?: string }) {
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="jp-scrim fixed inset-0 z-50 bg-black/55 backdrop-blur-sm" />
@@ -18,7 +18,7 @@ export function DialogContent({ className, children, title, description, ...prop
         <DialogPrimitive.Title className="h3 pr-8">{title}</DialogPrimitive.Title>
         {description ? <DialogPrimitive.Description className="mt-1 text-sm text-copy">{description}</DialogPrimitive.Description> : <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>}
         <div className="mt-4">{children}</div>
-        <DialogPrimitive.Close className="absolute right-3 top-3 inline-flex size-9 items-center justify-center rounded-full text-muted hover:bg-panel-2 hover:text-ink" aria-label="Fermer">
+        <DialogPrimitive.Close className="absolute right-3 top-3 inline-flex size-9 items-center justify-center rounded-full text-muted hover:bg-panel-2 hover:text-ink" aria-label={closeLabel}>
           <X className="size-4" />
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>

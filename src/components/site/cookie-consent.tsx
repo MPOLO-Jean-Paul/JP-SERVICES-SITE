@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Cookie } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 const KEY = "jp_consent";
 type Consent = { analytics: boolean; at: number };
@@ -22,11 +23,19 @@ export function readConsent(): Consent | null {
   }
 }
 
-export function CookieConsent() {
+export function CookieConsent({ reserveSpace = false }: { reserveSpace?: boolean }) {
   const t = useTranslations("cookies");
+  const tc = useTranslations("common");
   const [visible, setVisible] = useState(false);
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [analytics, setAnalytics] = useState(false);
+  const prefsTrigger = useRef<HTMLElement | null>(null);
+
+  function openPreferences(trigger: HTMLElement) {
+    prefsTrigger.current = trigger;
+    setAnalytics(Boolean(readConsent()?.analytics));
+    setPrefsOpen(true);
+  }
 
   useEffect(() => {
     const current = readConsent();
@@ -34,7 +43,7 @@ export function CookieConsent() {
       setVisible(!current);
       setAnalytics(Boolean(current?.analytics));
     });
-    const opener = () => setPrefsOpen(true);
+    const opener = (event: Event) => openPreferences((event as CustomEvent<HTMLElement>).detail);
     window.addEventListener("jp:open-cookies", opener);
     return () => {
       cancelAnimationFrame(id);
@@ -53,7 +62,14 @@ export function CookieConsent() {
   return (
     <>
       {visible ? (
-        <aside role="dialog" aria-labelledby="cookie-title" className="jp-cookie-sheet fixed inset-x-3 bottom-3 z-40 mx-auto max-w-xl rounded-xl border bg-panel p-5 shadow-lg animate-fade-up sm:inset-x-auto sm:left-5">
+        <aside
+          role="dialog"
+          aria-labelledby="cookie-title"
+          className={cn(
+            "jp-cookie-sheet bottom-3 z-40 max-h-[calc(100dvh-1.5rem)] max-w-xl overflow-y-auto overscroll-contain rounded-xl border bg-panel p-5 shadow-lg animate-fade-up",
+            reserveSpace ? "jp-site-cookie-sheet sticky mx-3 mb-3 sm:mx-5 sm:self-start" : "fixed inset-x-3 mx-auto sm:inset-x-auto sm:left-5",
+          )}
+        >
           <div className="flex gap-3">
             <span className="icon-box">
               <Cookie />
@@ -72,14 +88,26 @@ export function CookieConsent() {
             <Button size="sm" variant="outline" onClick={() => save(false)}>
               {t("refuse")}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setPrefsOpen(true)}>
+            <Button size="sm" variant="ghost" onClick={event => openPreferences(event.currentTarget)}>
               {t("customize")}
             </Button>
           </div>
         </aside>
       ) : null}
       <Dialog open={prefsOpen} onOpenChange={setPrefsOpen}>
-        <DialogContent title={t("title")} description={t("text")}>
+        <DialogContent
+          title={t("title")}
+          description={t("text")}
+          closeLabel={tc("close")}
+          className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain"
+          onCloseAutoFocus={event => {
+            const trigger = prefsTrigger.current;
+            if (trigger?.isConnected) {
+              event.preventDefault();
+              trigger.focus();
+            }
+          }}
+        >
           <div className="space-y-3">
             <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
               <div>
@@ -100,7 +128,7 @@ export function CookieConsent() {
             <Link href="/cookies" className="text-sm text-primary underline-offset-4 hover:underline" onClick={() => setPrefsOpen(false)}>
               {t("policy")}
             </Link>
-            <Button variant="dark" onClick={() => save(analytics)}>{t("savePrefs")}</Button>
+            <Button variant="dark" className="min-h-11" onClick={() => save(analytics)}>{t("savePrefs")}</Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -110,7 +138,7 @@ export function CookieConsent() {
 
 export function OpenCookiesButton({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <button type="button" className={className} onClick={() => window.dispatchEvent(new Event("jp:open-cookies"))}>
+    <button type="button" className={className} onClick={event => window.dispatchEvent(new CustomEvent("jp:open-cookies", { detail: event.currentTarget }))}>
       {children}
     </button>
   );

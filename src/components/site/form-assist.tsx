@@ -35,6 +35,7 @@ function messageFor(field: Field): string {
   const v = field.validity;
   if (v.valid) return "";
   if (custom) return custom;
+  if (field.dataset.emailError && (v.valueMissing || v.typeMismatch)) return field.dataset.emailError;
   if (v.valueMissing) return field instanceof HTMLSelectElement ? "Choisissez une option." : "Ce champ est obligatoire.";
   if (v.typeMismatch && field instanceof HTMLInputElement && field.type === "email") return "Saisissez une adresse e-mail valide, par exemple nom@exemple.com.";
   if (v.typeMismatch && field instanceof HTMLInputElement && field.type === "url") return "Saisissez une adresse web complète, commençant par https://.";

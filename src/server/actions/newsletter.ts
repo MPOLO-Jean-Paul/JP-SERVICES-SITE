@@ -5,6 +5,7 @@ import { db, schema } from "@/server/db";
 import { rateLimit } from "@/server/security/rate-limit";
 import { clientIp } from "@/server/auth/session";
 import { headers } from "next/headers";
+import { getTranslations } from "next-intl/server";
 import { createHmac } from "node:crypto";
 import { env } from "@/env";
 
@@ -24,30 +25,32 @@ export async function prefsUrlFor(email: string) {
 }
 
 export async function subscribeNewsletter(_prev: NewsletterState, formData: FormData): Promise<NewsletterState> {
+  const t = await getTranslations("footer");
   const parsed = schemaInput.safeParse({ email: formData.get("email"), themes: formData.getAll("themes") });
-  if (!parsed.success) return { status: "error", message: "Adresse e-mail invalide." };
-  if (formData.get("website")) return { status: "success", message: "Merci, votre inscription est prise en compte." };
+  if (!parsed.success) return { status: "error", message: t("newsletterInvalidEmail") };
+  if (formData.get("website")) return { status: "success", message: t("newsletterSubscribed") };
   const ip = await clientIp();
-  if (!(await rateLimit(`newsletter:${ip}`, 6, 3600))) return { status: "error", message: "Trop de demandes. Réessayez plus tard." };
+  if (!(await rateLimit(`newsletter:${ip}`, 6, 3600))) return { status: "error", message: t("newsletterLimit") };
   const { email, themes } = parsed.data;
-  const themesValue = (themes.length ? themes : Object.keys(NEWSLETTER_THEMES)).join(",");
+  const themesValue = (themes.length || formData.get("explicitTopics") === "1" ? themes : Object.keys(NEWSLETTER_THEMES)).join(",");
   const ua = ((await headers()).get("user-agent") ?? "").slice(0, 255);
   try {
     await db
       .insert(schema.newsletterSubscribers)
       .values({ email, ipAddress: ip, userAgent: ua, statut: "actif", themes: themesValue })
       .onConflictDoUpdate({ target: schema.newsletterSubscribers.email, set: { statut: "actif", themes: themesValue, dateDesinscription: null } });
-    return { status: "success", message: "Merci ! Vous recevrez nos prochaines nouvelles.", prefsUrl: await prefsUrlFor(email) };
+    return { status: "success", message: t("newsletterSubscribed"), prefsUrl: await prefsUrlFor(email) };
   } catch (error) {
     console.error("newsletter", error);
-    return { status: "error", message: "L’inscription n’a pas pu être enregistrée." };
+    return { status: "error", message: t("newsletterUnavailable") };
   }
 }
 
 export async function updateNewsletterPrefs(_prev: NewsletterPrefsState, formData: FormData): Promise<NewsletterPrefsState> {
+  const t = await getTranslations("newsletterPreferences");
   const email = String(formData.get("email") ?? "").toLowerCase().trim();
   const token = String(formData.get("t") ?? "");
-  if (!email || token !== (await newsletterToken(email))) return { status: "error", message: "Lien de préférences invalide." };
+  if (!email || token !== (await newsletterToken(email))) return { status: "error", message: t("invalidAction") };
   const action = String(formData.get("action") ?? "save");
   const themes = formData.getAll("themes").map(String).filter((theme) => Object.hasOwn(NEWSLETTER_THEMES, theme));
   try {
@@ -56,15 +59,15 @@ export async function updateNewsletterPrefs(_prev: NewsletterPrefsState, formDat
         .set({ statut: "desinscrit", dateDesinscription: new Date() })
         .where(eq(schema.newsletterSubscribers.email, email))
         .returning({ themes: schema.newsletterSubscribers.themes });
-      return { status: "success", message: "Vous êtes désinscrit de la newsletter.", savedThemes: subscriber?.themes.split(",").filter(Boolean) };
+      return { status: "success", message: t("unsubscribed"), savedThemes: subscriber?.themes.split(",").filter(Boolean) };
     }
     await db
       .insert(schema.newsletterSubscribers)
       .values({ email, statut: "actif", themes: themes.join(",") })
       .onConflictDoUpdate({ target: schema.newsletterSubscribers.email, set: { statut: "actif", themes: themes.join(","), dateDesinscription: null } });
-    return { status: "success", message: "Vos préférences sont enregistrées.", savedThemes: themes };
+    return { status: "success", message: t("saved"), savedThemes: themes };
   } catch (error) {
     console.error("newsletter prefs", error);
-    return { status: "error", message: "Enregistrement impossible pour le moment." };
+    return { status: "error", message: t("unavailable") };
   }
 }

@@ -12,7 +12,7 @@ import { PwaInstall } from "./pwa-install";
 import { FooterGroup } from "./footer-group";
 
 export async function SiteFooter() {
-  const [t, tn, user, s, locale] = await Promise.all([getTranslations("footer"), getTranslations("nav"), getCurrentUser(), getSettings(), getLocale()]);
+  const [t, tn, tc, user, s, locale] = await Promise.all([getTranslations("footer"), getTranslations("nav"), getTranslations("common"), getCurrentUser(), getSettings(), getLocale()]);
   const preview = process.env.JP_PREVIEW_MODE === "1";
   const year = new Date().getFullYear();
   const socials = [
@@ -70,60 +70,59 @@ export async function SiteFooter() {
 
   return (
     <footer className="jp-site-footer jp-editorial-footer border-t">
-      <div className="shell">
-        <div className="jp-footer-intro grid gap-12 border-b py-14 sm:py-16 lg:grid-cols-[1.15fr_.85fr] lg:items-center">
-          <div className="relative">
-            <p className="jp-overline">Restons en contact</p>
-            <h2 className="jp-footer-title mt-5 max-w-xl">{preview ? (locale === "en" ? "Let’s talk about your project." : "Parlons de votre projet.") : t("ctaTitle")}</h2>
-            <p className="mt-4 max-w-lg text-sm leading-7 text-copy">{preview ? (locale === "en" ? "Explore our services and tell us what you want to build or learn." : "Découvrez nos services et présentez-nous ce que vous souhaitez apprendre ou réaliser.") : t("ctaText")}</p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link href={preview ? "/contact" : user ? "/formations" : "/inscription"} className="inline-flex h-11 items-center gap-2 rounded-md bg-ink px-5 text-[13px] font-medium text-canvas transition-colors hover:bg-primary hover:text-white">
-                {preview ? tn("contact") : user ? t("ctaPrimaryLogged") : t("ctaPrimary")} <MaterialIcon name="arrow_forward" size={20} className="size-4" />
-              </Link>
-              <Link href={preview ? "/formations" : "/contact"} className="inline-flex h-11 items-center rounded-md border border-line-strong bg-panel px-5 text-[13px] font-medium transition-colors hover:border-primary hover:text-primary">
-                {preview ? tn("formations") : t("ctaSecondary")}
-              </Link>
-            </div>
-          </div>
-          <div id="newsletter" className="jp-footer-newsletter">
-            <p className="jp-overline">{t("newsletterKicker")}</p>
-            <p className="mt-3 max-w-sm text-[15px] font-semibold tracking-tight">{t("newsletterTitle")}</p>
-            <div className="mt-4">
-              <NewsletterForm />
-            </div>
+      <div className="shell jp-footer-intro">
+        <div className="jp-footer-prompt">
+          <h2 className="jp-footer-title">{preview ? (locale === "en" ? "Let’s talk about your project." : "Parlons de votre projet.") : t("ctaTitle")}</h2>
+          <p className="mt-4 max-w-lg text-sm leading-7 text-copy">{preview ? (locale === "en" ? "Explore our services and tell us what you want to build or learn." : "Découvrez nos services et présentez-nous ce que vous souhaitez apprendre ou réaliser.") : t("ctaText")}</p>
+          <div className="jp-footer-actions mt-6 flex flex-wrap gap-2.5">
+            <Link href={preview ? "/contact" : user ? "/formations" : "/inscription"} className="jp-footer-primary">
+              {preview ? tn("contact") : user ? t("ctaPrimaryLogged") : t("ctaPrimary")} <MaterialIcon name="arrow_forward" size={20} className="size-4" />
+            </Link>
+            <Link href={preview ? "/formations" : "/contact"} className="jp-footer-secondary">
+              {preview ? tn("formations") : t("ctaSecondary")}
+            </Link>
           </div>
         </div>
+        <section id="newsletter" aria-labelledby="jp-footer-newsletter-title" className="jp-footer-newsletter">
+          <h2 id="jp-footer-newsletter-title" className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+            <MaterialIcon name="mail" size={21} className="shrink-0 text-primary" />
+            {t("newsletterKicker")}
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-copy">{t("newsletterTitle")}</p>
+          <div className="mt-4">
+            <NewsletterForm />
+          </div>
+        </section>
       </div>
 
-      <div className="shell jp-footer-directory grid grid-cols-2 gap-x-7 gap-y-10 py-12 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr] lg:gap-x-12 lg:py-16">
-        <div className="jp-footer-brand col-span-2 lg:col-span-1">
-          <Link href="/" className="inline-flex items-center gap-3" aria-label="JP-Services — Accueil">
+      <div className="shell jp-footer-directory">
+        <div className="jp-footer-brand">
+          <Link href="/" className="inline-flex min-h-11 items-center gap-2.5 font-semibold tracking-tight" aria-label={`JP-Services — ${tc("home")}`}>
             <LogoMark className="size-9" />
+            <span>JP-Services</span>
           </Link>
-          <p className="mt-4 max-w-xs text-sm leading-relaxed text-copy">{t("brandText")}</p>
-          <p className="mt-4 text-[11px] text-muted font-medium">{s.contact_adresse}</p>
+          <p className="mt-3 max-w-xs text-sm leading-relaxed text-copy">{t("brandText")}</p>
+          <p className="mt-3 break-words text-xs font-medium text-muted">{s.contact_adresse}</p>
           {socials.length ? (
-            <div className="mt-6 flex gap-1.5" aria-label={t("followCol")}>
+            <nav className="mt-4 flex flex-wrap gap-2" aria-label={t("followCol")}>
               {socials.map(({ href, label, Icon }) => (
-                <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="inline-flex size-9 items-center justify-center rounded-lg border bg-panel text-copy transition hover:border-line-strong hover:text-ink">
+                <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border bg-panel text-copy transition hover:border-line-strong hover:text-ink">
                   <Icon className="size-4" />
                 </a>
               ))}
-            </div>
+            </nav>
           ) : null}
-          <div className="mt-5">
-            <PwaInstall variant="text" />
-          </div>
+          <PwaInstall variant="text" className="mt-3 min-h-11" />
         </div>
         {cols.map(col => <FooterGroup key={col.title} title={col.title} links={col.links} />)}
       </div>
 
-      <div className="border-t">
-        <div className="shell jp-footer-bottom flex flex-col gap-5 py-6 text-xs text-muted lg:flex-row lg:items-center lg:justify-between">
+      <div className="border-t border-line">
+        <div className="shell jp-footer-bottom text-xs text-muted">
           <p>
             © {year} JP‑Services · {t("rights")}
           </p>
-          <div className="jp-footer-legal flex flex-wrap gap-x-5 gap-y-3">
+          <nav aria-label={t("legalNav")} className="jp-footer-legal">
             <Link href="/conditions" className="hover:text-ink">
               {t("terms")}
             </Link>
@@ -137,8 +136,8 @@ export async function SiteFooter() {
             <Link href="/contact" className="hover:text-ink">
               {tn("contact")}
             </Link>
-          </div>
-          <div className="jp-footer-language flex items-center gap-2"><LanguageMenu variant="select" /></div>
+          </nav>
+          <div><LanguageMenu variant="select" /></div>
         </div>
       </div>
     </footer>

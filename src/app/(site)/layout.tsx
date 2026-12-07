@@ -24,7 +24,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         {children}
       </main>
       <SiteFooter />
-      <CookieConsent />
+      <CookieConsent reserveSpace />
       <BackToTop />
       <FormAssist />
     </>

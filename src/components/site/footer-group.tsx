@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { MaterialIcon } from "@/components/ui/material-symbol";
 
 export function FooterGroup({ title, links }: {
@@ -9,6 +10,7 @@ export function FooterGroup({ title, links }: {
   links: { href: string; label: string }[];
 }) {
   const id = useId();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   return (
@@ -21,7 +23,7 @@ export function FooterGroup({ title, links }: {
       </h2>
       <ul id={id}>
         {links.map(link => <li key={link.href + link.label}>
-          <Link href={link.href}>{link.label}</Link>
+          <Link href={link.href} aria-current={pathname === link.href ? "page" : undefined}>{link.label}</Link>
         </li>)}
       </ul>
     </nav>

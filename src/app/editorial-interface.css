@@ -13,6 +13,60 @@
   --jp-content-ink: #f0f3ff;
 }
 
+.jp-announcement-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  column-gap: .5rem;
+  padding-block: .5rem;
+  font-size: .8125rem;
+  line-height: 1.4;
+}
+.jp-announcement-tag { display: none; }
+.jp-announcement-text,
+.jp-announcement-link span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.jp-announcement-link {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 34px;
+  align-items: center;
+  justify-self: start;
+  gap: .35rem;
+  font-weight: 650;
+  color: #fff;
+  text-underline-offset: .2em;
+}
+.jp-announcement-link span { -webkit-line-clamp: 2; }
+.jp-announcement-link:hover { text-decoration: underline; }
+.jp-announcement-close {
+  display: grid;
+  grid-area: 1 / 2 / span 2;
+  align-self: start;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 8px;
+  color: #fff;
+}
+.jp-announcement-close:hover { background: rgb(255 255 255 / .15); }
+.jp-announcement :is(a, button):focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+@media (min-width: 640px) {
+  .jp-announcement-row {
+    grid-template-columns: auto minmax(0, 1fr) fit-content(34%) 44px;
+    column-gap: .75rem;
+    padding-block: .125rem;
+  }
+  .jp-announcement-tag { display: inline-block; }
+  .jp-announcement-text { -webkit-line-clamp: 2; }
+  .jp-announcement-close { grid-area: auto; align-self: center; }
+}
+
 #site-header.jp-masthead {
   background: var(--panel);
   border-bottom-color: var(--jp-rule);
@@ -34,37 +88,56 @@
 
 #site-header.jp-masthead .jp-header-inner { min-height: 68px; }
 #site-header.jp-masthead .jp-header-actions { min-width: 0; }
-#site-header.jp-masthead .jp-header-account :is(a[href="/inscription"], a[href="/contact"]) {
+#site-header.jp-masthead :is(
+  .jp-header-search-trigger, .jp-header-help, .jp-header-install,
+  .jp-header-language, .jp-header-theme, .jp-header-account a, .jp-header-account button
+) { min-height: 44px; }
+#site-header.jp-masthead :is(.jp-header-search-trigger, .jp-header-help, .jp-header-install, .jp-header-theme) { min-width: 44px; }
+#site-header.jp-masthead .jp-header-account :is(a[href="/inscription"], a[href="/contact"], .jp-header-primary-action) {
   background: var(--jp-action-blue);
   color: #fff;
   border-radius: 9px;
 }
-#site-header.jp-masthead .jp-header-account :is(a[href="/inscription"], a[href="/contact"]):hover {
+#site-header.jp-masthead .jp-header-account :is(a[href="/inscription"], a[href="/contact"], .jp-header-primary-action):hover {
   background: var(--color-brand-700);
 }
 #site-header.jp-masthead .jp-site-logo { flex-shrink: 0; }
+#site-header.jp-masthead :is(.jp-site-logo, .jp-header-account a.h-9)::before { content: none; }
+@media (max-width: 1023px) {
+  #site-header.jp-masthead .jp-site-logo {
+    display: grid;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+  }
+}
 
 .jp-explore-trigger { display: none; }
 @media (min-width: 1280px) {
   #site-header.jp-masthead .jp-header-inner {
     min-height: 78px;
-    padding-inline: clamp(30px, 2.5vw, 42px);
+    max-width: 1536px;
+    padding-inline: clamp(24px, 2vw, 32px);
     column-gap: clamp(11px, 1.1vw, 18px);
   }
   #site-header.jp-masthead .jp-nav-link { padding-inline: clamp(6px, .48vw, 9px); }
   .jp-explore-trigger {
     display: inline-flex;
     flex: none;
-    min-height: 42px;
+    min-height: 44px;
     align-items: center;
-    gap: 3px;
+    gap: 5px;
     margin-inline-start: 2px;
-    padding-inline: 7px;
+    padding-inline: 9px;
     border: 1px solid var(--jp-rule);
     border-radius: 9px;
     color: var(--primary);
     background: var(--primary-soft);
     cursor: pointer;
+    font-size: .8125rem;
+    font-weight: 620;
+    white-space: nowrap;
   }
   .jp-explore-trigger:hover,
   .jp-explore-trigger[aria-expanded="true"] {

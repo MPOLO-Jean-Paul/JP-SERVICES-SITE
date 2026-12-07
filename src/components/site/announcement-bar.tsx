@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { ANNOUNCEMENT_COOKIE, announcementKey } from "@/lib/announcement";
 
 /**
@@ -10,6 +11,7 @@ import { ANNOUNCEMENT_COOKIE, announcementKey } from "@/lib/announcement";
  * et le bandeau se replie en douceur.
  */
 export function AnnouncementBar({ text, href, label }: { text: string; href: string; label: string }) {
+  const t = useTranslations("nav");
   const [closing, setClosing] = useState(false);
   const [hidden, setHidden] = useState(false);
   if (hidden) return null;
@@ -22,24 +24,25 @@ export function AnnouncementBar({ text, href, label }: { text: string; href: str
     <aside
       className="jp-announcement relative z-30 border-b bg-brand-950 text-white"
       data-closing={closing}
-      aria-label="Annonce"
+      aria-label={t("announcement")}
+      inert={closing}
       onTransitionEnd={(e) => { if (closing && e.propertyName === "grid-template-rows") setHidden(true); }}
     >
       <div className="jp-announcement-inner">
-        <div className="shell flex items-center gap-3 py-2 text-[13px]">
-          <span className="hidden shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium text-white/80 ring-1 ring-white/15 sm:inline">Nouveau</span>
-          <p className="min-w-0 flex-1 truncate text-white/85">{text}</p>
+        <div className="shell jp-announcement-row">
+          <span className="jp-announcement-tag rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium text-white/80 ring-1 ring-white/15">{t("announcementNew")}</span>
+          <p className="jp-announcement-text text-white/85">{text}</p>
           {external ? (
-            <a href={href} className="group hidden shrink-0 items-center gap-1 font-semibold underline-offset-4 hover:underline sm:inline-flex" target="_blank" rel="noopener noreferrer">
-              {label} <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+            <a href={href} className="jp-announcement-link" target="_blank" rel="noopener noreferrer">
+              <span>{label}</span> <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
             </a>
           ) : (
-            <Link href={href} className="group hidden shrink-0 items-center gap-1 font-semibold underline-offset-4 hover:underline sm:inline-flex">
-              {label} <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+            <Link href={href} className="jp-announcement-link">
+              <span>{label}</span> <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
             </Link>
           )}
-          <button type="button" aria-label="Fermer l’annonce" className="inline-flex size-7 shrink-0 items-center justify-center rounded-full transition hover:bg-white/15" onClick={dismiss}>
-            <X className="size-4" />
+          <button type="button" aria-label={t("announcementClose")} className="jp-announcement-close" onClick={dismiss}>
+            <X className="size-4" aria-hidden="true" />
           </button>
         </div>
       </div>

@@ -44,9 +44,6 @@ a, button, [role="button"], summary { -webkit-tap-highlight-color: transparent; 
 
   .jp-gallery-icon { width: 44px !important; height: 44px !important; }
   .jp-gallery-dot { min-width: 44px; min-height: 44px; }
-  .jp-announcement button[aria-label] { position: relative; }
-  .jp-announcement button[aria-label]::before { content: ""; position: absolute; inset: -8px; }
-
   /* Liens courts : la zone d’appui déborde verticalement du texte */
   .jp-breadcrumb a, footer a, .jp-inline-link, .jp-path-action, .jp-site-logo,
   a.hover\:text-primary, .jp-story-share {

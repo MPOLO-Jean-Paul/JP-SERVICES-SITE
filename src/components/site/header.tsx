@@ -26,7 +26,7 @@ export async function SiteHeader() {
 
   return (
     <>
-      {announcement && !announcementClosed ? <AnnouncementBar text={announcement} href={announcementHref} label={settings.annonce_lien_label || "En savoir plus"} /> : null}
+      {announcement && !announcementClosed ? <AnnouncementBar text={announcement} href={announcementHref} label={settings.annonce_lien_label || t("announcementLink")} /> : null}
       <header className="jp-masthead glass sticky top-0 z-40 border-b" id="site-header">
         <div className="shell jp-header-inner flex h-16 items-center gap-2.5 sm:gap-3">
           <MobileDrawer user={publicUser} logoutAction={logoutAction} preview={preview} />
@@ -47,7 +47,7 @@ export async function SiteHeader() {
             <div className="jp-header-account ml-1">
               <AccountMenu user={publicUser} logoutAction={logoutAction} unread={unread} preview={preview} />
               {!user ? (
-                <Link href={preview ? "/contact" : "/connexion"} className="inline-flex h-9 items-center rounded-lg bg-ink px-3 text-sm font-medium text-canvas sm:hidden">
+                <Link href={preview ? "/contact" : "/connexion"} className="jp-header-primary-action inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium sm:hidden">
                   {preview ? t("contact") : t("access")}
                 </Link>
               ) : null}

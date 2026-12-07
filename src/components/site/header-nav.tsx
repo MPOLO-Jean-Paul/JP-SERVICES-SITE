@@ -89,8 +89,8 @@ export function DesktopNav({ user }: { user: Props["user"] }) {
       })}
       <Popover.Root open={exploring} onOpenChange={setExploring}>
         <Popover.Trigger asChild>
-          <button type="button" className="jp-explore-trigger" aria-label={t("exploreSection")} title={t("exploreSection")}>
-            <MaterialIcon name="apps" size={18} />
+          <button type="button" className="jp-explore-trigger">
+            <span>{t("exploreSection")}</span>
             <MaterialIcon name="keyboard_arrow_down" size={13} />
           </button>
         </Popover.Trigger>
@@ -113,7 +113,6 @@ export function DesktopNav({ user }: { user: Props["user"] }) {
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
-      {user ? <Link href="/profil" className="sr-only">Mon espace</Link> : null}
     </nav>
   );
 }

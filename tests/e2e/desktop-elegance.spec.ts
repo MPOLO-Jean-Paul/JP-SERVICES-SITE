@@ -59,6 +59,10 @@ test("Le nouvel en-tête desktop ne chevauche ni le menu ni les actions", async 
     await expect(logo).toBeVisible();
     await expect(actions).toBeVisible();
     await expect(nav.locator("a.jp-nav-link")).toHaveCount(6);
+    await expect.poll(async () => {
+      await page.evaluate(() => window.dispatchEvent(new Event("beforeinstallprompt", { cancelable: true })));
+      return actions.locator(".jp-header-install").isVisible();
+    }).toBe(true);
 
     const sizes = await page.evaluate(() => {
       const nav = document.querySelector<HTMLElement>('#site-header nav[aria-label="Menu principal"]')!;
@@ -100,6 +104,28 @@ test("Les rubriques essentielles et le menu complet coexistent sur petits ordina
   await expect(page.locator('#site-header button[aria-controls="mobile-drawer"]')).toBeVisible();
   const narrowOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   expect(narrowOverflow).toBe(false);
+});
+
+test("Le bandeau et les actions de l’en-tête restent accessibles à 320 px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/");
+  const banner = page.getByRole("complementary", { name: "Annonce" });
+  const link = banner.getByRole("link", { name: "Découvrir les formations" });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", "/formations");
+
+  const controls = page.locator("#site-header :is(.jp-mobile-trigger, .jp-site-logo, .jp-header-search-trigger, .jp-header-primary-action)");
+  await expect(controls).toHaveCount(4);
+  for (const box of await controls.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().toJSON()))) {
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.right).toBeLessThanOrEqual(320);
+  }
+  await banner.getByRole("button", { name: "Fermer l’annonce" }).click();
+  await expect(banner).toBeHidden();
+  await page.reload();
+  await expect(banner).toBeHidden();
 });
 
 test("La recherche devient lisible sur grand écran sans changer le mobile", async ({ page }) => {

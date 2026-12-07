@@ -77,6 +77,7 @@ test("la newsletter affiche les thèmes enregistrés, y compris une sélection v
   await subscription.getByRole("link", { name: "Gérer mes préférences" }).click();
   const preferences = page.getByRole("form", { name: "Préférences de la newsletter" });
   const themes = preferences.getByRole("checkbox");
+  await expect(themes).toHaveCount(5);
   for (const theme of await themes.all()) await theme.uncheck();
   await expect(preferences.locator('input:checked')).toHaveCount(0);
   await preferences.getByRole("button", { name: "Enregistrer mes préférences" }).click();

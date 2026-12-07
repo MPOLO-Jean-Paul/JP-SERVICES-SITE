@@ -87,6 +87,14 @@ test("publication sur le forum, réponse et mention J’aime", async ({ page }) 
   await expect(page.getByText("Votre réponse a été publiée.")).toBeVisible();
   await page.getByRole("button", { name: /Aimer cette publication/ }).first().click();
   await expect(page.getByRole("button", { name: /Ne plus aimer/ }).first()).toBeVisible();
+
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto("/forum");
+  const sort = page.getByRole("group", { name: "Trier les publications" });
+  const discussed = sort.getByRole("button", { name: "Plus commentés" });
+  await discussed.click();
+  await expect(discussed).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
 });
 
 test("formulaire de contact", async ({ page }) => {

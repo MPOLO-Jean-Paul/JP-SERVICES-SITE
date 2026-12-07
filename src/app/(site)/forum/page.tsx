@@ -30,7 +30,7 @@ export default async function ForumPage({ searchParams }: { searchParams: Promis
         actions={user ? <Link href="/forum/nouveau" className={buttonVariants({ variant: "dark", size: "lg" })}><Plus /> Nouvelle publication</Link> : <Link href="/connexion?redirect_to=/forum" className={buttonVariants({ variant: "dark", size: "lg" })}><LogIn /> Se connecter pour participer</Link>}
         aside={<ThreadPreview />}
       />
-      <section className="section"><div className="shell">
+      <section className="jp-interior-section"><div className="shell">
         {sp.supprime ? <Alert tone="success" className="mb-6">La publication a été supprimée.</Alert> : null}
         {posts.length ? <ForumList posts={posts} canLike={Boolean(user)} /> : <EmptyState icon={MessagesSquare} title="La première discussion peut commencer" text="Posez une question technique, présentez votre projet ou partagez une ressource utile." action={user ? <Link href="/forum/nouveau" className={buttonVariants()}><Plus /> Créer la première publication</Link> : <Link href="/connexion?redirect_to=/forum/nouveau" className={buttonVariants()}>Se connecter</Link>} />}
       </div></section>

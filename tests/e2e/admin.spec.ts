@@ -22,6 +22,22 @@ test("toutes les rubriques de la console s’ouvrent", async ({ page }) => {
   }
 });
 
+test("le tableau des logiciels défile dans sa carte sur téléphone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto("/admin/logiciels");
+  const table = page.getByRole("region", { name: "Tableau de données" });
+  await expect(table).toBeVisible();
+  const sizes = await table.evaluate(element => ({
+    viewport: window.innerWidth,
+    document: document.documentElement.scrollWidth,
+    table: element.scrollWidth,
+    container: element.clientWidth,
+  }));
+  expect(sizes.document).toBeLessThanOrEqual(sizes.viewport + 1);
+  expect(sizes.table).toBeGreaterThan(sizes.container);
+  await page.setViewportSize({ width: 1280, height: 800 });
+});
+
 test("publier une formation avec image puis la retrouver au catalogue", async ({ page }, info) => {
   const titre = `Formation test ${Date.now()}`;
   await mkdir(info.outputDir, { recursive: true });

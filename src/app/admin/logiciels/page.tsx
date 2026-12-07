@@ -25,7 +25,7 @@ export default async function LogicielsAdminPage({ searchParams }: { searchParam
   const e = rows.find((r) => r.l.id === Number(sp.edit))?.l ?? null;
   return (
     <AdminPage title="Logiciels" text="Médiathèque publique : fichiers hébergés (50 Mo max) ou liens externes, avec compteur de téléchargements.">
-      <div className="grid gap-6 xl:grid-cols-[1fr_1.4fr]">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <Panel title={e ? `Modifier « ${e.nom} »` : "Ajouter un logiciel"} actions={e ? <Link href="/admin/logiciels" className="text-sm text-muted hover:text-ink">Annuler</Link> : null}>
           <ResourceForm key={e?.id ?? "new"} action={saveLogicielAction.bind(null, e?.id ?? null)} resetOnSuccess={!e} fields={[
             { name: "nom", label: "Nom du logiciel", required: true, value: e?.nom },
@@ -41,7 +41,7 @@ export default async function LogicielsAdminPage({ searchParams }: { searchParam
             { name: "image", label: "Icône personnalisée", type: "file", accept: "image/png,image/jpeg,image/webp", hint: "Facultatif : une pastille est générée automatiquement." },
           ]} />
         </Panel>
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Panel title={`${rows.length} logiciel(s)`}>
             <DataTable head={["Logiciel", "Catégorie", "Taille", "Téléch.", ""]} empty="Aucun logiciel.">
               {rows.map(({ l, cat }) => (

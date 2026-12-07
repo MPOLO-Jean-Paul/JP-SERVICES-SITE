@@ -286,6 +286,22 @@
 @media (min-width: 641px) {
   #mobile-drawer.jp-mobile-panel { inset: 12px auto 12px 12px; margin-inline: 0; }
 }
+@media (max-height: 420px) {
+  .jp-mobile-panel-head { min-height: 54px; padding-block: 4px; }
+  .jp-mobile-panel-scroll { overflow-y: auto; overscroll-behavior: contain; }
+  .jp-mobile-panel-body { flex: none; overflow: visible; }
+}
+
+.jp-account-dropdown[role="menu"] {
+  width: min(280px, calc(100vw - 24px));
+  min-width: 0;
+  max-height: var(--radix-dropdown-menu-content-available-height, calc(100dvh - 24px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-color: var(--jp-rule);
+  border-radius: 14px;
+}
+.jp-account-dropdown [role="menuitem"] { min-height: 44px; }
 
 .jp-editorial-footer {
   --ink: #f7f8ff;
@@ -364,11 +380,23 @@
   .jp-footer-group[data-open="true"] ul { display: block; }
 }
 
-.jp-editorial-search[data-testid="global-search-dialog"] { border-color: var(--jp-rule); border-radius: 16px; }
+.jp-editorial-search[data-testid="global-search-dialog"] {
+  --jp-search-top: clamp(10px, 8dvh, 70px);
+  display: flex;
+  flex-direction: column;
+  top: var(--jp-search-top);
+  max-height: calc(100dvh - var(--jp-search-top) - 12px);
+  border-color: var(--jp-rule);
+  border-radius: 16px;
+}
+.jp-editorial-search [cmdk-root] { display: flex; min-height: 0; flex-direction: column; }
 .jp-editorial-search [cmdk-input] { min-width: 0; font-size: clamp(1rem, .9rem + .4vw, 1.25rem); }
-.jp-editorial-search [cmdk-list] { max-height: min(62dvh, 550px); }
+.jp-search-toolbar { flex: none; border-color: var(--jp-rule); background: var(--jp-surface-tint); }
+.jp-editorial-search [cmdk-list] { min-height: 0; max-height: 550px; overscroll-behavior: contain; }
+.jp-editorial-search [cmdk-item] { min-height: 44px; }
+.jp-editorial-search [cmdk-item][data-selected="true"] { background: var(--primary-soft); }
 @media (min-width: 1024px) {
-  .jp-editorial-search[data-testid="global-search-dialog"] { top: 100px; max-width: 800px; }
+  .jp-editorial-search[data-testid="global-search-dialog"] { --jp-search-top: clamp(10px, 12dvh, 100px); max-width: 800px; }
 }
 
 /* Cadre éditorial des sections et gabarits existants. */

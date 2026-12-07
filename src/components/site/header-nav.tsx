@@ -143,7 +143,7 @@ export function AccountMenu({ user, logoutAction, unread = 0, preview = false }:
           {unread > 0 ? <span className="absolute -right-0.5 -top-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-bold text-white">{unread}</span> : null}
         </button>
       </MenuTrigger>
-      <MenuContent className="min-w-64">
+      <MenuContent className="jp-account-dropdown">
         <div className="flex items-center gap-3 px-3 py-2">
           <Avatar name={user.displayName} src={user.photoProfil} size={38} />
           <div className="min-w-0">
@@ -275,90 +275,92 @@ export function MobileDrawer({ user, logoutAction, preview = false }: Props) {
         pour position:fixed, ce qui tronquait auparavant le tiroir mobile. */}
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="jp-scrim jp-mobile-scrim fixed inset-0 z-[110] xl:hidden" />
-      <DialogPrimitive.Content id="mobile-drawer" aria-describedby="mobile-drawer-description"
+      <DialogPrimitive.Content id="mobile-drawer"
         className="jp-drawer jp-mobile-panel fixed z-[111] flex flex-col overflow-hidden bg-panel outline-none xl:hidden">
         <DialogPrimitive.Title className="sr-only">{tc("openMenu")}</DialogPrimitive.Title>
-        <DialogPrimitive.Description id="mobile-drawer-description" className="sr-only">Choisissez une rubrique de JP-Services.</DialogPrimitive.Description>
+        <DialogPrimitive.Description className="sr-only">{t("menuHint")}</DialogPrimitive.Description>
         <div className="jp-mobile-panel-head flex shrink-0 items-center justify-between gap-3 px-5 py-4">
           <Link href="/" onClick={close} aria-label="JP-Services — Accueil" className="flex items-center gap-3">
             <LogoMark className="size-9" />
             <span>JP-Services</span>
           </Link>
           <DialogPrimitive.Close asChild>
-            <button type="button" aria-label={tc("closeMenu")} className="inline-flex size-10 items-center justify-center rounded-md hover:bg-panel-2">
+            <button type="button" aria-label={tc("closeMenu")} className="inline-flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-panel-2">
               <MaterialIcon name="close" size={20} className="size-5" />
             </button>
           </DialogPrimitive.Close>
         </div>
-        <div key={panel ?? "index"} className="jp-mobile-panel-body min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-thin" data-testid="mobile-navigation">
-          {panel ? (
-            <div className="jp-mobile-panel-level">
-              <button ref={back} type="button" className="jp-mobile-back" onClick={() => setPanel(null)}>
-                <MaterialIcon name="arrow_back" size={18} />{tc("back")}
-              </button>
-              {section ? <nav aria-label={section.label}>
-                <h2>{section.label}</h2>
-                {section.links.map(link => <Link key={link.href} className="jp-mobile-nav-row" href={link.href} onClick={close}
-                  aria-current={pathname === link.href ? "page" : undefined}>
-                  <MaterialIcon name={NAV_ICONS[link.href] ?? "arrow_forward"} size={19} />{link.title}
-                  <MaterialIcon name="arrow_forward" size={17} />
-                </Link>)}
-              </nav> : null}
-              {panel === "language" ? <div className="jp-drawer-pref-options" id="drawer-languages" role="group" aria-label={t("language")}>
-                <h2>{t("language")}</h2>
-                {locales.map(value => <button key={value} type="button" data-testid={`drawer-language-${value}`}
-                  aria-pressed={locale === value} disabled={pendingLanguage} onClick={() => changeLanguage(value)}>
-                  {localeLabels[value].label}
+        <div className="jp-mobile-panel-scroll flex min-h-0 flex-1 flex-col">
+          <div key={panel ?? "index"} className="jp-mobile-panel-body min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-thin" data-testid="mobile-navigation">
+            {panel ? (
+              <div className="jp-mobile-panel-level">
+                <button ref={back} type="button" className="jp-mobile-back" onClick={() => setPanel(null)}>
+                  <MaterialIcon name="arrow_back" size={18} />{tc("back")}
+                </button>
+                {section ? <nav aria-label={section.label}>
+                  <h2>{section.label}</h2>
+                  {section.links.map(link => <Link key={link.href} className="jp-mobile-nav-row" href={link.href} onClick={close}
+                    aria-current={pathname === link.href ? "page" : undefined}>
+                    <MaterialIcon name={NAV_ICONS[link.href] ?? "arrow_forward"} size={19} />{link.title}
+                    <MaterialIcon name="arrow_forward" size={17} />
+                  </Link>)}
+                </nav> : null}
+                {panel === "language" ? <div className="jp-drawer-pref-options" id="drawer-languages" role="group" aria-label={t("language")}>
+                  <h2>{t("language")}</h2>
+                  {locales.map(value => <button key={value} type="button" data-testid={`drawer-language-${value}`}
+                    aria-pressed={locale === value} disabled={pendingLanguage} onClick={() => changeLanguage(value)}>
+                    {localeLabels[value].label}
+                  </button>)}
+                </div> : null}
+                {panel === "theme" ? <div className="jp-drawer-pref-options" id="drawer-themes" role="group" aria-label={t("theme")}>
+                  <h2>{t("theme")}</h2>
+                  {(["light", "dark", "system"] as const).map(value => <button key={value} type="button"
+                    data-testid={`drawer-theme-${value}`} aria-pressed={theme === value} onClick={() => setTheme(value)}>
+                    {value === "light" ? t("themeLight") : value === "dark" ? t("themeDark") : t("themeSystem")}
+                  </button>)}
+                </div> : null}
+              </div>
+            ) : <>
+              <div className="jp-mobile-shortcuts">
+                <Link href="/formations" onClick={close}><MaterialIcon name="school" size={19} />{t("formations")}</Link>
+                <Link href="/logiciels" onClick={close}><MaterialIcon name="apps" size={19} />{t("software")}</Link>
+              </div>
+              <nav aria-label={t("exploreSection")} className="jp-mobile-groups">
+                {sections.map(group => <button key={group.id} type="button" id={`jp-mobile-group-${group.id}`} className="jp-mobile-nav-row"
+                  onClick={event => { returnFocus.current = event.currentTarget.id; setPanel(group.id); }}>
+                  <MaterialIcon name={group.icon} size={21} />{group.label}
+                  <MaterialIcon name="chevron_right" size={18} />
                 </button>)}
-              </div> : null}
-              {panel === "theme" ? <div className="jp-drawer-pref-options" id="drawer-themes" role="group" aria-label={t("theme")}>
-                <h2>{t("theme")}</h2>
-                {(["light", "dark", "system"] as const).map(value => <button key={value} type="button"
-                  data-testid={`drawer-theme-${value}`} aria-pressed={theme === value} onClick={() => setTheme(value)}>
-                  {value === "light" ? t("themeLight") : value === "dark" ? t("themeDark") : t("themeSystem")}
-                </button>)}
-              </div> : null}
-            </div>
-          ) : <>
-            <div className="jp-mobile-shortcuts">
-              <Link href="/formations" onClick={close}><MaterialIcon name="school" size={19} />{t("formations")}</Link>
-              <Link href="/logiciels" onClick={close}><MaterialIcon name="apps" size={19} />{t("software")}</Link>
-            </div>
-            <nav aria-label={t("exploreSection")} className="jp-mobile-groups">
-              {sections.map(group => <button key={group.id} type="button" id={`jp-mobile-group-${group.id}`} className="jp-mobile-nav-row"
-                onClick={event => { returnFocus.current = event.currentTarget.id; setPanel(group.id); }}>
-                <MaterialIcon name={group.icon} size={21} />{group.label}
-                <MaterialIcon name="chevron_right" size={18} />
-              </button>)}
-            </nav>
-          {user ? <section className="mt-6">
-            <p className="mb-2 border-b pb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{t("mySpace")}</p>
-            <Link href="/profil" onClick={close} className="flex min-h-11 items-center px-2 text-sm font-medium">{user.displayName}</Link>
-            <Link href="/notifications" onClick={close} className="flex min-h-11 items-center px-2 text-sm">{t("notifications")}</Link>
-            {user.isAdmin ? <Link href="/admin" onClick={close} className="flex min-h-11 items-center px-2 text-sm">{t("admin")}</Link> : null}
-            <form action={logoutAction}><button type="submit" className="flex min-h-11 items-center gap-2 px-2 text-sm text-danger"><MaterialIcon name="logout" size={20} className="size-4" />{t("logout")}</button></form>
-          </section> : null}
-          </>}
-        </div>
-        <div className="jp-mobile-panel-foot shrink-0 px-5 py-4">
-          {!user ? <div className="mb-3 grid grid-cols-2 gap-2">
-            <Link href={preview ? "/services" : "/connexion"} onClick={close} className="inline-flex min-h-11 items-center justify-center rounded-md border px-3 text-xs font-semibold">{preview ? t("services") : t("login")}</Link>
-            <Link href={preview ? "/contact" : "/inscription"} onClick={close} className="inline-flex min-h-11 items-center justify-center rounded-md bg-ink px-3 text-xs font-semibold text-canvas">{preview ? t("contact") : t("signup")}</Link>
-          </div> : null}
-          <div className="jp-drawer-preferences" aria-label="Préférences d’affichage">
-            <div className="flex items-center justify-between gap-3">
-              <button type="button" id="jp-mobile-language" data-testid="drawer-language-trigger" aria-expanded={panel === "language"}
-                className="jp-drawer-pref-trigger"
-                onClick={event => { returnFocus.current = event.currentTarget.id; setPanel(panel === "language" ? null : "language"); }}>
-                <MaterialIcon name="language" size={19}/><span>{localeLabels[locale as keyof typeof localeLabels]?.short ?? "FR"}</span>
-                <MaterialIcon name="keyboard_arrow_down" size={16}/>
-              </button>
-              <button type="button" id="jp-mobile-theme" data-testid="drawer-theme-trigger" aria-expanded={panel === "theme"}
-                className="jp-drawer-pref-trigger"
-                onClick={event => { returnFocus.current = event.currentTarget.id; setPanel(panel === "theme" ? null : "theme"); }}>
-                <MaterialIcon name="contrast" size={19}/><span>{t("theme")}</span>
-                <MaterialIcon name="keyboard_arrow_down" size={16}/>
-              </button>
+              </nav>
+            {user ? <section className="mt-6">
+              <p className="mb-2 border-b pb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{t("mySpace")}</p>
+              <Link href="/profil" onClick={close} className="flex min-h-11 items-center px-2 text-sm font-medium">{user.displayName}</Link>
+              <Link href="/notifications" onClick={close} className="flex min-h-11 items-center px-2 text-sm">{t("notifications")}</Link>
+              {user.isAdmin ? <Link href="/admin" onClick={close} className="flex min-h-11 items-center px-2 text-sm">{t("admin")}</Link> : null}
+              <form action={logoutAction}><button type="submit" className="flex min-h-11 items-center gap-2 px-2 text-sm text-danger"><MaterialIcon name="logout" size={20} className="size-4" />{t("logout")}</button></form>
+            </section> : null}
+            </>}
+          </div>
+          <div className="jp-mobile-panel-foot shrink-0 px-5 py-4">
+            {!user ? <div className="mb-3 grid grid-cols-2 gap-2">
+              <Link href={preview ? "/services" : "/connexion"} onClick={close} className="inline-flex min-h-11 items-center justify-center rounded-md border px-3 text-xs font-semibold">{preview ? t("services") : t("login")}</Link>
+              <Link href={preview ? "/contact" : "/inscription"} onClick={close} className="inline-flex min-h-11 items-center justify-center rounded-md bg-ink px-3 text-xs font-semibold text-canvas">{preview ? t("contact") : t("signup")}</Link>
+            </div> : null}
+            <div className="jp-drawer-preferences" aria-label="Préférences d’affichage">
+              <div className="flex items-center justify-between gap-3">
+                <button type="button" id="jp-mobile-language" data-testid="drawer-language-trigger" aria-label={t("language")} aria-expanded={panel === "language"}
+                  className="jp-drawer-pref-trigger"
+                  onClick={event => { returnFocus.current = event.currentTarget.id; setPanel(panel === "language" ? null : "language"); }}>
+                  <MaterialIcon name="language" size={19}/><span>{localeLabels[locale as keyof typeof localeLabels]?.short ?? "FR"}</span>
+                  <MaterialIcon name="keyboard_arrow_down" size={16}/>
+                </button>
+                <button type="button" id="jp-mobile-theme" data-testid="drawer-theme-trigger" aria-expanded={panel === "theme"}
+                  className="jp-drawer-pref-trigger"
+                  onClick={event => { returnFocus.current = event.currentTarget.id; setPanel(panel === "theme" ? null : "theme"); }}>
+                  <MaterialIcon name="contrast" size={19}/><span>{t("theme")}</span>
+                  <MaterialIcon name="keyboard_arrow_down" size={16}/>
+                </button>
+              </div>
             </div>
           </div>
         </div>

@@ -189,6 +189,22 @@ test("le panneau mobile conserve le focus entre les niveaux", async ({ page }) =
   await expect(trigger).toBeFocused();
 });
 
+test("le panneau mobile garde une zone de défilement utile en paysage", async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 260 });
+  await page.goto("/");
+  const trigger = page.locator('button[aria-controls="mobile-drawer"]');
+  await trigger.click();
+  const drawer = page.locator("#mobile-drawer");
+  const scroll = drawer.locator(".jp-mobile-panel-scroll");
+  await expect(scroll).toBeVisible();
+  const bounds = await scroll.boundingBox();
+  expect(bounds?.height).toBeGreaterThanOrEqual(128);
+  await drawer.getByRole("button", { name: "Apparence" }).click();
+  await expect(drawer.getByTestId("drawer-theme-dark")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+});
+
 test("les liens du pied de page sont dépliables sur mobile et visibles sur ordinateur", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 700 });
   await page.goto("/");
@@ -593,6 +609,43 @@ test("la recherche reste utile si le serveur de contenus est temporairement indi
   await expect(page.getByRole("option", {name:/SCOLIA Pro/})).toBeVisible();
   await expect(page.getByRole("status").filter({hasText:/recherche en direct|live results/i})).toBeVisible();
 });
+
+test.describe("Recherche en anglais", () => {
+  test.use({ locale: "en-US" });
+
+  test("la recherche traduit les suggestions et remplace les résultats périmés", async ({ page }) => {
+    let release!: () => void;
+    const nextQuery = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/api/recherche?*", async route => {
+      const query = new URL(route.request().url()).searchParams.get("q");
+      if (query === "premierefixture") {
+        await route.fulfill({ json: { results: [{ type: "formations", id: 1, title: "First fixture result", excerpt: "Synthetic result", href: "/formations/1" }] } });
+        return;
+      }
+      await nextQuery;
+      await route.fulfill({ json: { results: [] } });
+    });
+    try {
+      await page.goto("/");
+      await page.getByRole("button", { name: "Global search" }).click();
+      const search = page.getByTestId("global-search-dialog");
+      await expect(search.getByRole("option", { name: "Software", exact: true })).toBeVisible();
+      const input = search.getByRole("combobox");
+      await input.fill("premierefixture");
+      const previous = search.getByRole("option", { name: /First fixture result/ });
+      await expect(previous).toBeVisible();
+      await input.fill("nouvellefixture");
+      await expect(previous).toHaveCount(0);
+      await expect(search.getByRole("status")).toHaveText("Searching…");
+      release();
+      await expect(search.getByRole("status")).toHaveText("No matching content.");
+      await expect(search.getByRole("option", { name: "See all results" })).toBeVisible();
+    } finally {
+      release();
+    }
+  });
+});
+
 test("l'API de recherche refuse les requêtes trop longues", async ({request}) => {
   const r=await request.get("/api/recherche?q="+encodeURIComponent("a".repeat(120)));
   expect(r.status()).toBe(400);
@@ -684,20 +737,19 @@ test("les carrousels respectent les préférences de mouvement réduit", async (
 });
 
 test("la fenêtre de recherche est centrée et entièrement visible", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.getByRole("button", { name: /Recherche globale|Rechercher/ }).first().click();
   const win = page.getByRole("dialog");
   await expect(win).toBeVisible();
-  // Attendre la fin de l'animation d'ouverture avant de mesurer.
-  await page.waitForTimeout(450);
-  const box = await win.boundingBox();
-  const viewport = page.viewportSize()!;
-  expect(box, "La fenêtre doit être affichée").not.toBeNull();
-  expect(box!.x, "La fenêtre ne doit pas dépasser à gauche").toBeGreaterThanOrEqual(0);
-  expect(box!.x + box!.width, "La fenêtre ne doit pas dépasser à droite").toBeLessThanOrEqual(viewport.width + 1);
-  const leftGap = box!.x;
-  const rightGap = viewport.width - (box!.x + box!.width);
-  expect(Math.abs(leftGap - rightGap), "La fenêtre doit être centrée horizontalement").toBeLessThanOrEqual(2);
+  for (const [width, height] of [[1280, 280], [568, 260], [320, 640]] as const) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => win.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      return box.left >= 0 && box.right <= innerWidth + 1 && box.top >= 0 && box.bottom <= innerHeight + 1
+        && Math.abs(box.left - (innerWidth - box.right)) <= 2;
+    }), { message: `Recherche visible et centrée à ${width} × ${height}` }).toBe(true);
+  }
 });
 
 test("la page des services présente les sept services et pré-remplit la demande", async ({ page }) => {

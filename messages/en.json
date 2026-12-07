@@ -136,6 +136,7 @@
     "learn": "Learn",
     "resources": "Resources",
     "exploreSection": "Explore",
+    "menuHint": "Choose a section of JP-Services.",
     "location": "Lubumbashi · Democratic Republic of the Congo",
     "ourServices": "Our services",
     "quote": "Request a quote"
@@ -189,6 +190,8 @@
     "placeholder": "Course, software, news…",
     "hint": "Type to search",
     "empty": "No matching content.",
+    "loading": "Searching…",
+    "unavailable": "Live results are temporarily unavailable. You can still open the pages below.",
     "sections": {
       "formations": "Courses",
       "logiciels": "Software",

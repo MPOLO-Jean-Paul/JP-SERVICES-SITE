@@ -1,25 +1,26 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Command } from "cmdk";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { MaterialIcon } from "@/components/ui/material-symbol";
 
 type Result = { type: "formations" | "logiciels" | "actualites" | "posts"; id: number; title: string; excerpt: string; href: string };
+type SearchResponse = { query: string; results: Result[]; failed?: boolean };
 const typeIcon = { formations: "school", logiciels: "download", actualites: "newspaper", posts: "forum" } as const;
 
 const PAGES = [
-  { href: "/services", label: "Nos services", icon: "briefcase", keywords: "service application web mobile site internet logiciel monétisation automatisation logo affiche graphisme design encadrement programmation formation informatique devis" },
-  { href: "/formations", label: "Formations", icon: "school", keywords: "formation cours compétence apprendre programme" },
-  { href: "/formations-en-ligne", label: "Formations en ligne", icon: "videocam", keywords: "distance vidéo web en direct cours" },
-  { href: "/logiciels", label: "Logiciels", icon: "download", keywords: "logiciel outil télécharger application numérique" },
-  { href: "/scolia", label: "SCOLIA Pro", icon: "menu_book", keywords: "schoolia école gestion scolaire élèves apprenants finances" },
-  { href: "/projets", label: "Projets digitaux", icon: "folder_open", keywords: "projet digital services solutions" },
-  { href: "/forum", label: "Forum d’entraide", icon: "forum", keywords: "entraide communauté discussion" },
-  { href: "/partenariat", label: "Partenariat", icon: "handshake", keywords: "collaboration partenaires" },
-  { href: "/aide", label: "Centre d’aide", icon: "help", keywords: "assistance support problème contact" },
-];
+  { href: "/services", labelKey: "ourServices", icon: "briefcase", keywords: "service application web mobile site internet logiciel monétisation automatisation logo affiche graphisme design encadrement programmation formation informatique devis quote automation" },
+  { href: "/formations", labelKey: "formations", icon: "school", keywords: "formation cours compétence apprendre programme course learn training" },
+  { href: "/formations-en-ligne", labelKey: "live", icon: "videocam", keywords: "distance vidéo web en direct cours class video live" },
+  { href: "/logiciels", labelKey: "software", icon: "download", keywords: "logiciel outil télécharger application numérique download tools" },
+  { href: "/scolia", labelKey: "scolia", icon: "menu_book", keywords: "schoolia école gestion scolaire élèves apprenants finances school management" },
+  { href: "/projets", labelKey: "projects", icon: "folder_open", keywords: "projet digital services solutions projects" },
+  { href: "/forum", labelKey: "forum", icon: "forum", keywords: "entraide communauté discussion community" },
+  { href: "/partenariat", labelKey: "partnership", icon: "handshake", keywords: "collaboration partenaires partners" },
+  { href: "/aide", labelKey: "help", icon: "help", keywords: "assistance support problème contact" },
+] as const;
 
 const normalizeSearch = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -31,46 +32,32 @@ export function SearchDialog({ open, onOpenChange: setOpen, onDismiss }: {
 }) {
   const t = useTranslations("search");
   const tn = useTranslations("nav");
-  const locale = useLocale();
+  const tc = useTranslations("common");
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Result[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
-  const abortRef = useRef<AbortController | null>(null);
+  const [response, setResponse] = useState<SearchResponse | null>(null);
   const navigating = useRef(false);
+  const typed = query.trim().slice(0, 100);
+  const current = response?.query === typed ? response : null;
+  const loading = typed.length >= 2 && !current;
+  const results = current?.results ?? [];
+  const error = current?.failed ?? false;
 
   useEffect(() => {
-    abortRef.current?.abort();
-    if (!open) return;
-    const q = query.trim().slice(0, 100);
+    if (!open || typed.length < 2) return;
     const controller = new AbortController();
-    abortRef.current = controller;
     const timer = window.setTimeout(async () => {
-      if (q.length < 2) {
-        setResults([]);
-        setLoading(false);
-        setError(false);
-        return;
-      }
-      setLoading(true);
-      setError(false);
       try {
-        const response = await fetch(`/api/recherche?q=${encodeURIComponent(q)}`, { signal: controller.signal });
-        if (!response.ok) throw new Error("Search unavailable");
-        const data: { results?: Result[] } = await response.json();
-        if (!controller.signal.aborted) setResults(Array.isArray(data.results) ? data.results : []);
+        const request = await fetch(`/api/recherche?q=${encodeURIComponent(typed)}`, { signal: controller.signal });
+        if (!request.ok) throw new Error("Search unavailable");
+        const data: { results?: Result[] } = await request.json();
+        if (!controller.signal.aborted) setResponse({ query: typed, results: Array.isArray(data.results) ? data.results : [] });
       } catch {
-        if (!controller.signal.aborted) {
-          setResults([]);
-          setError(true);
-        }
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) setResponse({ query: typed, results: [], failed: true });
       }
-    }, q.length < 2 ? 0 : 180);
+    }, 180);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [query, open]);
+  }, [typed, open]);
 
   const go = useCallback(
     (href: string) => {
@@ -82,16 +69,18 @@ export function SearchDialog({ open, onOpenChange: setOpen, onDismiss }: {
     [router, setOpen],
   );
 
-  const typed = query.trim().slice(0, 100);
-  const pageMatches = typed.length < 2 ? PAGES : PAGES.filter((page) => normalizeSearch(`${page.label} ${page.keywords}`).includes(normalizeSearch(typed))).slice(0, 5);
+  const pages = PAGES.map(page => ({ ...page, label: tn(page.labelKey) }));
+  const normalized = normalizeSearch(typed);
+  const pageMatches = typed.length < 2 ? pages : pages.filter(page => normalizeSearch(`${page.label} ${page.keywords}`).includes(normalized)).slice(0, 5);
   const grouped = results.reduce<Record<string, Result[]>>((acc, r) => ((acc[r.type] ??= []).push(r), acc), {});
+  const empty = typed.length >= 2 && !loading && !error && !results.length && !pageMatches.length;
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="jp-scrim fixed inset-0 z-50 bg-black/55 backdrop-blur-sm" />
         <DialogPrimitive.Content data-testid="global-search-dialog"
-          className="jp-editorial-search fixed left-1/2 top-[8vh] z-50 w-[calc(100%-1.5rem)] max-w-2xl -translate-x-1/2 overflow-hidden rounded-xl border bg-panel shadow-lg jp-window focus:outline-none"
+          className="jp-editorial-search fixed left-1/2 z-50 w-[calc(100%-1.5rem)] max-w-2xl -translate-x-1/2 overflow-hidden rounded-xl border bg-panel shadow-lg jp-window focus:outline-none"
           onCloseAutoFocus={event => {
             event.preventDefault();
             if (!navigating.current) onDismiss();
@@ -100,17 +89,20 @@ export function SearchDialog({ open, onOpenChange: setOpen, onDismiss }: {
           <DialogPrimitive.Title className="sr-only">{tn("searchLabel")}</DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">{t("hint")}</DialogPrimitive.Description>
           <Command shouldFilter={false} label={tn("searchLabel")}>
-            <div className="flex items-center gap-3 border-b px-4">
+            <div className="jp-search-toolbar flex items-center gap-3 border-b px-3 sm:px-4">
               <MaterialIcon name="search" size={22} className="text-muted" />
-              <Command.Input value={query} onValueChange={setQuery} placeholder={t("placeholder")} className="h-14 w-full bg-transparent text-base outline-none placeholder:text-muted focus-visible:ring-0 focus-visible:ring-offset-0" autoFocus />
-              {loading ? <span className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden /> : null}
-              <DialogPrimitive.Close className="inline-flex size-8 items-center justify-center rounded-full text-muted hover:bg-panel-2" aria-label="Fermer">
+              <Command.Input value={query} onValueChange={setQuery} maxLength={100} placeholder={t("placeholder")} className="h-14 w-full bg-transparent text-base outline-none placeholder:text-muted focus-visible:ring-0 focus-visible:ring-offset-0" autoFocus />
+              {loading ? <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden /> : null}
+              <DialogPrimitive.Close className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-copy hover:bg-panel-2" aria-label={tc("close")}>
                 <MaterialIcon name="close" size={19} />
               </DialogPrimitive.Close>
             </div>
-            <Command.List className="max-h-[60vh] overflow-y-auto p-2 scrollbar-thin">
-              {typed.length >= 2 && !loading && !error && results.length === 0 && pageMatches.length === 0 ? <Command.Empty className="px-4 py-10 text-center text-sm text-muted">{t("empty")}</Command.Empty> : null}
-              {error ? <div role="status" className="jp-search-status mx-2 my-2 rounded-lg px-3 py-3 text-xs text-copy">{locale === "en" ? "Live results are temporarily unavailable. You can still open the pages below." : "La recherche en direct est momentanément indisponible. Vous pouvez toujours ouvrir les rubriques proposées."}</div> : null}
+            {loading || error || empty ? (
+              <p role="status" className="jp-search-status mx-2 mt-2 rounded-lg px-3 py-2 text-sm text-copy">
+                {loading ? t("loading") : error ? t("unavailable") : t("empty")}
+              </p>
+            ) : null}
+            <Command.List aria-busy={loading} className="overflow-y-auto p-2 scrollbar-thin">
               {(["formations", "logiciels", "actualites", "posts"] as const).map((type) =>
                 grouped[type]?.length ? (
                   <Command.Group key={type} heading={t(`sections.${type}`)} className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted">

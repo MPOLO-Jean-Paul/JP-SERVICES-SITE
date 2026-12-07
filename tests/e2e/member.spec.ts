@@ -118,8 +118,16 @@ test("un membre ne peut pas accéder à l’administration", async ({ page }) =>
 test("déconnexion invalide la session, sans accès aux pages protégées", async ({ page }) => {
   await login(page, email, password);
   await page.waitForURL(/\/profil/);
-  await page.getByRole("button", { name: /mon espace/i }).click();
-  await page.getByRole("menuitem", { name: /Se déconnecter/i }).click();
+  await page.setViewportSize({ width: 320, height: 320 });
+  await page.getByRole("banner").getByRole("button", { name: "Mon espace", exact: true }).click();
+  const menu = page.getByRole("menu");
+  await expect.poll(() => menu.evaluate(element => {
+    const box = element.getBoundingClientRect();
+    return box.top >= 0 && box.bottom <= innerHeight + 1;
+  })).toBe(true);
+  await page.keyboard.press("End");
+  await expect(menu.getByRole("menuitem", { name: /Se déconnecter/i })).toBeFocused();
+  await page.keyboard.press("Enter");
   await page.waitForURL(/deconnecte=1/);
   await page.goto("/profil");
   await page.waitForURL(/\/connexion/);

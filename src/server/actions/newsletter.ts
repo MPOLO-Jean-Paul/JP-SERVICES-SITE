@@ -11,6 +11,7 @@ import { env } from "@/env";
 import { NEWSLETTER_THEMES, type NewsletterTheme } from "@/lib/constants";
 
 export type NewsletterState = { status: "idle" | "success" | "error"; message?: string; prefsUrl?: string };
+export type NewsletterPrefsState = NewsletterState & { savedThemes?: string[] };
 
 const schemaInput = z.object({ email: z.string().trim().toLowerCase().email().max(254), themes: z.array(z.enum(Object.keys(NEWSLETTER_THEMES) as [NewsletterTheme, ...NewsletterTheme[]])).default([]) });
 
@@ -43,22 +44,25 @@ export async function subscribeNewsletter(_prev: NewsletterState, formData: Form
   }
 }
 
-export async function updateNewsletterPrefs(_prev: NewsletterState, formData: FormData): Promise<NewsletterState> {
+export async function updateNewsletterPrefs(_prev: NewsletterPrefsState, formData: FormData): Promise<NewsletterPrefsState> {
   const email = String(formData.get("email") ?? "").toLowerCase().trim();
   const token = String(formData.get("t") ?? "");
   if (!email || token !== (await newsletterToken(email))) return { status: "error", message: "Lien de préférences invalide." };
   const action = String(formData.get("action") ?? "save");
-  const themes = formData.getAll("themes").map(String).filter((t) => t in NEWSLETTER_THEMES);
+  const themes = formData.getAll("themes").map(String).filter((theme) => Object.hasOwn(NEWSLETTER_THEMES, theme));
   try {
     if (action === "unsubscribe") {
-      await db.update(schema.newsletterSubscribers).set({ statut: "desinscrit", dateDesinscription: new Date() }).where(eq(schema.newsletterSubscribers.email, email));
-      return { status: "success", message: "Vous êtes désinscrit de la newsletter." };
+      const [subscriber] = await db.update(schema.newsletterSubscribers)
+        .set({ statut: "desinscrit", dateDesinscription: new Date() })
+        .where(eq(schema.newsletterSubscribers.email, email))
+        .returning({ themes: schema.newsletterSubscribers.themes });
+      return { status: "success", message: "Vous êtes désinscrit de la newsletter.", savedThemes: subscriber?.themes.split(",").filter(Boolean) };
     }
     await db
       .insert(schema.newsletterSubscribers)
       .values({ email, statut: "actif", themes: themes.join(",") })
       .onConflictDoUpdate({ target: schema.newsletterSubscribers.email, set: { statut: "actif", themes: themes.join(","), dateDesinscription: null } });
-    return { status: "success", message: "Vos préférences sont enregistrées." };
+    return { status: "success", message: "Vos préférences sont enregistrées.", savedThemes: themes };
   } catch (error) {
     console.error("newsletter prefs", error);
     return { status: "error", message: "Enregistrement impossible pour le moment." };

@@ -16,7 +16,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/dropdown";
 import type { SessionUser } from "@/server/auth/session";
 
-
+const DESKTOP_NAV_MEDIA = "(min-width: 1280px)";
 const NAV_ICONS: Record<string, string> = {
   "/formations": "school", "/formations-en-ligne": "videocam", "/logiciels": "apps",
   "/projets": "workspaces", "/a-propos": "info", "/abonnements": "menu_book",
@@ -57,6 +57,14 @@ export function DesktopNav({ user }: { user: Props["user"] }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
   const [exploring, setExploring] = useState(false);
+  useEffect(() => {
+    const desktop = window.matchMedia(DESKTOP_NAV_MEDIA);
+    const closeOnMobile = (event: MediaQueryListEvent) => {
+      if (!event.matches) setExploring(false);
+    };
+    desktop.addEventListener("change", closeOnMobile);
+    return () => desktop.removeEventListener("change", closeOnMobile);
+  }, []);
   const links = [
     { href: "/services", label: t("services") },
     { href: "/formations", label: t("formations") },
@@ -214,6 +222,17 @@ export function MobileDrawer({ user, logoutAction, preview = false }: Props) {
   const [seenPath, setSeenPath] = useState(pathname);
   const back = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef<string | null>(null);
+  useEffect(() => {
+    const desktop = window.matchMedia(DESKTOP_NAV_MEDIA);
+    const closeOnDesktop = (event: MediaQueryListEvent) => {
+      if (!event.matches) return;
+      setOpen(false);
+      setPanel(null);
+      returnFocus.current = null;
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
   if (seenPath !== pathname) {
     setSeenPath(pathname);
     setOpen(false);

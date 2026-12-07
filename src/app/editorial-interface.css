@@ -225,6 +225,7 @@
   --primary: #b5c4ff;
   --primary-soft: #2e3a65;
   --canvas: var(--jp-deep);
+  --jp-field-leading: var(--muted);
   --color-ink: var(--ink);
   --color-copy: var(--copy);
   --color-muted: var(--muted);

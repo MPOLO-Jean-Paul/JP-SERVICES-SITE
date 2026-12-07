@@ -153,6 +153,14 @@ test("L’exploration desktop expose les rubriques et rend le focus à la fermet
   await page.setViewportSize({ width: 1440, height: 900 });
   await trigger.click();
   await expect(panel).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(panel).toHaveCount(0);
+  await page.locator('button[aria-controls="mobile-drawer"]').click();
+  await expect(page.locator("#mobile-drawer")).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.locator("#mobile-drawer")).toHaveCount(0);
+  await trigger.click();
+  await expect(panel).toBeVisible();
 });
 
 test("L'en-tête reste collant sans mouvement ni débordement après le défilement", async ({ page }) => {

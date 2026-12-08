@@ -118,9 +118,11 @@
   #site-header.jp-masthead .jp-header-inner {
     min-height: 78px;
     max-width: 1536px;
+    padding-block: 6px;
     padding-inline: clamp(24px, 2vw, 32px);
     column-gap: clamp(11px, 1.1vw, 18px);
   }
+  #site-header.jp-masthead .jp-header-navigation nav { width: 100%; flex-wrap: wrap; }
   #site-header.jp-masthead .jp-nav-link { padding-inline: clamp(6px, .48vw, 9px); }
   .jp-explore-trigger {
     display: inline-flex;

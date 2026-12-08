@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { ANNOUNCEMENT_COOKIE, announcementKey } from "../../src/lib/announcement";
 
 /**
  * Régression de présentation : la feuille desktop ne doit provoquer
@@ -48,9 +49,10 @@ test("La présentation mobile reste une liste tactile horizontale", async ({ pag
 });
 
 test("Le nouvel en-tête desktop ne chevauche ni le menu ni les actions", async ({ page }) => {
-  for (const width of [1280, 1366, 1440, 1920]) {
+  for (const [width, largeLabels] of [[1280, false], [1366, false], [1440, false], [1920, false], [1440, true]] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
+    if (largeLabels) await page.addStyleTag({ content: "#site-header .jp-nav-link { font-size: 1.125rem; }" });
 
     const nav = page.locator('#site-header nav[aria-label="Menu principal"]');
     const logo = page.locator("#site-header .jp-site-logo");
@@ -106,13 +108,14 @@ test("Les rubriques essentielles et le menu complet coexistent sur petits ordina
   expect(narrowOverflow).toBe(false);
 });
 
-test("Le bandeau et les actions de l’en-tête restent accessibles à 320 px", async ({ page }) => {
+test("Le bandeau et les actions de l’en-tête restent accessibles à 320 px", async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/");
   const banner = page.getByRole("complementary", { name: "Annonce" });
   const link = banner.getByRole("link", { name: "Découvrir les formations" });
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute("href", "/formations");
+  const announcement = await banner.locator(".jp-announcement-text").innerText();
 
   const controls = page.locator("#site-header :is(.jp-mobile-trigger, .jp-site-logo, .jp-header-search-trigger, .jp-header-primary-action)");
   await expect(controls).toHaveCount(4);
@@ -124,8 +127,10 @@ test("Le bandeau et les actions de l’en-tête restent accessibles à 320 px", 
   }
   await banner.getByRole("button", { name: "Fermer l’annonce" }).click();
   await expect(banner).toBeHidden();
+  await expect.poll(async () => (await context.cookies()).find(cookie => cookie.name === ANNOUNCEMENT_COOKIE)?.value)
+    .toBe(announcementKey(announcement));
   await page.reload();
-  await expect(banner).toBeHidden();
+  await expect(banner.filter({ has: page.getByText(announcement, { exact: true }) })).toBeHidden();
 });
 
 test("La recherche devient lisible sur grand écran sans changer le mobile", async ({ page }) => {

@@ -1069,3 +1069,55 @@ test("SEO : robots public sans directive Host, sitemap XML et pages privées exc
   expect((await request.get("/sitemap",{maxRedirects:0})).status()).toBe(308);
   expect(await (await request.get("/google61d3cd9a5a09193f.html")).text()).toContain("google-site-verification: google61d3cd9a5a09193f.html");
 });
+
+
+test("zoom tactile : pincement bloqué et défilement conservé à 360 et 390 px", async ({page, isMobile}) => {
+  test.skip(!isMobile, "Geste tactile sur Chromium mobile");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    for (const width of [360,390]) {
+      await page.setViewportSize({width,height:700});
+      await page.goto("/conditions");
+      await acceptCookies(page);
+      await page.evaluate(() => window.scrollTo({top:0,behavior:"instant"}));
+      const main = page.locator("#main-content");
+      await expect(main).toBeVisible();
+      const action = await main.evaluate(el => getComputedStyle(el).touchAction);
+      expect(action).toContain("pan-x");
+      expect(action).toContain("pan-y");
+      expect(action).not.toContain("pinch-zoom");
+      const initial = await page.evaluate(() => window.visualViewport?.scale ?? 1);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeGreaterThan(200);
+      // Avoid interactive carousels and overlays: use the static terms page.
+      await cdp.send("Input.dispatchTouchEvent", {
+        type:"touchStart", touchPoints:[{x:width/2-40,y:350,id:1},{x:width/2+40,y:350,id:2}],
+      });
+      for(let step=1;step<=6;step++){
+        await cdp.send("Input.dispatchTouchEvent", {
+          type:"touchMove",touchPoints:[{x:width/2-40-step*12,y:350,id:1},{x:width/2+40+step*12,y:350,id:2}],
+        });
+        await page.waitForTimeout(25);
+      }
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      await page.waitForTimeout(250);
+      expect(await page.evaluate(()=>window.visualViewport?.scale ?? 1)).toBeCloseTo(initial,2);
+      // Use explicit single-finger events; synthetic scroll direction is platform-dependent.
+      await page.evaluate(() => window.scrollTo({top:0,behavior:"instant"}));
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:width/2,y:550,id:3}]});
+      for(let step=1;step<=12;step++){
+        await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:width/2,y:550-step*28,id:3}]});
+        await page.waitForTimeout(25);
+      }
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(30);
+    }
+  } finally { await cdp.detach(); }
+});
+test("zoom tactile : le navigateur desktop garde son réglage de zoom", async ({page,isMobile}) => {
+  test.skip(isMobile);
+  await page.goto("/conditions");
+  const viewport = await page.locator('meta[name="viewport"]').getAttribute("content");
+  expect(viewport).not.toMatch(/user-scalable\s*=\s*no|maximum-scale\s*=\s*1(?:,|$)/);
+  expect(await page.locator("html").evaluate(el=>getComputedStyle(el).touchAction)).toBe("auto");
+});

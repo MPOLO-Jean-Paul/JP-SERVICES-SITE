@@ -242,3 +242,11 @@ a.jp-pagination-control:hover { border-color: var(--primary); background: var(--
   .jp-auth-main { padding-inline: 1rem; }
   .jp-auth-card > .jp-auth-footer { margin-top: 1.25rem; padding-top: .875rem; }
 }
+
+/* Suppress browser pinch/double-tap zoom on touch screens, without disabling
+   horizontal or vertical scrolling, desktop browser zoom or OS magnification. */
+@media (pointer: coarse) {
+  :where(html, body, body *) {
+    touch-action: pan-x pan-y;
+  }
+}

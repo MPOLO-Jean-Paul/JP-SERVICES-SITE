@@ -835,3 +835,56 @@ test("les services de l'accueil défilent seuls sur mobile et s'arrêtent sur de
   await page.waitForTimeout(3800);
   expect(await row.evaluate((el) => el.scrollLeft)).toBe(stopped);
 });
+
+test("SCOLIA : contraste réel du texte et absence de débordement dans les deux thèmes", async ({page}, testInfo) => {
+  test.skip(testInfo.project.name === "mobile", "Tailles mobiles couvertes par ce test desktop.");
+  await page.goto("/scolia");
+  for (const theme of ["light", "dark"] as const) {
+    await page.evaluate(value => document.documentElement.setAttribute("data-theme", value), theme);
+    for (const width of [320,390,820,1440]) {
+      await page.setViewportSize({width,height:900});
+      await expect(page.locator(".jp-product-aside strong")).toHaveCount(4);
+      const ratios = await page.locator(".jp-product-hero").evaluate(hero => {
+        function luminance(color: string) {
+          const values = color.match(/[\d.]+/g)!.slice(0,3).map(Number).map(x => x/255).map(x => x<=.04045 ? x/12.92 : ((x+.055)/1.055)**2.4);
+          return .2126*values[0]+.7152*values[1]+.0722*values[2];
+        }
+        const style=getComputedStyle(hero);
+        const probe=document.createElement("span");
+        hero.appendChild(probe);
+        const backgrounds=["--scolia-panel","--scolia-surface"].map(token => {
+          probe.style.color=style.getPropertyValue(token);
+          return luminance(getComputedStyle(probe).color);
+        });
+        probe.remove();
+        return Array.from(hero.querySelectorAll(".jp-overline,h1,h1 span,.jp-product-hero-lead,.jp-product-stage,.jp-action-text,.jp-product-aside h2,.jp-product-aside small,.jp-product-aside strong,.jp-product-aside > p,.jp-action-primary")).map(el => {
+          const fg=luminance(getComputedStyle(el).color);
+          const bgs=el.matches(".jp-action-primary") ? [luminance(getComputedStyle(el).backgroundColor)] : backgrounds;
+          return {text:el.textContent,ratio:Math.min(...bgs.map(bg => (Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05)))};
+        });
+      });
+      for(const {text,ratio} of ratios) expect(ratio,theme+" "+width+" "+text).toBeGreaterThanOrEqual(4.5);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+      await expect(page.locator(".jp-product-hero .jp-action-text")).toBeVisible();
+    }
+  }
+});
+
+test("le menu mobile s'ouvre depuis le haut sur toute la hauteur, même après défilement", async ({page}) => {
+  await page.emulateMedia({reducedMotion:"reduce"});
+  for (const [width,height] of [[320,640],[390,844],[568,260],[820,1024]]) {
+    await page.setViewportSize({width,height});
+    await page.goto("/scolia");
+    await page.evaluate(()=>window.scrollTo({top:600,behavior:"instant"}));
+    const trigger=page.locator('button[aria-controls="mobile-drawer"]');
+    await trigger.click();
+    const drawer=page.locator("#mobile-drawer");
+    await expect(drawer).toBeVisible();
+    await expect.poll(async()=>drawer.evaluate(el=>Math.abs(el.getBoundingClientRect().top))).toBeLessThanOrEqual(1);
+    await expect.poll(async()=>drawer.evaluate(el=>Math.abs(el.getBoundingClientRect().bottom-window.innerHeight))).toBeLessThanOrEqual(1);
+    await expect(drawer.locator(".jp-mobile-panel-head")).toBeInViewport();
+    await page.keyboard.press("Escape");
+    await expect(drawer).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  }
+});

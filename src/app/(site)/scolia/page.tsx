@@ -20,11 +20,12 @@ export default function ScoliaPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd({ "@type": "SoftwareApplication", name: "SCOLIA Pro", applicationCategory: "BusinessApplication", operatingSystem: "Windows 10/11, Android", description: "Logiciel de gestion scolaire : secrétariat, caisse, recouvrement, scolarité, personnel et paie.", publisher: { "@type": "Organization", name: "JP-Services", url: SITE_URL } })} />
+      <div className="jp-scolia-page">
       <section className="jp-product-hero" aria-labelledby="scolia-hero-title">
         <div className="shell jp-product-hero-layout">
           <div className="jp-product-hero-copy">
             <p className="jp-overline"><span className="jp-overline-mark"/> Logiciel métier JP-Services</p>
-            <h1 id="scolia-hero-title">SCOLIA Pro.<br/><span>La gestion scolaire, en un seul espace.</span></h1>
+            <h1 id="scolia-hero-title">SCOLIA Pro.<span>La gestion scolaire, en un seul espace.</span></h1>
             <p className="jp-product-hero-lead">Un projet logiciel conçu pour faciliter le travail des établissements : administration, scolarité, suivi financier et organisation des informations.</p>
             <span className="jp-product-stage">Projet en évolution — modalités sur demande</span>
             <div className="jp-directory-actions">
@@ -32,8 +33,8 @@ export default function ScoliaPage() {
               <Link href="/logiciels" className="jp-action jp-action-text">Explorer les logiciels <ArrowRight size={17}/></Link>
             </div>
           </div>
-          <aside className="jp-product-aside" aria-label="Principaux domaines du projet">
-            <span>Domaines fonctionnels</span>
+          <aside className="jp-product-aside" aria-labelledby="scolia-domains-title">
+            <h2 id="scolia-domains-title">Domaines fonctionnels</h2>
             {["Gestion des apprenants","Finances et encaissements","Scolarité et suivi","Administration et rapports"].map((name,i)=>
               <div key={name}><small>{String(i+1).padStart(2,"0")}</small><strong>{name}</strong></div>
             )}
@@ -45,8 +46,8 @@ export default function ScoliaPage() {
       <section className="section">
         <div className="shell">
           <SectionHeading kicker="Six métiers, un seul logiciel" title="Tout le fonctionnement de l’école, du secrétariat à la paie." text="Chaque module parle le vocabulaire de l’école et s’appuie sur les mêmes données : plus de ressaisie, plus de classeurs dispersés." />
-          <div className="jp-product-modules mt-12 grid gap-0 md:grid-cols-2 lg:grid-cols-3">
-            {MODULES.map(({ Icon, t, d }) => <article key={t} className="jp-product-module p-7"><Icon className="size-5" /><h3 className="h3 mt-6">{t}</h3><p className="mt-2 text-copy">{d}</p></article>)}
+          <div className="jp-product-modules mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {MODULES.map(({ Icon, t, d }) => <article key={t} className="jp-product-module"><Icon className="size-5" /><h3 className="h3 mt-6">{t}</h3><p className="mt-2 text-copy">{d}</p></article>)}
           </div>
         </div>
       </section>
@@ -79,6 +80,7 @@ export default function ScoliaPage() {
           </div>
         </div>
       </section>
+      </div>
     </>
   );
 }

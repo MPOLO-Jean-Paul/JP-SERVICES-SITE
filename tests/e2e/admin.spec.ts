@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import path from "node:path";
 import { mkdir, writeFile } from "node:fs/promises";
 import { expect, test as base, type Page } from "@playwright/test";
@@ -107,4 +108,44 @@ base("les pages privées exigent une connexion et l’initialisation est accessi
   await expect(page.getByRole("heading", { name: "Activer ou récupérer l’accès" })).toBeVisible();
   const res = await request.get("/admin/newsletter/export");
   expect(res.status()).toBe(403);
+});
+
+
+test("équipe et actualités : une image supérieure à 1 Mo est enregistrée sur mobile", async ({page}) => {
+  // CI only: no real member or public article.
+  test.skip(process.env.CI !== "true" || process.env.DATABASE_URL !== "postgres://jp:jp_ci_password@127.0.0.1:5432/jpservices" || !!process.env.E2E_BASE_URL);
+  const raw=Buffer.alloc(1000*700*3);
+  let x=123456789;
+  for(let i=0;i<raw.length;i++){x=(Math.imul(1664525,x)+1013904223)>>>0;raw[i]=x>>>24;}
+  const photo=await sharp(raw,{raw:{width:1000,height:700,channels:3}}).png().toBuffer();
+  expect(photo.length).toBeGreaterThan(1024*1024);
+  const name="Membre fictif "+Date.now();
+  const article="Actualité fictive "+Date.now();
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/admin/equipe");
+  await page.getByLabel("Nom complet").fill(name);
+  await page.getByLabel("Rôle / poste").fill("Équipe de test");
+  await page.locator("#f-photo").setInputFiles({name:"photo.png",mimeType:"image/png",buffer:photo});
+  await page.getByRole("button",{name:"Enregistrer",exact:true}).click();
+  await expect(page.getByText("Membre enregistré.",{exact:true})).toBeVisible();
+  await expect(page.getByRole("cell").filter({hasText:name})).toBeVisible();
+  await page.goto("/admin/actualites");
+  await page.getByLabel("Titre",{exact:true}).fill(article);
+  await page.getByLabel("Contenu",{exact:true}).fill("Publication fictive réservée au test automatisé.");
+  await page.locator("#f-media").setInputFiles({name:"cover.png",mimeType:"image/png",buffer:photo});
+  await page.getByRole("button",{name:"Publier",exact:true}).click();
+  await expect(page.getByText("Actualité publiée.",{exact:true})).toBeVisible();
+  await expect(page.getByRole("cell").filter({hasText:article})).toBeVisible();
+  await page.setViewportSize({width:1280,height:800});
+});
+
+test("équipe : fichier invalide signalé sans quitter le formulaire", async ({page}) => {
+  await page.goto("/admin/equipe");
+  await page.getByLabel("Nom complet").fill("Membre de test invalide");
+  await page.getByLabel("Rôle / poste").fill("Test");
+  await page.locator("#f-photo").setInputFiles({name:"invalid.png",mimeType:"image/png",buffer:Buffer.from("not an image")});
+  await page.getByRole("button",{name:"Enregistrer",exact:true}).click();
+  await expect(page.getByText(/Format d.image non reconnu/)).toBeVisible();
+  await expect(page.getByLabel("Nom complet")).toHaveValue("Membre de test invalide");
+  await expect(page).toHaveURL(/\/admin\/equipe$/);
 });

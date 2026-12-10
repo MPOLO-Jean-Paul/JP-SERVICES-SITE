@@ -13,7 +13,8 @@ const SOFTWARE_EXT = new Set(["zip", "apk", "exe", "msi", "dmg", "pkg", "deb", "
 export const UPLOAD_DIR = process.env.UPLOAD_DIR ?? path.join(process.cwd(), "uploads");
 const localPath = (key: string) => path.join(UPLOAD_DIR, key.replace(/^uploads\//, ""));
 
-export const UPLOAD_LIMITS = { image: 5 * 1024 * 1024, logo: 2 * 1024 * 1024, software: 50 * 1024 * 1024 } as const;
+import { UPLOAD_LIMITS } from "@/lib/upload-limits";
+export { UPLOAD_LIMITS } from "@/lib/upload-limits";
 
 function sniffImageType(buf: Buffer): string | null {
   if (buf.length < 12) return null;

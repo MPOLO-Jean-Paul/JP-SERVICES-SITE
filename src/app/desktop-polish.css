@@ -24,12 +24,13 @@
   }
   #site-header.jp-masthead .jp-header-inner {
     max-width: var(--jp-desktop-width);
-    min-height: 72px;
+    min-height: 78px;
+    height: auto;
     padding-block: 6px;
     padding-inline: clamp(24px, 2.1vw, 42px);
     gap: 12px;
   }
-  #site-header.jp-masthead .jp-desktop-nav { min-width: 0; flex-wrap: nowrap; gap: 2px; }
+  #site-header.jp-masthead .jp-desktop-nav { min-width: 0; flex-wrap: wrap; gap: 2px; }
   #site-header.jp-masthead .jp-nav-link { font-size: .8125rem; line-height: 1.25; letter-spacing: -.012em; border-radius: 8px; }
   #site-header.jp-masthead .jp-header-actions { flex-shrink: 0; }
   #site-header.jp-masthead .jp-site-logo { border-radius: 10px; box-shadow: none; }
@@ -146,13 +147,9 @@
   #site-header.jp-masthead .jp-desktop-nav { justify-content: center; }
 }
 /* Laptops: reserve room for all six main links and the Explore control. The
-   omitted auxiliary commands remain available in the existing footer/menu. */
+   help command remains available through Explore and the footer. */
 @media (min-width: 1280px) and (max-width: 1535px) {
   #site-header.jp-masthead .jp-header-help { display: none; }
-  #site-header.jp-masthead .jp-header-install { display: none; }
-  #site-header.jp-masthead .jp-header-search-trigger { width: 44px; padding-inline: 0; justify-content: center; }
-  #site-header.jp-masthead .jp-header-search-text,
-  #site-header.jp-masthead .jp-header-search-kbd { display: none; }
   #site-header.jp-masthead .jp-header-inner { column-gap: 10px; padding-inline: 24px; }
   #site-header.jp-masthead .jp-nav-link { font-size: .8rem; padding-inline: 7px; }
 }

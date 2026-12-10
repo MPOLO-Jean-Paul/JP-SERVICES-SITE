@@ -1,4 +1,5 @@
 "use client";
+import { useLocale } from "next-intl";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -13,6 +14,8 @@ export type DomainChip = { slug: string; label: string; icon: string; count: num
 
 
 export function Catalog({ items, domains, levels }: { items: CatalogItem[]; domains: DomainChip[]; levels: string[] }) {
+  const locale = useLocale();
+  const tr = (fr: string, en: string) => locale === "en" ? en : fr;
   const router = useRouter();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const params = useSearchParams();
@@ -77,18 +80,18 @@ export function Catalog({ items, domains, levels }: { items: CatalogItem[]; doma
 
   return (
     <div id="catalogue">
-      <div className="card jp-catalogue-filters reveal p-4 sm:p-5" role="search" aria-label="Filtrer les formations">
+      <div className="card jp-catalogue-filters reveal p-4 sm:p-5" role="search" aria-label={tr("Filtrer les formations", "Filter training")}>
         <div className="grid gap-3 lg:grid-cols-[1.6fr_repeat(3,1fr)]">
           <label className="relative block">
-            <span className="sr-only">Rechercher une formation</span>
+            <span className="sr-only">{tr("Rechercher une formation", "Search courses")}</span>
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-            <input ref={searchInputRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher par titre, compétence ou domaine…" className="field h-11 pl-10 pr-10" autoComplete="off" />
+            <input ref={searchInputRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Rechercher par titre, compétence ou domaine…", "Search by title, skill or subject…")} className="field h-11 pl-10 pr-10" autoComplete="off" />
             <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border bg-panel-2 px-1.5 text-[10px] font-semibold text-muted sm:block">/</kbd>
           </label>
           <label className="block text-xs font-medium text-muted">
-            Niveau
+            {tr("Niveau", "Level")}
             <Select value={level} onChange={(e) => setLevel(e.target.value)} className="mt-1 h-11 text-sm text-ink">
-              <option value="all">Tous les niveaux</option>
+              <option value="all">{tr("Tous les niveaux", "All levels")}</option>
               {levels.map((l) => (
                 <option key={l} value={l.toLowerCase()}>
                   {l}
@@ -97,29 +100,29 @@ export function Catalog({ items, domains, levels }: { items: CatalogItem[]; doma
             </Select>
           </label>
           <label className="block text-xs font-medium text-muted">
-            Accès
+            {tr("Accès", "Access")}
             <Select value={price} onChange={(e) => setPrice(e.target.value)} className="mt-1 h-11 text-sm text-ink">
-              <option value="all">Tous les tarifs</option>
-              <option value="free">Gratuit</option>
-              <option value="paid">Payant</option>
+              <option value="all">{tr("Tous les tarifs", "All prices")}</option>
+              <option value="free">{tr("Gratuit", "Free")}</option>
+              <option value="paid">{tr("Payant", "Paid")}</option>
             </Select>
           </label>
           <label className="block text-xs font-medium text-muted">
-            Trier par
+            {tr("Trier par", "Sort by")}
             <Select value={sort} onChange={(e) => setSort(e.target.value)} className="mt-1 h-11 text-sm text-ink">
-              <option value="title">Pertinence</option>
-              <option value="price-asc">Prix croissant</option>
-              <option value="price-desc">Prix décroissant</option>
-              <option value="date">Prochaine session</option>
+              <option value="title">{tr("Pertinence", "Relevance")}</option>
+              <option value="price-asc">{tr("Prix croissant", "Price ascending")}</option>
+              <option value="price-desc">{tr("Prix décroissant", "Price descending")}</option>
+              <option value="date">{tr("Prochaine session", "Next session")}</option>
             </Select>
           </label>
         </div>
       </div>
 
       {domains.length ? (
-        <div className="reveal mt-5 flex gap-2 overflow-x-auto pb-1 no-scrollbar" role="group" aria-label="Filtrer par domaine">
+        <div className="reveal mt-5 flex gap-2 overflow-x-auto pb-1 no-scrollbar" role="group" aria-label={tr("Filtrer par domaine", "Filter by subject")}>
           <button type="button" aria-pressed={domain === "all"} onClick={() => setDomain("all")} className={cn("inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition", domain === "all" ? "border-ink bg-ink text-canvas" : "bg-panel text-copy hover:border-line-strong hover:text-ink")}>
-            Tous <span className="rounded-full bg-black/10 px-1.5 text-xs dark:bg-white/15">{items.length}</span>
+            {tr("Tous ", "All ")}<span className="rounded-full bg-black/10 px-1.5 text-xs dark:bg-white/15">{items.length}</span>
           </button>
           {domains.map((d) => (
             <button key={d.slug} type="button" aria-pressed={domain === d.slug} onClick={() => setDomain(d.slug)} className={cn("inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition", domain === d.slug ? "border-ink bg-ink text-canvas" : "bg-panel text-copy hover:border-line-strong hover:text-ink")}>
@@ -131,7 +134,7 @@ export function Catalog({ items, domains, levels }: { items: CatalogItem[]; doma
 
       <div className="reveal mt-8 flex items-center justify-between gap-4">
         <h2 className="h3" aria-live="polite">
-          <strong>{filtered.length}</strong> formation{filtered.length > 1 ? "s" : ""} à découvrir
+          <strong>{filtered.length}</strong> {tr("formation" + (filtered.length > 1 ? "s" : "") + " à découvrir", "course" + (filtered.length === 1 ? "" : "s") + " to explore")}
         </h2>
         {dirty ? (
           <Button variant="ghost" size="sm" onClick={reset}>
@@ -141,14 +144,14 @@ export function Catalog({ items, domains, levels }: { items: CatalogItem[]; doma
       </div>
 
       {filtered.length ? (
-        <div className="jp-catalogue-results mt-6" aria-label="Résultats des formations">
+        <div className="jp-catalogue-results mt-6" aria-label={tr("Résultats des formations", "Course results")}>
           {filtered.map((f, index) => (
             <article key={f.id} className="jp-catalogue-item group animate-fade-in">
               <div className="jp-catalogue-number" aria-hidden="true">{String(index+1).padStart(2,"0")}</div>
               <div className="jp-catalogue-content">
                 <div className="flex items-center justify-between text-[11px] text-muted font-medium">
                   <span>{f.niveau}</span>
-                  <span>{f.duree || "Durée à confirmer"}</span>
+                  <span>{f.duree || tr("Durée à confirmer", "Duration to be confirmed")}</span>
                 </div>
                 <h3 className="h3 mt-3">
                   <Link href={`/formations/${f.id}`} className="hover:text-primary">
@@ -161,28 +164,28 @@ export function Catalog({ items, domains, levels }: { items: CatalogItem[]; doma
                     <dt className="inline-flex items-center gap-1 text-muted">
                       <Clock className="size-3.5" /> Durée
                     </dt>
-                    <dd className="mt-0.5 font-medium">{f.duree || "À confirmer"}</dd>
+                    <dd className="mt-0.5 font-medium">{f.duree || tr("À confirmer", "To be confirmed")}</dd>
                   </div>
                   <div>
                     <dt className="inline-flex items-center gap-1 text-muted">
                       <Calendar className="size-3.5" /> Session
                     </dt>
-                    <dd className="mt-0.5 font-medium">{f.dateDebut ? formatDate(f.dateDebut, "fr", { day: "numeric", month: "short", year: "numeric" }) : "À annoncer"}</dd>
+                    <dd className="mt-0.5 font-medium">{f.dateDebut ? formatDate(f.dateDebut, locale, { day: "numeric", month: "short", year: "numeric" }) : tr("À annoncer", "To be announced")}</dd>
                   </div>
                   <div>
                     <dt className="inline-flex items-center gap-1 text-muted">
                       <ListChecks className="size-3.5" /> Programme
                     </dt>
-                    <dd className="mt-0.5 font-medium">{f.modules ? `${f.modules} module${f.modules > 1 ? "s" : ""}` : "Parcours guidé"}</dd>
+                    <dd className="mt-0.5 font-medium">{f.modules ? `${f.modules} module${f.modules > 1 ? "s" : ""}` : tr("Parcours guidé", "Guided learning")}</dd>
                   </div>
                 </dl>
                 <div className="jp-catalogue-footer mt-5 flex items-center justify-between gap-4">
                   <div>
-                    <span className="block text-xs text-muted">Tarif</span>
-                    <strong className={cn("text-lg font-semibold", f.prix <= 0 && "text-success")}>{formatPrice(f.prix)}</strong>
+                    <span className="block text-xs text-muted">{tr("Tarif", "Price")}</span>
+                    <strong className={cn("text-lg font-semibold", f.prix <= 0 && "text-success")}>{formatPrice(f.prix, locale)}</strong>
                   </div>
                   <Link href={`/formations/${f.id}`} className="jp-catalogue-action inline-flex min-h-10 items-center gap-2 border-b border-line-strong px-1 text-[12px] font-semibold transition-colors group-hover:border-primary group-hover:text-primary">
-                    Voir la formation <ArrowRight className="size-4" />
+                    {tr("Voir la formation", "View course")} <ArrowRight className="size-4" />
                   </Link>
                 </div>
               </div>
@@ -190,7 +193,7 @@ export function Catalog({ items, domains, levels }: { items: CatalogItem[]; doma
           ))}
         </div>
       ) : (
-        <EmptyState className="mt-6" icon={Search} title="Aucune formation ne correspond" text="Modifiez votre recherche ou réinitialisez les filtres pour afficher tout le catalogue." action={<Button onClick={reset}>Afficher toutes les formations</Button>} />
+        <EmptyState className="mt-6" icon={Search} title={tr("Aucune formation ne correspond", "No matching courses")} text={tr("Modifiez votre recherche ou réinitialisez les filtres pour afficher tout le catalogue.", "Change your search or reset filters to see the full catalogue.")} action={<Button onClick={reset}>{tr("Afficher toutes les formations", "Show all courses")}</Button>} />
       )}
     </div>
   );

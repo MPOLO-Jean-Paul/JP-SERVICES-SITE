@@ -65,6 +65,7 @@ function navigationGroups(t: ReturnType<typeof useTranslations<"nav">>, user: Pr
 export function DesktopNav({ user }: { user: Props["user"] }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
+  const locale = useLocale();
   const [exploring, setExploring] = useState(false);
   useEffect(() => {
     const desktop = window.matchMedia(DESKTOP_NAV_MEDIA);
@@ -83,7 +84,7 @@ export function DesktopNav({ user }: { user: Props["user"] }) {
     { href: "/a-propos", label: t("aboutShort") },
   ];
   return (
-    <nav className="hidden items-center gap-1 lg:flex" aria-label="Menu principal">
+    <nav className="hidden items-center gap-1 lg:flex" aria-label={locale === "en" ? "Main menu" : "Menu principal"}>
       {links.map(link => {
         const active = pathname === link.href || pathname.startsWith(link.href + "/");
         return <Link

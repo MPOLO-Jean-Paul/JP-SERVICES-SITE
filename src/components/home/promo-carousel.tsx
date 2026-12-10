@@ -1,4 +1,5 @@
 "use client";
+import { useLocale } from "next-intl";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -40,26 +41,29 @@ const posters = [
 ] as const;
 
 export function PromoCarousel() {
+  const locale = useLocale();
+  const tr = (fr: string, en: string) => locale === "en" ? en : fr;
+  const localizedPosters = locale === "en" ? posters.map((p,i)=>({...p,...[{"label":"Training","kicker":"01 — Learn","title":"Skills to put into action.","text":"Practical learning paths and concrete projects to advance your digital skills.","action":"Explore training","alt":"Illustration of a learner following a course on a computer"},{"label":"Software","kicker":"02 — Use","title":"The right tools. In the right place.","text":"Software and digital resources to simplify daily work and improve efficiency.","action":"Explore software","alt":"Illustration of a video session with a trainer"},{"label":"Solutions","kicker":"03 — Build","title":"Ideas that become solutions.","text":"From the first idea to a suitable tool, we give your projects a concrete shape.","action":"Present a project","alt":"Illustration of two people presenting a project on a board"}][i]})) : posters;
   const { rootRef, trackRef, active, playing, manualPause, reduceMotion, goTo, onScroll, togglePause, onMouseEnter, onMouseLeave, onFocusCapture, onBlurCapture } = useRotatingGallery(posters.length, INTERVAL_MS);
   return (
     <section className="jp-campaigns jp-section" aria-labelledby="jp-campaign-heading">
       <div className="shell">
         <div className="jp-campaign-heading jp-section-heading">
           <div>
-            <p className="jp-overline">À la une</p>
-            <h2 id="jp-campaign-heading">Le numérique, <em>en mouvement.</em></h2>
+            <p className="jp-overline">{tr("À la une", "Featured")}</p>
+            <h2 id="jp-campaign-heading">{tr("Le numérique, ", "Digital technology, ")}<em>{tr("en mouvement.", "in motion.")}</em></h2>
           </div>
-          <p className="jp-section-aside">Trois façons d’apprendre, d’utiliser et de construire avec nos services.</p>
+          <p className="jp-section-aside">{tr("Trois façons d’apprendre, d’utiliser et de construire avec nos services.", "Three ways to learn, use and build with our services.")}</p>
         </div>
         <div className="jp-auto-gallery jp-promo-gallery" ref={rootRef}
           data-paused={!playing} data-reduced-motion={reduceMotion}
           onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}
           onFocusCapture={onFocusCapture} onBlurCapture={onBlurCapture}>
           <div ref={trackRef} className="jp-promo-track" onScroll={onScroll}
-            role="region" aria-roledescription="carrousel" aria-label="Affiches des activités JP-Services" aria-live="off">
-            {posters.map((poster, index) => (
+            role="region" aria-roledescription={tr("carrousel", "carousel")} aria-label={tr("Affiches des activités JP-Services", "JP-Services activity posters")} aria-live="off">
+            {localizedPosters.map((poster, index) => (
               <article key={poster.label} className="jp-promo-slide" role="group"
-                aria-roledescription="diapositive" aria-label={String(index + 1) + " sur " + posters.length}>
+                aria-roledescription={tr("diapositive", "slide")} aria-label={String(index + 1) + tr(" sur ", " of ") + posters.length}>
                 <Image src={poster.image} alt={poster.alt} width={400} height={400}
                   unoptimized priority={index === 0} className="jp-promo-illustration" />
                 <div className="jp-promo-shade" aria-hidden="true" />
@@ -80,27 +84,27 @@ export function PromoCarousel() {
             ))}
           </div>
           <div className="jp-promo-controls">
-            <p>Explorez nos domaines</p>
-            <div className="jp-gallery-dots" role="group" aria-label="Choisir une affiche">
-              {posters.map((poster, index) => (
+            <p>{tr("Explorez nos domaines", "Explore our areas")}</p>
+            <div className="jp-gallery-dots" role="group" aria-label={tr("Choisir une affiche", "Choose a poster")}>
+              {localizedPosters.map((poster, index) => (
                 <button key={poster.label} type="button"
                   className="jp-gallery-dot" aria-current={active === index ? "true" : undefined}
-                  aria-label={"Afficher l’affiche " + (index + 1) + " : " + poster.kicker}
+                  aria-label={tr("Afficher l’affiche ", "Show poster ") + (index + 1) + " : " + poster.kicker}
                   onClick={() => goTo(index)}>
                   <span />
                 </button>
               ))}
             </div>
             <div className="jp-gallery-actions">
-              <button type="button" className="jp-gallery-icon" onClick={() => goTo(active - 1)} aria-label="Affiche précédente">
+              <button type="button" className="jp-gallery-icon" onClick={() => goTo(active - 1)} aria-label={tr("Affiche précédente", "Previous poster")}>
                 <ChevronLeft aria-hidden="true" className="size-5" />
               </button>
               <button type="button" className="jp-gallery-icon" onClick={togglePause}
-                aria-label={manualPause ? "Reprendre le défilement automatique" : "Mettre le défilement automatique en pause"}
+                aria-label={manualPause ? tr("Reprendre le défilement automatique", "Resume automatic scrolling") : tr("Mettre le défilement automatique en pause", "Pause automatic scrolling")}
                 aria-pressed={manualPause}>
                 {manualPause ? <Play aria-hidden="true" className="size-4" /> : <Pause aria-hidden="true" className="size-4" />}
               </button>
-              <button type="button" className="jp-gallery-icon" onClick={() => goTo(active + 1)} aria-label="Affiche suivante">
+              <button type="button" className="jp-gallery-icon" onClick={() => goTo(active + 1)} aria-label={tr("Affiche suivante", "Next poster")}>
                 <ChevronRight aria-hidden="true" className="size-5" />
               </button>
             </div>
@@ -109,11 +113,11 @@ export function PromoCarousel() {
             <span key={active} style={{ animationDuration: String(INTERVAL_MS) + "ms" }} />
           </div>
         </div>
-        <div className="jp-campaign-ticker" aria-label="Formations, logiciels, solutions numériques, accompagnement et SCOLIA Pro">
+        <div className="jp-campaign-ticker" aria-label={tr("Formations, logiciels, solutions numériques, accompagnement et SCOLIA Pro", "Training, software, digital solutions, support and SCOLIA Pro")}>
           <div className="jp-campaign-ticker-track" aria-hidden="true">
             {[0,1].map((copy) => (
               <div key={copy} className="jp-campaign-ticker-group">
-                {["Formations pratiques","Développement logiciel","Solutions métiers","Accompagnement","SCOLIA Pro"].map((label) => (
+                {[tr("Formations pratiques", "Practical training"),tr("Développement logiciel", "Software development"),tr("Solutions métiers", "Business solutions"),tr("Accompagnement", "Support"),"SCOLIA Pro"].map((label) => (
                   <span key={label}>{label}<span className="jp-ticker-dot" /></span>
                 ))}
               </div>

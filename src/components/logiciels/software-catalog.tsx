@@ -1,4 +1,5 @@
 "use client";
+import { useLocale } from "next-intl";
 import { useDeferredValue, useMemo, useState } from "react";
 import { ArrowDownToLine, Calendar, ExternalLink, HardDrive, MonitorSmartphone, RotateCcw, Search, ShieldCheck } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,6 +12,8 @@ export type SoftwareItem = { id: number; nom: string; description: string; versi
 export type CategoryChip = { slug: string; nom: string; count: number };
 
 export function SoftwareCatalog({ items, categories, platforms }: { items: SoftwareItem[]; categories: CategoryChip[]; platforms: string[] }) {
+  const locale = useLocale();
+  const tr = (fr: string, en: string) => locale === "en" ? en : fr;
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
   const [platform, setPlatform] = useState("all");
@@ -26,26 +29,26 @@ export function SoftwareCatalog({ items, categories, platforms }: { items: Softw
 
   return (
     <div id="catalogue-logiciels">
-      <div className="card reveal p-4 sm:p-5" role="search" aria-label="Filtrer les logiciels">
+      <div className="card reveal p-4 sm:p-5" role="search" aria-label={tr("Filtrer les logiciels", "Filter software")}>
         <div className="grid gap-3 lg:grid-cols-[1.6fr_1fr_1fr]">
           <label className="relative block">
-            <span className="sr-only">Rechercher un logiciel</span>
+            <span className="sr-only">{tr("Rechercher un logiciel", "Search software")}</span>
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un logiciel, une catégorie, une plateforme…" className="field h-11 pl-10" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Rechercher un logiciel, une catégorie, une plateforme…", "Search software, categories or platforms…")} className="field h-11 pl-10" />
           </label>
-          <label className="block text-xs font-medium text-muted">Plateforme<Select value={platform} onChange={(e) => setPlatform(e.target.value)} className="mt-1 h-11 text-sm text-ink"><option value="all">Toutes les plateformes</option>{platforms.map((p) => <option key={p} value={p}>{p}</option>)}</Select></label>
-          <label className="block text-xs font-medium text-muted">Trier par<Select value={sort} onChange={(e) => setSort(e.target.value)} className="mt-1 h-11 text-sm text-ink"><option value="recent">Plus récents</option><option value="name">Nom</option><option value="popular">Plus téléchargés</option></Select></label>
+          <label className="block text-xs font-medium text-muted">{tr("Plateforme", "Platform")}<Select value={platform} onChange={(e) => setPlatform(e.target.value)} className="mt-1 h-11 text-sm text-ink"><option value="all">{tr("Toutes les plateformes", "All platforms")}</option>{platforms.map((p) => <option key={p} value={p}>{p}</option>)}</Select></label>
+          <label className="block text-xs font-medium text-muted">{tr("Trier par", "Sort by")}<Select value={sort} onChange={(e) => setSort(e.target.value)} className="mt-1 h-11 text-sm text-ink"><option value="recent">{tr("Plus récents", "Newest")}</option><option value="name">{tr("Nom", "Name")}</option><option value="popular">{tr("Plus téléchargés", "Most downloaded")}</option></Select></label>
         </div>
       </div>
-      <div className="reveal mt-5 flex gap-2 overflow-x-auto pb-1 no-scrollbar" role="group" aria-label="Filtrer par catégorie">
-        <button type="button" aria-pressed={cat === "all"} onClick={() => setCat("all")} className={cn("inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition", cat === "all" ? "border-ink bg-ink text-canvas" : "bg-panel text-copy hover:border-line-strong")}>Tous <span className="rounded-full bg-black/10 px-1.5 text-xs dark:bg-white/15">{items.length}</span></button>
+      <div className="reveal mt-5 flex gap-2 overflow-x-auto pb-1 no-scrollbar" role="group" aria-label={tr("Filtrer par catégorie", "Filter by category")}>
+        <button type="button" aria-pressed={cat === "all"} onClick={() => setCat("all")} className={cn("inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition", cat === "all" ? "border-ink bg-ink text-canvas" : "bg-panel text-copy hover:border-line-strong")}>{tr("Tous ", "All ")}<span className="rounded-full bg-black/10 px-1.5 text-xs dark:bg-white/15">{items.length}</span></button>
         {categories.map((c) => (
           <button key={c.slug} type="button" aria-pressed={cat === c.slug} onClick={() => setCat(c.slug)} className={cn("inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition", cat === c.slug ? "border-ink bg-ink text-canvas" : "bg-panel text-copy hover:border-line-strong")}>{c.nom} <span className="rounded-full bg-black/10 px-1.5 text-xs dark:bg-white/15">{c.count}</span></button>
         ))}
       </div>
       <div className="reveal mt-8 flex items-center justify-between">
-        <h2 className="h3" aria-live="polite"><strong>{filtered.length}</strong> logiciel{filtered.length > 1 ? "s" : ""}</h2>
-        {dirty ? <Button variant="ghost" size="sm" onClick={reset}><RotateCcw /> Réinitialiser</Button> : null}
+        <h2 className="h3" aria-live="polite"><strong>{filtered.length}</strong> {tr("logiciel" + (filtered.length > 1 ? "s" : ""), "software items")}</h2>
+        {dirty ? <Button variant="ghost" size="sm" onClick={reset}><RotateCcw /> {tr("Réinitialiser", "Reset")}</Button> : null}
       </div>
       {filtered.length ? (
         <div className="jp-catalogue-results mt-6">
@@ -59,19 +62,19 @@ export function SoftwareCatalog({ items, categories, platforms }: { items: Softw
                   <p className="mt-0.5 text-[11px] text-muted font-medium">{l.categorieNom}</p>
                 </div>
               </div>
-              <p className="mt-4 text-sm text-copy">{l.description || "Fiche en préparation."}</p>
+              <p className="mt-4 text-sm text-copy">{l.description || tr("Fiche en préparation.", "Listing being prepared.")}</p>
               <dl className="jp-catalogue-metadata mt-5 grid grid-cols-2 gap-x-4 gap-y-2 border-t pt-4 text-xs text-copy">
-                <div className="flex items-center gap-1.5"><MonitorSmartphone className="size-3.5 text-muted" /><dd className="truncate">{l.plateforme || "Multi-plateforme"}</dd></div>
+                <div className="flex items-center gap-1.5"><MonitorSmartphone className="size-3.5 text-muted" /><dd className="truncate">{l.plateforme || tr("Multi-plateforme", "Cross-platform")}</dd></div>
                 <div className="flex items-center gap-1.5"><ShieldCheck className="size-3.5 text-muted" /><dd className="truncate">{l.licence}</dd></div>
-                <div className="flex items-center gap-1.5"><HardDrive className="size-3.5 text-muted" /><dd>{formatBytes(l.taille)}</dd></div>
-                <div className="flex items-center gap-1.5"><Calendar className="size-3.5 text-muted" /><dd>{formatDate(l.misAJour, "fr", { day: "numeric", month: "short", year: "numeric" })}</dd></div>
+                <div className="flex items-center gap-1.5"><HardDrive className="size-3.5 text-muted" /><dd>{formatBytes(l.taille, locale)}</dd></div>
+                <div className="flex items-center gap-1.5"><Calendar className="size-3.5 text-muted" /><dd>{formatDate(l.misAJour, locale, { day: "numeric", month: "short", year: "numeric" })}</dd></div>
               </dl>
               <div className="jp-catalogue-footer mt-5 flex items-center justify-between gap-3">
-                <span className="text-xs text-muted"><strong className="text-sm text-ink">{l.telechargements.toLocaleString("fr-FR")}</strong> téléchargement{l.telechargements > 1 ? "s" : ""}</span>
+                <span className="text-xs text-muted"><strong className="text-sm text-ink">{l.telechargements.toLocaleString(locale)}</strong> {tr("téléchargement" + (l.telechargements > 1 ? "s" : ""), "download" + (l.telechargements === 1 ? "" : "s"))}</span>
                 {l.hasFile || l.external ? (
-                  <a href={`/telecharger/${l.id}`} className="jp-catalogue-action inline-flex min-h-10 items-center gap-2 border-b border-line-strong px-1 text-[12px] font-semibold transition-colors hover:border-primary hover:text-primary" rel="nofollow">{l.external ? <ExternalLink className="size-4" /> : <ArrowDownToLine className="size-4" />}{l.external ? "Accéder" : "Télécharger"}</a>
+                  <a href={`/telecharger/${l.id}`} className="jp-catalogue-action inline-flex min-h-10 items-center gap-2 border-b border-line-strong px-1 text-[12px] font-semibold transition-colors hover:border-primary hover:text-primary" rel="nofollow">{l.external ? <ExternalLink className="size-4" /> : <ArrowDownToLine className="size-4" />}{l.external ? tr("Accéder", "Access") : tr("Télécharger", "Download")}</a>
                 ) : (
-                  <span className="text-xs text-muted">Bientôt disponible</span>
+                  <span className="text-xs text-muted">{tr("Bientôt disponible", "Coming soon")}</span>
                 )}
               </div>
               </div>
@@ -79,7 +82,7 @@ export function SoftwareCatalog({ items, categories, platforms }: { items: Softw
           ))}
         </div>
       ) : (
-        <EmptyState className="mt-6" icon={Search} title="Aucun logiciel ne correspond" text="Modifiez votre recherche ou réinitialisez les filtres pour afficher toute la médiathèque." action={<Button onClick={reset}>Afficher tous les logiciels</Button>} />
+        <EmptyState className="mt-6" icon={Search} title={tr("Aucun logiciel ne correspond", "No matching software")} text={tr("Modifiez votre recherche ou réinitialisez les filtres pour afficher toute la médiathèque.", "Change your search or reset filters to see the full library.")} action={<Button onClick={reset}>{tr("Afficher tous les logiciels", "Show all software")}</Button>} />
       )}
     </div>
   );

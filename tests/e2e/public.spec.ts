@@ -982,7 +982,7 @@ test("FR/EN : titres principaux et choix de langue persistant", async ({page}) =
   await page.getByTestId("footer-language-trigger").click();
   await page.getByTestId("footer-language-popover").getByRole("menuitemradio",{name:/English/}).click();
   await expect(page.locator("html")).toHaveAttribute("lang","en");
-  for (const [url,title] of [["/","Digital technology"],["/services","Services designed"],["/formations","Develop your skills"],["/logiciels","The right tools"],["/contact","Let's discuss your project"]]) {
+  for (const [url,title] of [["/","Digital technology"],["/services","Services designed"],["/formations","Develop your skills"],["/logiciels","The right tools"],["/contact","Let's discuss your project"]] as const) {
     await page.goto(url);
     await expect(page.locator("html")).toHaveAttribute("lang","en");
     await expect(page.locator("h1")).toContainText(title);

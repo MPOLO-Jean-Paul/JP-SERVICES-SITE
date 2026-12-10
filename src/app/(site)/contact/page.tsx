@@ -31,7 +31,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
       url: SITE_URL + "/contact",
       mainEntity: { "@type": "Organization", name: "JP-Services", email, ...(phone ? { telephone: phone } : {}), ...(location ? { address: location } : {}) },
     })} />
-    <PageHeader illustration="/illustrations/contact-conseillere.svg" tone="red" title={tr("Parlons de votre projet.", "Let's discuss your project.")} text={tr("Une question sur une formation, une solution numérique ou un partenariat ? Présentez-nous votre besoin.", "Have a question about training, a digital solution or a partnership? Tell us what you need.")} />
+    <PageHeader locale={locale} illustration="/illustrations/contact-conseillere.svg" tone="red" title={tr("Parlons de votre projet.", "Let's discuss your project.")} text={tr("Une question sur une formation, une solution numérique ou un partenariat ? Présentez-nous votre besoin.", "Have a question about training, a digital solution or a partnership? Tell us what you need.")} />
     <section className="jp-contact-section">
       <div className="shell jp-contact-layout">
         <div className="jp-contact-main">

@@ -11,7 +11,7 @@ import { listActualites } from "@/server/services/content";
 import { listFormations, listUpcomingFormations } from "@/server/services/formations";
 import { excerpt, formatDate, formatPrice } from "@/lib/utils";
 import { SITE_URL, jsonLd } from "@/lib/seo";
-import { SERVICES } from "@/lib/services";
+import { localizedServices } from "@/lib/services";
 import { AutoScrollRow } from "@/components/home/auto-scroll-row";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +43,9 @@ const method = [
 export default async function HomePage() {
   const locale = await getLocale();
   const tr = (fr: string, en: string) => locale === "en" ? en : fr;
+  const SERVICES = localizedServices(locale);
+  const localizedAreas = locale === "en" ? areas.map((a,i)=>({...a,...[{"name":"Digital training","label":"Learn","description":"Skill-based content, exercises and a learning path built step by step."},{"name":"Software & tools","label":"Use","description":"Find published digital resources and tools useful to your work."},{"name":"Solutions & projects","label":"Build","description":"Solutions designed around organisational needs, from idea to implementation."}][i]})) : areas;
+  const localizedMethod = locale === "en" ? method.map((a,i)=>({...a,...[{"name":"Understand","description":"Start with a specific need. Define what you want to learn, improve or build."},{"name":"Practise","description":"Move forward with a practical approach, useful examples and clear steps."},{"name":"Apply","description":"Turn what you learn into methods, tools and outcomes that truly help."}][i]})) : method;
   const trainingRequest = "/contact?sujet=" + encodeURIComponent(tr("Demande de formation", "Training request"));
   const [formations, actualites, user, settings, catalogue] = await Promise.all([
     listUpcomingFormations(3).catch(() => []),
@@ -101,10 +104,10 @@ export default async function HomePage() {
         </div>
         <nav className="shell jp-hero-start" aria-label={tr("Votre point de départ", "Your starting point")}>
           {([
-            ["/formations", "Développer une compétence"],
-            ["/logiciels", "Découvrir un outil"],
-            ["/scolia", "Explorer SCOLIA Pro"],
-            ["/contact", "Parler d’un projet"],
+            ["/formations", tr("Développer une compétence", "Develop a skill")],
+            ["/logiciels", tr("Découvrir un outil", "Discover a tool")],
+            ["/scolia", tr("Explorer SCOLIA Pro", "Explore SCOLIA Pro")],
+            ["/contact", tr("Parler d’un projet", "Discuss a project")],
           ] as const).map(([href, label], index) => (
             <Link key={href} href={href} className="jp-hero-start-link">
               <span>{String(index + 1).padStart(2, "0")}</span><strong>{label}</strong><MaterialIcon name="north_east" size={18} />
@@ -124,7 +127,7 @@ export default async function HomePage() {
             <PathFinder />
           </div>
           <div className="jp-areas-list">
-            {areas.map(area => <Link href={area.href} key={area.number} className="jp-area-link">
+            {localizedAreas.map(area => <Link href={area.href} key={area.number} className="jp-area-link">
               <span className="jp-area-number">{area.number}</span>
               <div><span className="jp-area-kicker">{area.label}</span><h3>{area.name}</h3><p>{area.description}</p></div>
               <span className="jp-area-visual jp-area-illustration"><Image src={area.illustration} width={300} height={220} alt="" loading="lazy" unoptimized /></span>
@@ -160,8 +163,8 @@ export default async function HomePage() {
                 {SERVICES.slice(0, 4).map((s) => <Image key={s.slug} src={s.avatar} width={240} height={240} alt="" unoptimized loading="lazy" />)}
               </span>
               <span className="jp-hsvc-body">
-                <h3>Un besoin précis&nbsp;?</h3>
-                <p>Présentez votre projet&nbsp;: nous vous répondons avec une proposition claire, un délai et un budget.</p>
+                <h3>{tr("Un besoin précis ?", "A specific need?")}</h3>
+                <p>{tr("Présentez votre projet : nous vous répondons avec une proposition claire, un délai et un budget.", "Tell us about your project: we will respond with a clear proposal, timeline and budget.")}</p>
                 <span className="jp-hsvc-more">{tr("Demander un devis ", "Request a quote ")}<MaterialIcon name="arrow_forward" size={16} /></span>
               </span>
             </Link>
@@ -186,7 +189,7 @@ export default async function HomePage() {
               <div className="jp-course-detail">
                 {formation.duree ? <span><MaterialIcon name="schedule" size={14} />{formation.duree}</span> : null}
                 {formation.dateDebut ? <span><MaterialIcon name="calendar_month" size={14} />{formatDate(formation.dateDebut, locale, { day:"numeric", month:"short", year:"numeric" })}</span> : null}
-                <strong>{formatPrice(Number(formation.prix))}</strong>
+                <strong>{formatPrice(Number(formation.prix), locale)}</strong>
               </div>
               <MaterialIcon name="north_east" size={21} className="jp-course-arrow" />
             </Link>)}
@@ -204,7 +207,7 @@ export default async function HomePage() {
             <div><p className="jp-overline">{tr("Notre approche", "Our approach")}</p><h2 id="method-title">{tr("Apprendre ", "Learn ")}<em>{tr("par la pratique.", "through practice.")}</em></h2></div>
             <p className="jp-section-aside">{tr("Une méthode simple pour garder le cap : comprendre un problème, travailler concrètement et mesurer la progression.", "A simple method: understand a problem, work on it in practice and measure progress.")}</p>
           </div>
-          <div className="jp-method-grid">{method.map(step=><div key={step.number} className="jp-method-step">
+          <div className="jp-method-grid">{localizedMethod.map(step=><div key={step.number} className="jp-method-step">
             <Image className="jp-method-illustration" src={step.illustration} width={400} height={400} alt="" loading="lazy" unoptimized />
             <span>{step.number}</span><div className="jp-method-rule"/><h3>{step.name}</h3><p>{step.description}</p>
           </div>)}</div>
@@ -224,13 +227,13 @@ export default async function HomePage() {
           </div>
           <div className="jp-scolia-index" aria-label={tr("Domaines couverts par le projet", "Areas covered by the project")}>
             <figure className="jp-scolia-photo jp-scolia-illustration">
-              <Image src="/illustrations/scolia-gestion.svg" width={560} height={340} alt="Illustration de SCOLIA Pro : un établissement scolaire, son tableau de bord et un reçu de paiement" loading="lazy" unoptimized />
+              <Image src="/illustrations/scolia-gestion.svg" width={560} height={340} alt={tr("Illustration de SCOLIA Pro : un établissement scolaire, son tableau de bord et un reçu de paiement", "Illustration of SCOLIA Pro: a school, dashboard and payment receipt")} loading="lazy" unoptimized />
             </figure>
             <div className="jp-scolia-index-top"><span>{tr("Domaines couverts", "Areas covered")}</span><span>{tr("Version en construction", "Version in development")}</span></div>
-            {["Gestion des apprenants","Finances & encaissements","Scolarité & évaluations","Rapports & administration"].map((name,i)=><div key={name} className="jp-scolia-index-row">
+            {[tr("Gestion des apprenants", "Student management"),tr("Finances & encaissements", "Finance & payments"),tr("Scolarité & évaluations", "Academics & assessments"),tr("Rapports & administration", "Reports & administration")].map((name,i)=><div key={name} className="jp-scolia-index-row">
               <span>{String(i+1).padStart(2,"0")}</span><strong>{name}</strong><MaterialIcon name="check" size={17} />
             </div>)}
-            <div className="jp-scolia-index-bottom"><span>Un établissement, une vue d&apos;ensemble</span><span>{tr("Suivi centralisé", "Centralised tracking")}</span></div>
+            <div className="jp-scolia-index-bottom"><span>{tr("Un établissement, une vue d’ensemble", "One school, one overview")}</span><span>{tr("Suivi centralisé", "Centralised tracking")}</span></div>
           </div>
         </div>
       </section>
@@ -239,7 +242,7 @@ export default async function HomePage() {
 
       {actualites.length > 0 ? <section className="jp-section jp-news" aria-labelledby="news-title">
         <div className="shell">
-          <div className="jp-section-heading"><div><p className="jp-overline">{tr("Journal", "Journal")}</p><h2 id="news-title">{tr("Les dernières ", "Latest ")}<em>publications.</em></h2></div>
+          <div className="jp-section-heading"><div><p className="jp-overline">{tr("Journal", "Journal")}</p><h2 id="news-title">{tr("Les dernières ", "Latest ")}<em>{tr("publications.", "posts.")}</em></h2></div>
             <Link href="/actualites" className="jp-inline-link">{tr("Toutes les actualités ", "All news ")}<MaterialIcon name="north_east" size={18} /></Link>
           </div>
           <div className="jp-news-list">{actualites.map(a=><Link key={a.id} href={"/actualites/"+a.id} className="jp-news-row">

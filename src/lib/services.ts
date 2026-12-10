@@ -88,3 +88,79 @@ export const SERVICES: Service[] = [
 ];
 
 export const serviceContactHref = (s: Service) => `/contact?sujet=${encodeURIComponent(s.title)}`;
+
+const englishServices: Array<Pick<Service, "title" | "short" | "text" | "points">> = [
+  {
+    "title": "Web and mobile applications",
+    "short": "Custom application design and development for desktop and mobile.",
+    "text": "We design and develop applications tailored to your business, from requirements to launch: polished interfaces, user accounts, payments, dashboards and notifications.",
+    "points": [
+      "Requirements and prototypes",
+      "Web and mobile development",
+      "Launch and maintenance"
+    ]
+  },
+  {
+    "title": "Professional websites",
+    "short": "Fast, elegant, search-friendly websites you can update yourself.",
+    "text": "From brochure sites to catalogues and platforms, we build fast, mobile-friendly professional websites designed to be found in search engines.",
+    "points": [
+      "Custom design",
+      "SEO and performance",
+      "Domain and hosting"
+    ]
+  },
+  {
+    "title": "Monetisation and automation",
+    "short": "Monetise accounts and automate repetitive tasks.",
+    "text": "We help activate and grow monetisation on your accounts and pages and automate time-consuming tasks: publishing, reporting, forms and sending.",
+    "points": [
+      "Monetisation setup",
+      "Task automation",
+      "Results tracking"
+    ]
+  },
+  {
+    "title": "Business software",
+    "short": "Business software for schools, retail, finance, stock management and more.",
+    "text": "We develop management software for different fields, including SCOLIA Pro for schools: reliable, easy to use and capable of working over a network or offline.",
+    "points": [
+      "Custom management software",
+      "Local network or offline",
+      "User training"
+    ]
+  },
+  {
+    "title": "Programming and design mentoring",
+    "short": "Hands-on, project-based support to learn coding and design.",
+    "text": "We mentor learners and teams on real projects: programming, interface design and good practices, with exercises, work reviews and personalised advice.",
+    "points": [
+      "Practical sessions",
+      "Personalised support",
+      "Concrete projects"
+    ]
+  },
+  {
+    "title": "Logos, posters and events",
+    "short": "Logos, posters, flyers and visuals for events and social media.",
+    "text": "We create visual identities and communication materials: logos, posters, flyers, invitations, banners and visuals for social media and events.",
+    "points": [
+      "Logo and visual identity",
+      "Posters, flyers and invitations",
+      "Social media visuals"
+    ]
+  },
+  {
+    "title": "IT training and services",
+    "short": "Training for all levels and everyday IT services.",
+    "text": "We provide IT training for all levels and support everyday needs: office software, internet, maintenance, networking, security and digital tools.",
+    "points": [
+      "Office software and internet",
+      "Maintenance and networking",
+      "Digital security"
+    ]
+  }
+];
+export function localizedServices(locale: string): Service[] {
+  return locale === "en" ? SERVICES.map((service, i) => ({...service, ...englishServices[i]})) : SERVICES;
+}

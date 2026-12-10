@@ -6,11 +6,11 @@ import { RingVisual, type Tone } from "./ring-visual";
 
 export type Crumb = { href?: string; label: string };
 
-export function Breadcrumbs({ items }: { items: Crumb[] }) {
+export function Breadcrumbs({ items, locale = "fr" }: { items: Crumb[]; locale?: string }) {
   return (
-    <nav aria-label="Fil d’Ariane" className="jp-breadcrumb">
+    <nav aria-label={locale === "en" ? "Breadcrumb" : "Fil d’Ariane"} className="jp-breadcrumb">
       <ol>
-        <li><Link href="/">Accueil</Link></li>
+        <li><Link href="/">{locale === "en" ? "Home" : "Accueil"}</Link></li>
         {items.map((item) => (
           <li key={item.href ?? item.label}>
             <ChevronRight size={14} aria-hidden="true" />
@@ -22,7 +22,7 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
   );
 }
 
-export function PageHeader({ title, icon: Icon, crumbs, text, actions, illustration, tone, className, badges, meta, detail }: {
+export function PageHeader({ title, icon: Icon, crumbs, text, actions, illustration, tone, className, badges, meta, detail, locale = "fr" }: {
   title: string;
   icon?: LucideIcon;
   crumbs?: Crumb[];
@@ -35,11 +35,12 @@ export function PageHeader({ title, icon: Icon, crumbs, text, actions, illustrat
   badges?: React.ReactNode;
   meta?: React.ReactNode;
   detail?: boolean;
+  locale?: string;
 }) {
   return <header className={cn("jp-page-heading border-b", detail && "jp-page-heading-detail", className)}>
     <div className={cn(detail ? "shell-narrow" : "shell", "jp-page-heading-layout")}>
       <div className="jp-page-heading-copy min-w-0">
-        <Breadcrumbs items={crumbs ?? [{ label: title }]} />
+        <Breadcrumbs locale={locale} items={crumbs ?? [{ label: title }]} />
         {badges ? <div className="jp-page-heading-badges">{badges}</div> : null}
         <div className="jp-page-heading-title">
           {Icon && !illustration && !detail ? <span className="jp-page-heading-icon"><Icon aria-hidden="true" /></span> : null}

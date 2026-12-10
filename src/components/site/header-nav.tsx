@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import { useTheme } from "next-themes";
@@ -239,6 +240,7 @@ export function MobileDrawer({ user, logoutAction, preview = false }: Props) {
   }
   const sections = navigationGroups(t, user);
   const section = sections.find(group => group.id === panel);
+  const showcase = section ?? (panel === null ? sections.find(group => group.links.some(link => pathname === link.href || pathname.startsWith(link.href + "/"))) ?? sections[0] : undefined);
   useEffect(() => {
     if (!open) return;
     if (panel) {
@@ -340,6 +342,12 @@ export function MobileDrawer({ user, logoutAction, preview = false }: Props) {
               <form action={logoutAction}><button type="submit" className="flex min-h-11 items-center gap-2 px-2 text-sm text-danger"><MaterialIcon name="logout" size={20} className="size-4" />{t("logout")}</button></form>
             </section> : null}
             </>}
+            {showcase ? <figure key={showcase.id} className="jp-mobile-showcase" data-testid="mobile-showcase" data-section={showcase.id}>
+              <div className="jp-mobile-showcase-image">
+                <Image src={`/brand/mobile-menu/${showcase.id}.png`} alt="" fill sizes="(max-width: 410px) calc(100vw - 36px), 374px" quality={75} />
+              </div>
+              <figcaption><MaterialIcon name={showcase.icon} size={18} />{showcase.label}</figcaption>
+            </figure> : null}
           </div>
           <div className="jp-mobile-panel-foot shrink-0 px-5 py-4">
             {!user ? <div className="mb-3 grid grid-cols-2 gap-2">

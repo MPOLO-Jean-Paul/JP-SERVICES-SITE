@@ -888,3 +888,24 @@ test("le menu mobile s'ouvre depuis le haut sur toute la hauteur, même après d
     await expect(trigger).toBeFocused();
   }
 });
+
+test("le menu mobile affiche le visuel associé à chaque rubrique", async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("/projets");
+  await page.locator('button[aria-controls="mobile-drawer"]').click();
+  const drawer=page.locator("#mobile-drawer");
+  const showcase=drawer.getByTestId("mobile-showcase");
+  await expect(showcase).toHaveAttribute("data-section","explore");
+  for (const id of ["services","learn","resources","explore"]) {
+    await drawer.locator("#jp-mobile-group-"+id).click();
+    await expect(showcase).toHaveAttribute("data-section",id);
+    await expect.poll(()=>showcase.locator("img").evaluate(img=>(img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await expect(drawer.locator(".jp-mobile-panel-foot")).toBeInViewport();
+    await drawer.getByRole("button",{name:"Retour"}).click();
+  }
+  await page.setViewportSize({width:568,height:260});
+  await expect(showcase).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
+});

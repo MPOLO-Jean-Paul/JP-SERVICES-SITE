@@ -1147,7 +1147,6 @@ test("desktop : navigation et pages alignées à 1024, 1280, 1366, 1440 et 1920 
       const grid=page.locator(".jp-hsvc-grid");
       await expect(grid).toHaveCSS("grid-template-columns",width>=1280?/^(?:[\d.]+px\s+){3}[\d.]+px$/:/^[\d.]+px\s+[\d.]+px$/);
       await expect(page.locator(".jp-hsvc-quote")).toHaveCSS("grid-column-start","auto");
-      await expect(page.locator("#main-content .reveal").first()).toHaveCSS("animation-name","none");
       expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
       if(locale==="fr" && [1366,1920].includes(width)) {
         await testInfo.attach("desktop-accueil-"+width,{body:await page.screenshot(),contentType:"image/png"});
@@ -1161,9 +1160,24 @@ test("desktop : navigation et pages alignées à 1024, 1280, 1366, 1440 et 1920 
   for(const path of ["/services","/formations","/logiciels","/contact","/scolia"]) {
     await page.goto(path);
     await expect(page.locator("h1").first()).toBeVisible();
+    if(path==="/services") {
+      await expect(page.locator(".jp-svc-row.reveal").first()).toHaveCSS("animation-name","none");
+      await expect(page.locator(".jp-svc-index")).toHaveCSS("backdrop-filter","none");
+    }
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),path).toBeLessThanOrEqual(1);
     await testInfo.attach("desktop-"+path.slice(1),{body:await page.screenshot(),contentType:"image/png"});
   }
+  await page.goto("/");
+  await page.evaluate(()=>document.documentElement.setAttribute("data-theme","dark"));
+  await testInfo.attach("desktop-accueil-dark",{body:await page.screenshot(),contentType:"image/png"});
+  await page.evaluate(()=>document.documentElement.setAttribute("data-theme","light"));
+  const explore=page.locator(".jp-explore-trigger");
+  await explore.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".jp-explore-panel")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".jp-explore-panel")).toBeHidden();
+  await expect(explore).toBeFocused();
   await page.setViewportSize({width:390,height:844});
   await page.goto("/");
   await expect(page.locator('button[aria-controls="mobile-drawer"]')).toBeVisible();

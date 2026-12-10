@@ -1,0 +1,57 @@
+name: Vérification des binaires officiels SCOLIA
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'fix/jp-services-quality-20261210'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Vérifier sans exécuter l'installateur
+        shell: pwsh
+        run: |
+          $url = 'https://github.com/MPOLO-Jean-Paul/SCOLIA/releases/download/scolia-pro-v1.3.23/SCOLIA_Pro_Installation_1.3.23_Windows_x64.exe'
+          $expected = '45bdd6443828cedefe5cc3dd66a030cb3027a6a6ac3fe5dd6c1727bd666c8747'
+          curl.exe -fLsS --retry 2 $url -o scolia.exe
+          if ($LASTEXITCODE -ne 0) { throw "File unavailable" }
+          $actual = (Get-FileHash scolia.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "SHA256 mismatch" }
+          $signature = Get-AuthenticodeSignature scolia.exe
+          $version = (Get-Item scolia.exe).VersionInfo
+          $result = [ordered]@{sha256=$actual; status=[string]$signature.Status; signer=$signature.SignerCertificate.Subject; thumbprint=$signature.SignerCertificate.Thumbprint; productVersion=$version.ProductVersion; fileVersion=$version.FileVersion}
+          $result | ConvertTo-Json | Tee-Object -FilePath windows-verification.json
+          if ($signature.Status -ne 'Valid') { throw "Authenticode signature not trusted" }
+          if (($version.ProductVersion -notmatch '^1\.3\.23(?:\.|$)') -and ($version.FileVersion -notmatch '^1\.3\.23(?:\.|$)')) { throw "Version not verified" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-scolia-windows
+          path: windows-verification.json
+  android:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'fix/jp-services-quality-20261210'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Vérifier SHA256, version et signature APK sans installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 2 'https://github.com/MPOLO-Jean-Paul/SCOLIA/releases/download/scolia-pro-v1.3.25/SCOLIA_Pro_1.3.25_Android.apk' -o scolia.apk
+          echo '5499f185a6e766c65afaaa4219055a4d326dbc44e717f9a0c258546dba0ac871  scolia.apk' | sha256sum -c | tee android-verification.txt
+          curl -fLsS --retry 2 'https://github.com/MPOLO-Jean-Paul/SCOLIA/releases/download/scolia-pro-v1.3.23/SCOLIA_Pro_1.3.23_Android.apk' -o historical.apk
+          echo '213db6e8013eb558e3ba83e8f435c1bb4827314b6f4b1028d78ba700cd8c497a  historical.apk' | sha256sum -c
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs scolia.apk | tee -a android-verification.txt
+          "$tools/apksigner" verify --print-certs historical.apk > historical-signature.txt
+          diff <(grep 'certificate SHA-256 digest:' historical-signature.txt) <(grep 'certificate SHA-256 digest:' android-verification.txt)
+          "$tools/aapt" dump badging scolia.apk | grep '^package:' | tee -a android-verification.txt
+          grep -q "versionName='1.3.25'" android-verification.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-scolia-android
+          path: android-verification.txt

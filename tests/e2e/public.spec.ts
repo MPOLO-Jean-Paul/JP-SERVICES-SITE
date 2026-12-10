@@ -991,3 +991,33 @@ test("FR/EN : titres principaux et choix de langue persistant", async ({page}) =
   await page.getByTestId("footer-language-popover").getByRole("menuitemradio",{name:/Français/}).click();
   await expect(page.locator("html")).toHaveAttribute("lang","fr");
 });
+
+
+test("catalogue peuplé : les actions principales pointent vers les formations", async ({page}) => {
+  test.skip(process.env.JP_E2E_EMPTY_CATALOG === "1");
+  await page.goto("/");
+  await expect(page.getByTestId("home-training-primary")).toHaveAttribute("href","/formations");
+  await page.goto("/formations");
+  await expect(page.getByTestId("training-primary")).toHaveAttribute("href","#catalogue");
+});
+test("catalogue vide : CTA principal et sujet prérempli en FR et EN", async ({page}, testInfo) => {
+  test.skip(process.env.JP_E2E_EMPTY_CATALOG !== "1", "Base vide isolée uniquement");
+  for (const width of [360,390,1366]) {
+    await page.setViewportSize({width,height:850});
+    for (const locale of ["fr","en"]) {
+      await page.context().addCookies([{name:"jp_locale",value:locale,url:"http://localhost:3000"}]);
+      await page.goto("/");
+      const cta = page.getByTestId("home-training-primary");
+      const label = locale === "en" ? "Request training" : "Demander une formation";
+      const subject = locale === "en" ? "Training request" : "Demande de formation";
+      await expect(cta).toContainText(label);
+      await page.goto("/formations");
+      const primary = page.getByTestId("training-primary");
+      await expect(primary).toContainText(label);
+      await testInfo.attach("catalogue-vide-"+width+"-"+locale,{body:await page.screenshot(),contentType:"image/png"});
+      await primary.click();
+      await expect(page.locator("#sujet")).toHaveValue(subject);
+      await expect(page.locator("html")).toHaveAttribute("lang",locale);
+    }
+  }
+});

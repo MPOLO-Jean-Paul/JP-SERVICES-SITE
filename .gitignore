@@ -37,3 +37,8 @@ Thumbs.db
 .open-next/
 .wrangler/
 .dev.vars
+
+# Mobile menu images generated from original PNGs at build time
+/public/brand/mobile-menu/*-v1.webp
+
+/public/brand/mobile-menu/*-v2-*.webp

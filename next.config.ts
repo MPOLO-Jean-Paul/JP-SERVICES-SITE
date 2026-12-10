@@ -37,6 +37,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },
+      ...["services", "learn", "resources", "explore"].flatMap(id => [400, 800].map(width => ({
+        source: "/brand/mobile-menu/" + id + "-v2-" + width + ".webp",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      }))),
       {
         source: "/admin/:path*",
         headers: [

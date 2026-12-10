@@ -1,3 +1,4 @@
+import postgres from "postgres";
 import { expect, test } from "@playwright/test";
 import { acceptCookies } from "./helpers";
 
@@ -908,4 +909,142 @@ test("le menu mobile affiche le visuel associé à chaque rubrique", async ({pag
   await expect(showcase).toBeHidden();
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
+});
+
+
+test("les quatre visuels WebP sont préparés avant l'ouverture du menu mobile", async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("/projets");
+  const ids = ["services","learn","resources","explore"];
+  await expect.poll(() => page.evaluate(() => new Set(performance.getEntriesByType("resource")
+    .map(entry => new URL(entry.name).pathname)
+    .filter(path => path.startsWith("/brand/mobile-menu/") && /-v2-\d+\.webp$/.test(path))).size)).toBe(4);
+  await expect(page.locator("#mobile-drawer")).toHaveCount(0);
+  await page.locator('button[aria-controls="mobile-drawer"]').click();
+  const drawer = page.locator("#mobile-drawer");
+  const showcase = drawer.getByTestId("mobile-showcase");
+  for (const id of ids) {
+    await drawer.locator("#jp-mobile-group-"+id).click();
+    const image = showcase.locator("img");
+    await expect(image).toHaveAttribute("src", "/brand/mobile-menu/"+id+"-v2-400.webp");
+    await expect.poll(() => image.evaluate(el => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)).toBe(true);
+    await expect(image).toHaveCSS("animation-name","none");
+    await drawer.getByRole("button",{name:"Retour"}).click();
+  }
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await drawer.locator("#jp-mobile-group-services").click();
+  await expect(showcase.locator("img")).toHaveCSS("animation-name","jp-mobile-showcase-drift");
+});
+
+
+test("menu mobile à 360 et 390 px : clavier, hauteur et focus", async ({page}, testInfo) => {
+  await page.emulateMedia({reducedMotion:"reduce"});
+  for (const width of [360,390]) {
+    await page.setViewportSize({width,height:800});
+    await page.goto("/scolia");
+    await page.evaluate(() => window.scrollTo(0, 600));
+    const trigger=page.locator('button[aria-controls="mobile-drawer"]');
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    const drawer=page.locator("#mobile-drawer");
+    await expect(drawer).toBeVisible();
+    const bounds=await drawer.boundingBox();
+    expect(bounds?.y).toBeCloseTo(0,0);
+    expect(bounds?.height).toBeCloseTo(800,0);
+    for (const id of ["services","learn","resources","explore"]) {
+      await drawer.locator("#jp-mobile-group-"+id).click();
+      const figure=drawer.getByTestId("mobile-showcase");
+      await expect(figure).toHaveAttribute("data-section",id);
+      await expect.poll(()=>figure.locator("img").evaluate(el=>(el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      await expect(figure.locator("img")).toHaveCSS("animation-name","none");
+      await testInfo.attach("menu-"+width+"-"+id,{body:await drawer.screenshot(),contentType:"image/png"});
+      await drawer.getByRole("button",{name:"Retour"}).click();
+      await expect(drawer.locator("#jp-mobile-group-"+id)).toBeFocused();
+    }
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+  }
+});
+
+
+test("SCOLIA : versions séparées, sources officielles et aucun installateur non vérifié", async ({page}) => {
+  await page.goto("/logiciels");
+  const release = page.getByTestId("scolia-releases");
+  await expect(release).toContainText("1.3.23");
+  await expect(release).toContainText("1.3.25");
+  await expect(release.locator('a[href$=".exe"]')).toHaveCount(0);
+  await expect(release.locator('a[href$=".apk"]')).toHaveCount(1);
+  await expect(release.getByTestId("scolia-android").locator('a[href$=".apk"]')).toHaveAttribute("href","https://github.com/MPOLO-Jean-Paul/SCOLIA/releases/download/scolia-pro-v1.3.25/SCOLIA_Pro_1.3.25_Android.apk");
+  await expect(release.locator('a[href$="scolia-pro-v1.3.23"]')).toBeVisible();
+  await expect(release.locator('a[href$="scolia-pro-v1.3.25"]')).toBeVisible();
+  await expect(page.locator(".jp-software-item").filter({has:page.locator("h3", {hasText:/SCOLIA/i})})).toHaveCount(0);
+});
+test("FR/EN : titres principaux et choix de langue persistant", async ({page}) => {
+  await page.goto("/");
+  await page.getByTestId("footer-language-trigger").click();
+  await page.getByTestId("footer-language-popover").getByRole("menuitemradio",{name:/English/}).click();
+  await expect(page.locator("html")).toHaveAttribute("lang","en");
+  for (const [url,title] of [["/","Digital technology"],["/services","Services designed"],["/formations","Develop your skills"],["/logiciels","The right tools"],["/contact","Let's discuss your project"]] as const) {
+    await page.goto(url);
+    await expect(page.locator("html")).toHaveAttribute("lang","en");
+    await expect(page.locator("h1")).toContainText(title);
+  }
+  await page.getByTestId("footer-language-trigger").click();
+  await page.getByTestId("footer-language-popover").getByRole("menuitemradio",{name:/Français/}).click();
+  await expect(page.locator("html")).toHaveAttribute("lang","fr");
+});
+
+
+test("catalogue peuplé : les actions principales pointent vers les formations", async ({page}) => {
+  test.skip(process.env.JP_E2E_EMPTY_CATALOG === "1");
+  await page.goto("/");
+  await expect(page.getByTestId("home-training-primary")).toHaveAttribute("href","/formations");
+  await page.goto("/formations");
+  await expect(page.getByTestId("training-primary")).toHaveAttribute("href","#catalogue");
+});
+test("catalogue vide : CTA principal et sujet prérempli en FR et EN", async ({page}, testInfo) => {
+  test.skip(process.env.JP_E2E_EMPTY_CATALOG !== "1", "Base vide isolée uniquement");
+  for (const width of [360,390,1366]) {
+    await page.setViewportSize({width,height:850});
+    for (const locale of ["fr","en"]) {
+      await page.context().addCookies([{name:"jp_locale",value:locale,url:"http://localhost:3000"}]);
+      await page.goto("/");
+      const cta = page.getByTestId("home-training-primary");
+      const label = locale === "en" ? "Request training" : "Demander une formation";
+      const subject = locale === "en" ? "Training request" : "Demande de formation";
+      await expect(cta).toContainText(label);
+      await page.goto("/formations");
+      const primary = page.getByTestId("training-primary");
+      await expect(primary).toContainText(label);
+      await testInfo.attach("catalogue-vide-"+width+"-"+locale,{body:await page.screenshot(),contentType:"image/png"});
+      await primary.click();
+      await expect(page.locator("#sujet")).toHaveValue(subject);
+      await expect(page.locator("html")).toHaveAttribute("lang",locale);
+    }
+  }
+});
+
+test("ancienne fiche SCOLIA 1.2.3 : redirection sûre et compteur inchangé", async ({request, page}) => {
+  const dbUrl = process.env.DATABASE_URL;
+  test.skip(process.env.CI !== "true" || process.env.JP_E2E_EMPTY_CATALOG !== "1" ||
+    dbUrl !== "postgres://jp:jp_ci_password@127.0.0.1:5432/jpservices" || !!process.env.E2E_BASE_URL,
+    "Uniquement dans le PostgreSQL local et éphémère du workflow isolé");
+  const sql = postgres(dbUrl!, {max:1});
+  let id: number | undefined;
+  try {
+    const [row] = await sql<{id:number}[]>`insert into logiciels (nom, version, plateforme, fichier, telechargements, statut)
+      values ('SCOLIA Pro fixture audit', '1.2.3', 'Windows 10, 11', 'missing-test-only.exe', 7, 'publie') returning id`;
+    id = row!.id;
+    await page.goto("/logiciels");
+    await expect(page.getByText("SCOLIA Pro fixture audit")).toHaveCount(0);
+    const response = await request.get("/telecharger/" + id,{maxRedirects:0});
+    expect(response.status()).toBe(303);
+    expect(response.headers().location).toContain("/logiciels#scolia-releases");
+    const [after] = await sql<{telechargements:number}[]>`select telechargements from logiciels where id = ${id}`;
+    expect(after!.telechargements).toBe(7);
+  } finally {
+    if(id !== undefined) await sql`delete from logiciels where id = ${id}`;
+    await sql.end();
+  }
 });

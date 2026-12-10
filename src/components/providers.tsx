@@ -1,5 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
+import { useLocale } from "next-intl";
 import { useEffect, useState } from "react";
 import { ThemeProvider } from "next-themes";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
@@ -9,6 +10,8 @@ const Toaster = dynamic(() => import("sonner").then((m) => m.Toaster), { ssr: fa
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [idle, setIdle] = useState(false);
+  const locale = useLocale();
+  useEffect(() => { document.documentElement.lang = locale; }, [locale]);
   useEffect(() => {
     const ric = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1200));
     const id = ric(() => setIdle(true));

@@ -30,7 +30,7 @@ export default function ScoliaPage() {
             <span className="jp-product-stage">Projet en évolution — modalités sur demande</span>
             <div className="jp-directory-actions">
               <Link href="/contact?sujet=SCOLIA%20Pro" className="jp-action jp-action-primary">Demander des informations <ArrowUpRight size={18}/></Link>
-              <Link href="/logiciels" className="jp-action jp-action-text">Explorer les logiciels <ArrowRight size={17}/></Link>
+              <Link href="/logiciels#scolia-releases" className="jp-action jp-action-text">Versions officielles <ArrowRight size={17}/></Link>
             </div>
           </div>
           <aside className="jp-product-aside" aria-labelledby="scolia-domains-title">

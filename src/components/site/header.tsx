@@ -16,6 +16,7 @@ import { SearchPalette } from "./search-palette";
 import { ThemeMenu } from "./theme-menu";
 
 export async function SiteHeader() {
+  const tc = await getTranslations("common");
   const [t, user, settings] = await Promise.all([getTranslations("nav"), getCurrentUser(), getSettings()]);
   const unread = user ? await countUnreadNotifications(user.id).catch(() => 0) : 0;
   const preview = process.env.JP_PREVIEW_MODE === "1";
@@ -30,7 +31,7 @@ export async function SiteHeader() {
       <header className="jp-masthead glass sticky top-0 z-40 border-b" id="site-header">
         <div className="shell jp-header-inner flex h-16 items-center gap-2.5 sm:gap-3">
           <MobileDrawer user={publicUser} logoutAction={logoutAction} preview={preview} />
-          <Link href="/" className="jp-site-logo flex items-center gap-2" aria-label="JP-Services — Accueil">
+          <Link href="/" className="jp-site-logo flex items-center gap-2" aria-label={`JP-Services — ${tc("home")}`}>
             <LogoMark className="size-9" />
           </Link>
           <div className="jp-header-navigation mx-auto">

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { MaterialIcon } from "@/components/ui/material-symbol";
@@ -22,6 +23,7 @@ export function LanguageMenu({
 }) {
   const t = useTranslations("nav");
   const locale = useLocale();
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const isFooter = variant === "select";
   const label = localeLabels[locale as keyof typeof localeLabels];
@@ -58,7 +60,7 @@ export function LanguageMenu({
       >
         <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[.12em] text-muted">{t("language")}</p>
         <MenuRadioGroup value={locale} onValueChange={(nextLocale) => {
-          if (nextLocale !== locale) startTransition(() => setLocale(nextLocale));
+          if (nextLocale !== locale) startTransition(async () => { await setLocale(nextLocale); router.refresh(); });
         }}>
           {locales.map((value) => (
             <MenuRadioItem

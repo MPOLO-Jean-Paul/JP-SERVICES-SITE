@@ -1,0 +1,91 @@
+name: Audit isolé — performances et catalogue vide
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'fix/jp-services-quality-20261210'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: jpservices
+          POSTGRES_USER: jp
+          POSTGRES_PASSWORD: jp_ci_password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U jp -d jpservices"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    env:
+      NODE_ENV: production
+      APP_URL: http://localhost:3000
+      APP_SECRET: ci-only-secret-0123456789abcdefghijklmnopqrstuvwxyz
+      DATABASE_URL: postgres://jp:jp_ci_password@127.0.0.1:5432/jpservices
+      STORAGE_DRIVER: local
+      NEXT_TELEMETRY_DISABLED: "1"
+      SKIP_ENV_VALIDATION: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: 4169663be520a59f6d5c0c931ca888048ba2b728
+          path: baseline
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Candidate — database and build
+        working-directory: candidate
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm db:migrate
+          pnpm db:seed
+          pnpm build
+          pnpm exec playwright install --with-deps chromium
+      - name: Catalogue vide (base éphémère uniquement)
+        working-directory: candidate
+        env:
+          JP_E2E_EMPTY_CATALOG: "1"
+        run: |
+          pnpm exec playwright test tests/e2e/public.spec.ts --project=desktop --grep "catalogue vide : CTA principal|ancienne fiche SCOLIA"
+      - name: Préparer les données fictives
+        working-directory: candidate
+        env:
+          SEED_DEMO: "1"
+        run: pnpm db:seed
+      - name: Baseline — compilation du commit réellement déployé
+        working-directory: baseline
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Comparaison réseau ralenti et cache froid
+        working-directory: candidate
+        run: |
+          (cd ../baseline && APP_URL=http://127.0.0.1:3001 pnpm start -p 3001 > /tmp/jp-before.log 2>&1) &
+          pnpm start -p 3000 > /tmp/jp-after.log 2>&1 &
+          trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
+          for port in 3000 3001; do
+            for attempt in $(seq 1 60); do
+              curl -fsS "http://127.0.0.1:$port/projets" >/dev/null && break
+              sleep 2
+            done
+            curl -fsS "http://127.0.0.1:$port/projets" >/dev/null
+          done
+          node scripts/measure-mobile-menu.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit-avant-apres-menu-et-catalogue
+          path: |
+            candidate/test-results/
+            candidate/playwright-report/
+          retention-days: 7

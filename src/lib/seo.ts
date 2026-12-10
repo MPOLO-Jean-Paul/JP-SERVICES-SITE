@@ -12,7 +12,7 @@ export function pageMetadata(opts: { title: string; description?: string; path: 
     title: opts.title,
     description,
     alternates: { canonical: url },
-    robots: opts.noIndex ? { index: false, follow: true } : undefined,
+    robots: (opts.noIndex || process.env.JP_PREVIEW_MODE === "1") ? { index: false, follow: true } : undefined,
     openGraph: { title: `${opts.title} | ${SITE_NAME}`, description, url, siteName: SITE_NAME, locale: "fr_FR", type: opts.type ?? "website", images: [{ url: image, width: 1200, height: 630 }], publishedTime: opts.publishedTime },
     twitter: { card: "summary_large_image", title: `${opts.title} | ${SITE_NAME}`, description, images: [image] },
   };

@@ -15,6 +15,7 @@ import { localizedServices } from "@/lib/services";
 import { AutoScrollRow } from "@/components/home/auto-scroll-row";
 
 export const dynamic = "force-dynamic";
+export const metadata = { alternates: { canonical: `${SITE_URL}/` } };
 
 const areas = [
   {

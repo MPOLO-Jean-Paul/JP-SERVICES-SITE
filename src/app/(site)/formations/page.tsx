@@ -1,3 +1,4 @@
+import { getLocale } from "next-intl/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -16,16 +17,19 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = pageMetadata({ title: "Formations", description: "Catalogue des formations JP-Services : développement web, bureautique, marketing digital, data et management. Comparez les niveaux, tarifs et prochaines sessions.", path: "/formations" });
 
 export default async function FormationsPage() {
+  const locale = await getLocale();
+  const tr = (fr: string, en: string) => locale === "en" ? en : fr;
+  const trainingRequest = "/contact?sujet=" + encodeURIComponent(tr("Demande de formation", "Training request"));
   const formations = await listFormations().catch(() => []);
   const items: CatalogItem[] = formations.map((f) => ({
     id: f.id,
     titre: f.titre,
-    excerpt: excerpt(f.description, 150) || "Un parcours structuré pour développer une compétence directement applicable.",
+    excerpt: excerpt(f.description, 150) || tr("Un parcours structuré pour développer une compétence directement applicable.", "A structured path to develop a practical skill."),
     search: `${f.titre} ${f.description} ${f.domain.label} ${f.niveau}`.toLowerCase(),
     domainSlug: f.domain.slug,
     domainLabel: f.domain.label,
     domainIcon: f.domain.icon,
-    niveau: f.niveau?.trim() || "Niveau ouvert",
+    niveau: f.niveau?.trim() || tr("Niveau ouvert", "Open level"),
     prix: Number(f.prix),
     duree: f.duree,
     dateDebut: f.dateDebut,
@@ -39,7 +43,7 @@ export default async function FormationsPage() {
     d.count++;
     domainMap.set(f.domain.slug, d);
   }
-  const levels = Array.from(new Set(items.map((i) => i.niveau))).sort((a, b) => a.localeCompare(b, "fr"));
+  const levels = Array.from(new Set(items.map((i) => i.niveau))).sort((a, b) => a.localeCompare(b, locale));
 
   return (
     <>
@@ -47,24 +51,26 @@ export default async function FormationsPage() {
         illustration="/illustrations/apprendre-partout.svg"
         tone="violet"
         asideOnMobile
-        eyebrow="Catalogue des formations"
-        title="Développez vos compétences. Donnez-leur une application concrète."
-        text="Explorez les formations publiées par JP-SERVICES. Comparez les programmes et les informations disponibles pour choisir avec précision."
+        eyebrow={tr("Catalogue des formations", "Course catalogue")}
+        title={tr("Développez vos compétences. Donnez-leur une application concrète.", "Develop your skills. Put them into practice.")}
+        text={tr("Explorez les formations publiées par JP-SERVICES. Comparez les programmes et les informations disponibles pour choisir avec précision.", "Explore the courses published by JP-SERVICES. Compare programmes and available details to make an informed choice.")}
         actions={
           <>
-            <a href="#catalogue" className={buttonVariants({ variant: "dark", size: "lg" })}>
-              Parcourir le catalogue <ArrowDown />
-            </a>
+            {items.length ? <a href="#catalogue" data-testid="training-primary" className={buttonVariants({ variant: "dark", size: "lg" })}>
+              {tr("Parcourir le catalogue", "Browse the catalogue")} <ArrowDown />
+            </a> : <Link href={trainingRequest} data-testid="training-primary" className={buttonVariants({ variant: "dark", size: "lg" })}>
+              {tr("Demander une formation", "Request training")} <ArrowRight />
+            </Link>}
             <Link href="/formations-en-ligne" className={buttonVariants({ variant: "outline", size: "lg" })}>
-              <Video /> Sessions en direct
+              <Video /> {tr("Sessions en direct", "Live sessions")}
             </Link>
           </>
         }
         aside={
-          <div className="jp-directory-guide" aria-label="Étapes pour choisir une formation">
-            <span>Votre parcours</span>
-            <p>Une bonne formation commence par un besoin clairement identifié.</p>
-            {["Définir votre objectif","Lire les informations publiées","Demander les précisions utiles"].map((item,i)=>
+          <div className="jp-directory-guide" aria-label={tr("Étapes pour choisir une formation", "Steps to choose a course")}>
+            <span>{tr("Votre parcours", "Your learning path")}</span>
+            <p>{tr("Une bonne formation commence par un besoin clairement identifié.", "Good training starts with a clearly identified need.")}</p>
+            {[tr("Définir votre objectif", "Define your goal"),tr("Lire les informations publiées", "Read published details"),tr("Demander les précisions utiles", "Ask for clarification")].map((item,i)=>
               <div className="jp-directory-guide-row" key={item}><small>{String(i+1).padStart(2,"0")}</small><strong>{item}</strong></div>
             )}
           </div>
@@ -75,17 +81,17 @@ export default async function FormationsPage() {
         <div className="shell">
           {items.length ? (
             <Suspense fallback={null}>
-              <Catalog items={items} domains={Array.from(domainMap.values()).sort((a, b) => a.label.localeCompare(b.label, "fr"))} levels={levels} />
+              <Catalog items={items} domains={Array.from(domainMap.values()).sort((a, b) => a.label.localeCompare(b.label, locale))} levels={levels} />
             </Suspense>
           ) : (
             <EmptyState
               icon={GraduationCap}
-              title="Le catalogue est en préparation"
-              text="Aucun programme n’est publié actuellement. Écrivez-nous pour préciser vos besoins ; les formations apparaîtront ici lorsque leurs informations seront confirmées."
+              title={tr("Le catalogue est en préparation", "The catalogue is being prepared")}
+              text={tr("Aucun programme n’est publié actuellement. Écrivez-nous pour préciser vos besoins ; les formations apparaîtront ici lorsque leurs informations seront confirmées.", "No programme is published at the moment. Tell us what you need; courses will appear here when their details are confirmed.")}
               action={
                 <div className="flex flex-wrap justify-center gap-3">
-                  <Link href="/contact?sujet=Demande%20de%20formation" className={buttonVariants({ variant: "dark" })}>Demander des renseignements</Link>
-                  <Link href="/contact" className={buttonVariants({ variant: "outline" })}>Nous contacter</Link>
+                  <Link href={trainingRequest} className={buttonVariants({ variant: "dark" })}>{tr("Demander une formation", "Request training")}</Link>
+                  <Link href="/contact" className={buttonVariants({ variant: "outline" })}>{tr("Nous contacter", "Contact us")}</Link>
                 </div>
               }
             />
@@ -95,12 +101,12 @@ export default async function FormationsPage() {
 
       <section className="section border-t bg-canvas-soft">
         <div className="shell">
-          <SectionHeading kicker="Bien choisir" title="Un parcours clair, de la découverte à la pratique." text="Chaque fiche vous donne les informations utiles avant de vous engager." action={<Link href="/aide" className={buttonVariants({ variant: "outline" })}>Besoin de conseils ? <ArrowRight /></Link>} />
+          <SectionHeading kicker={tr("Bien choisir", "Choose well")} title={tr("Un parcours clair, de la découverte à la pratique.", "A clear path from discovery to practice.")} text={tr("Chaque fiche vous donne les informations utiles avant de vous engager.", "Each course listing gives you the information you need before committing.")} action={<Link href="/aide" className={buttonVariants({ variant: "outline" })}>{tr("Besoin de conseils ?", "Need advice?")} <ArrowRight /></Link>} />
           <ol className="jp-directory-steps mt-12">
             {[
-              { Icon: SearchCheck, title: "Comparez", text: "Filtrez par domaine, niveau, durée et tarif pour identifier la formation adaptée." },
-              { Icon: Rows3, title: "Consultez le programme", text: "Découvrez les modules, le déroulement et les prochaines dates avant l’inscription." },
-              { Icon: CalendarCheck, title: "Planifiez", text: "Après inscription, proposez vos disponibilités et suivez la validation de votre planning." },
+              { Icon: SearchCheck, title: tr("Comparez", "Compare"), text: tr("Filtrez par domaine, niveau, durée et tarif pour identifier la formation adaptée.", "Filter by subject, level, duration and price to find the right course.") },
+              { Icon: Rows3, title: tr("Consultez le programme", "Review the programme"), text: tr("Découvrez les modules, le déroulement et les prochaines dates avant l’inscription.", "Review modules, structure and upcoming dates before enrolling.") },
+              { Icon: CalendarCheck, title: tr("Planifiez", "Plan"), text: tr("Après inscription, proposez vos disponibilités et suivez la validation de votre planning.", "After enrolment, suggest your availability and track schedule approval.") },
             ].map(({ Icon, title, text }, i) => (
               <li key={title} className="jp-directory-step">
                 <div className="flex items-center justify-between">
@@ -114,7 +120,7 @@ export default async function FormationsPage() {
           </ol>
         </div>
       </section>
-      <CtaBand title="Vous ne trouvez pas la formation qu’il vous faut ?" text="Dites-nous ce que vous voulez apprendre : nous vous orientons vers le bon parcours ou organisons une session adaptée." href="/contact?sujet=Demande%20de%20formation" label="Demander une formation" secondary={{ href: "/formations-en-ligne", label: "Sessions en direct" }} />
+      <CtaBand title={tr("Vous ne trouvez pas la formation qu’il vous faut ?", "Can't find the right course?")} text={tr("Dites-nous ce que vous voulez apprendre : nous vous orientons vers le bon parcours ou organisons une session adaptée.", "Tell us what you want to learn: we will guide you towards the right path or arrange a suitable session.")} href={trainingRequest} label={tr("Demander une formation", "Request training")} secondary={{ href: "/formations-en-ligne", label: tr("Sessions en direct", "Live sessions") }} />
     </>
   );
 }

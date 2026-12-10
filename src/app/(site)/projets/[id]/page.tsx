@@ -11,7 +11,7 @@ import { pageMetadata } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const row = await getProject(Number((await params).id)).catch(() => null);
-  return row ? pageMetadata({ title: row.projet.titre, description: excerpt(row.projet.description, 160), path: `/projets/${row.projet.id}` }) : { title: "Projet introuvable" };
+  return row && ["valide", "approuve"].includes(row.projet.statut) ? pageMetadata({ title: row.projet.titre, description: excerpt(row.projet.description, 160), path: `/projets/${row.projet.id}` }) : { title: "Projet non public", robots: { index: false, follow: false } };
 }
 
 export default async function ProjetPage({ params }: { params: Promise<{ id: string }> }) {

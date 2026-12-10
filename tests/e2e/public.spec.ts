@@ -1048,3 +1048,24 @@ test("ancienne fiche SCOLIA 1.2.3 : redirection sûre et compteur inchangé", as
     await sql.end();
   }
 });
+
+
+test("SEO : robots public sans directive Host, sitemap XML et pages privées exclues", async ({request}) => {
+  const robots = await request.get("/robots.txt");
+  expect(robots.status()).toBe(200);
+  const body = await robots.text();
+  expect(body).toContain("Allow: /");
+  expect(body).toContain("Disallow: /admin");
+  expect(body).not.toMatch(/^Disallow: \/$/m);
+  expect(body).not.toMatch(/^Host:/m);
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  expect(sitemap.headers()["content-type"]).toContain("application/xml");
+  expect(sitemap.headers()["cache-control"]).toContain("public");
+  const xml = await sitemap.text();
+  expect(xml).toContain("<urlset");
+  expect(xml).not.toMatch(/<loc>[^<]*\/(admin|profil|connexion)/);
+  expect(xml).toContain("/services</loc>");
+  expect((await request.get("/sitemap",{maxRedirects:0})).status()).toBe(308);
+  expect(await (await request.get("/google61d3cd9a5a09193f.html")).text()).toContain("google-site-verification: google61d3cd9a5a09193f.html");
+});

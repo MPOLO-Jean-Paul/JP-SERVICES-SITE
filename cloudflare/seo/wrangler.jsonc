@@ -1,0 +1,20 @@
+{
+  "name": "jp-services-seo",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": false,
+  "routes": [
+    {
+      "pattern": "jp-services.org/robots.txt*",
+      "zone_name": "jp-services.org"
+    },
+    {
+      "pattern": "jp-services.org/sitemap.xml*",
+      "zone_name": "jp-services.org"
+    },
+    {
+      "pattern": "jp-services.org/google61d3cd9a5a09193f.html*",
+      "zone_name": "jp-services.org"
+    }
+  ]
+}

@@ -18,6 +18,11 @@ import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } fr
 import type { SessionUser } from "@/server/auth/session";
 
 const DESKTOP_NAV_MEDIA = "(min-width: 1280px)";
+const MOBILE_SHOWCASE_MEDIA = "(max-width: 1279px) and (min-height: 521px)";
+const MOBILE_SHOWCASE_IDS = ["services", "learn", "resources", "explore"] as const;
+function mobileShowcaseSrc(id: string) {
+  return `/brand/mobile-menu/${id}-v1.webp`;
+}
 const NAV_ICONS: Record<string, string> = {
   "/formations": "school", "/formations-en-ligne": "videocam", "/logiciels": "apps",
   "/projets": "workspaces", "/a-propos": "info", "/abonnements": "menu_book",
@@ -241,6 +246,27 @@ export function MobileDrawer({ user, logoutAction, preview = false }: Props) {
   const sections = navigationGroups(t, user);
   const section = sections.find(group => group.id === panel);
   const showcase = section ?? (panel === null ? sections.find(group => group.links.some(link => pathname === link.href || pathname.startsWith(link.href + "/"))) ?? sections[0] : undefined);
+  const warmedImages = useRef(new Map<string, HTMLImageElement>());
+  useEffect(() => {
+    const media = window.matchMedia(MOBILE_SHOWCASE_MEDIA);
+    const warm = () => {
+      if (!media.matches) return;
+      const initial = showcase?.id ?? "services";
+      for (const id of [initial, ...MOBILE_SHOWCASE_IDS.filter(id => id !== initial)]) {
+        if (warmedImages.current.has(id)) continue;
+        const image = new window.Image();
+        image.decoding = "async";
+        image.fetchPriority = id === initial ? "auto" : "low";
+        image.onerror = () => { warmedImages.current.delete(id); };
+        warmedImages.current.set(id, image);
+        image.src = mobileShowcaseSrc(id);
+        void image.decode().catch(() => {});
+      }
+    };
+    warm();
+    media.addEventListener("change", warm);
+    return () => media.removeEventListener("change", warm);
+  }, [showcase?.id]);
   useEffect(() => {
     if (!open) return;
     if (panel) {
@@ -344,7 +370,7 @@ export function MobileDrawer({ user, logoutAction, preview = false }: Props) {
             </>}
             {showcase ? <figure key={showcase.id} className="jp-mobile-showcase" data-testid="mobile-showcase" data-section={showcase.id}>
               <div className="jp-mobile-showcase-image">
-                <Image src={`/brand/mobile-menu/${showcase.id}.png`} alt="" fill sizes="(max-width: 410px) calc(100vw - 36px), 374px" quality={75} />
+                <Image src={mobileShowcaseSrc(showcase.id)} alt="" fill unoptimized loading="eager" decoding="async" />
               </div>
               <figcaption><MaterialIcon name={showcase.icon} size={18} />{showcase.label}</figcaption>
             </figure> : null}

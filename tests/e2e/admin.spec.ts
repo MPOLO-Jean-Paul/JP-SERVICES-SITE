@@ -118,7 +118,11 @@ test("équipe et actualités : une image supérieure à 1 Mo est enregistrée su
   let x=123456789;
   for(let i=0;i<raw.length;i++){x=(Math.imul(1664525,x)+1013904223)>>>0;raw[i]=x>>>24;}
   const photo=await sharp(raw,{raw:{width:1000,height:700,channels:3}}).png().toBuffer();
-  expect(photo.length).toBeGreaterThan(1024*1024);
+  const uncompressed=await sharp(raw.subarray(0,800*540*3),{raw:{width:800,height:540,channels:3}}).png().toBuffer();
+  expect(photo.length).toBeGreaterThan(1536*1024);
+  // This second image is deliberately above the former 1 MiB transport limit but below the compression threshold.
+  expect(uncompressed.length).toBeGreaterThan(1024*1024);
+  expect(uncompressed.length).toBeLessThanOrEqual(1536*1024);
   const name="Membre fictif "+Date.now();
   const article="Actualité fictive "+Date.now();
   await page.setViewportSize({width:390,height:844});
@@ -132,7 +136,7 @@ test("équipe et actualités : une image supérieure à 1 Mo est enregistrée su
   await page.goto("/admin/actualites");
   await page.getByLabel("Titre",{exact:true}).fill(article);
   await page.getByLabel("Contenu",{exact:true}).fill("Publication fictive réservée au test automatisé.");
-  await page.locator("#f-media").setInputFiles({name:"cover.png",mimeType:"image/png",buffer:photo});
+  await page.locator("#f-media").setInputFiles({name:"cover.png",mimeType:"image/png",buffer:uncompressed});
   await page.getByRole("button",{name:"Publier",exact:true}).click();
   await expect(page.getByText("Actualité publiée.",{exact:true})).toBeVisible();
   await expect(page.getByRole("cell").filter({hasText:article})).toBeVisible();

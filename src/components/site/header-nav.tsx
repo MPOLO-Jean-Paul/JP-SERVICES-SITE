@@ -84,7 +84,7 @@ export function DesktopNav({ user }: { user: Props["user"] }) {
     { href: "/a-propos", label: t("aboutShort") },
   ];
   return (
-    <nav className="hidden items-center gap-1 lg:flex" aria-label={locale === "en" ? "Main menu" : "Menu principal"}>
+    <nav className="jp-desktop-nav hidden items-center gap-1 lg:flex" aria-label={locale === "en" ? "Main menu" : "Menu principal"}>
       {links.map(link => {
         const active = pathname === link.href || pathname.startsWith(link.href + "/");
         return <Link

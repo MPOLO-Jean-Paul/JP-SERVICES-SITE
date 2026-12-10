@@ -1121,3 +1121,70 @@ test("zoom tactile : le navigateur desktop garde son réglage de zoom", async ({
   expect(viewport).not.toMatch(/user-scalable\s*=\s*no|maximum-scale\s*=\s*1(?:,|$)/);
   expect(await page.locator("html").evaluate(el=>getComputedStyle(el).touchAction)).toBe("auto");
 });
+
+
+test("desktop : navigation et pages alignées à 1024, 1280, 1366, 1440 et 1920 px", async ({page,isMobile},testInfo) => {
+  test.skip(isMobile);
+  test.setTimeout(180000);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  for (const width of [1024,1280,1366,1440,1920]) {
+    await page.setViewportSize({width,height:900});
+    for (const locale of ["fr","en"]) {
+      await page.context().addCookies([{name:"jp_locale",value:locale,url:"http://localhost:3000"}]);
+      await page.goto("/");
+      await expect(page.locator("html")).toHaveAttribute("lang",locale);
+      const header=page.locator("#site-header");
+      const nav=header.locator(".jp-desktop-nav");
+      const actions=header.locator(".jp-header-actions");
+      await expect(nav).toBeVisible();
+      const n=await nav.boundingBox(), a=await actions.boundingBox();
+      expect(n!.x+n!.width,"Navigation et commandes ne se recouvrent pas").toBeLessThanOrEqual(a!.x+1);
+      const visible=nav.locator("a.jp-nav-link:visible");
+      await expect(visible).toHaveCount(width===1024?2:6);
+      const boxes=await visible.evaluateAll(elements=>elements.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right};}));
+      // Allow wrapping if needed for longer translated labels; never allow collisions.
+      for(let i=0;i<boxes.length;i++) for(let j=i+1;j<boxes.length;j++) {
+        const b=boxes[i]!, c=boxes[j]!;
+        if(Math.abs(b.y-c.y)<2) expect(b.right<=c.x+1 || c.right<=b.x+1).toBe(true);
+      }
+      expect(Math.max(...boxes.map(b=>b.right))).toBeLessThanOrEqual(a!.x+1);
+      const grid=page.locator(".jp-hsvc-grid");
+      await expect(grid).toHaveCSS("grid-template-columns",width>=1280?/^(?:[\d.]+px\s+){3}[\d.]+px$/:/^[\d.]+px\s+[\d.]+px$/);
+      await expect(page.locator(".jp-hsvc-quote")).toHaveCSS("grid-column-start","auto");
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+      if(locale==="fr" && [1366,1920].includes(width)) {
+        await testInfo.attach("desktop-accueil-"+width,{body:await page.screenshot(),contentType:"image/png"});
+        await grid.scrollIntoViewIfNeeded();
+        await testInfo.attach("desktop-services-grille-"+width,{body:await grid.screenshot(),contentType:"image/png"});
+      }
+    }
+  }
+  await page.setViewportSize({width:1366,height:900});
+  await page.context().addCookies([{name:"jp_locale",value:"fr",url:"http://localhost:3000"}]);
+  for(const path of ["/services","/formations","/logiciels","/contact","/scolia"]) {
+    await page.goto(path);
+    await expect(page.locator("h1").first()).toBeVisible();
+    if(path==="/services") {
+      await expect(page.locator(".jp-svc-row.reveal").first()).toHaveCSS("animation-name","none");
+      await expect(page.locator(".jp-svc-index")).toHaveCSS("backdrop-filter","none");
+    }
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),path).toBeLessThanOrEqual(1);
+    await testInfo.attach("desktop-"+path.slice(1),{body:await page.screenshot(),contentType:"image/png"});
+  }
+  await page.goto("/");
+  await page.evaluate(()=>document.documentElement.setAttribute("data-theme","dark"));
+  await testInfo.attach("desktop-accueil-dark",{body:await page.screenshot(),contentType:"image/png"});
+  await page.evaluate(()=>document.documentElement.setAttribute("data-theme","light"));
+  const explore=page.locator(".jp-explore-trigger");
+  await explore.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".jp-explore-panel")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".jp-explore-panel")).toBeHidden();
+  await expect(explore).toBeFocused();
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await expect(page.locator('button[aria-controls="mobile-drawer"]')).toBeVisible();
+  await expect(page.locator(".jp-desktop-nav")).toBeHidden();
+  await expect(page.locator(".jp-hsvc-grid")).toHaveCSS("display","flex");
+});

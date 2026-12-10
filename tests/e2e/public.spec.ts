@@ -1048,3 +1048,31 @@ test("ancienne fiche SCOLIA 1.2.3 : redirection sûre et compteur inchangé", as
     await sql.end();
   }
 });
+
+
+test("le geste à deux doigts ne zoome pas le site mobile et le défilement reste possible", async ({page, isMobile}) => {
+  test.skip(!isMobile, "Geste tactile sur Chromium mobile");
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  const main = page.locator("#main-content");
+  await expect(main).toBeVisible();
+  const action = await main.evaluate(el => getComputedStyle(el).touchAction);
+  expect(action).toContain("pan-x");
+  expect(action).toContain("pan-y");
+  expect(action).not.toContain("pinch-zoom");
+  const initial = await page.evaluate(() => window.visualViewport?.scale ?? 1);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", {
+    type:"touchStart", touchPoints:[{x:150,y:350,id:1},{x:240,y:350,id:2}],
+  });
+  for(let step=1;step<=5;step++){
+    await cdp.send("Input.dispatchTouchEvent", {
+      type:"touchMove",touchPoints:[{x:150-step*15,y:350,id:1},{x:240+step*15,y:350,id:2}],
+    });
+  }
+  await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+  await expect.poll(()=>page.evaluate(()=>window.visualViewport?.scale ?? 1)).toBeCloseTo(initial,2);
+  await cdp.send("Input.synthesizeScrollGesture",{x:180,y:400,yDistance:-350,gestureSourceType:"touch"});
+  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
+  await cdp.detach();
+});

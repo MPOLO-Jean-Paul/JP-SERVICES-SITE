@@ -1,6 +1,8 @@
 "use client";
 import { useLocale } from "next-intl";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useCatalogueUrl } from "@/components/site/use-catalogue-url";
+import { SOFTWARE_DEFAULTS, queryChoice } from "@/lib/catalogue-url";
+import { useDeferredValue, useMemo } from "react";
 import { ArrowDownToLine, Calendar, ExternalLink, HardDrive, MonitorSmartphone, RotateCcw, Search, ShieldCheck } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
@@ -14,10 +16,15 @@ export type CategoryChip = { slug: string; nom: string; count: number };
 export function SoftwareCatalog({ items, categories, platforms }: { items: SoftwareItem[]; categories: CategoryChip[]; platforms: string[] }) {
   const locale = useLocale();
   const tr = (fr: string, en: string) => locale === "en" ? en : fr;
-  const [q, setQ] = useState("");
-  const [cat, setCat] = useState("all");
-  const [platform, setPlatform] = useState("all");
-  const [sort, setSort] = useState("recent");
+  const {params,update} = useCatalogueUrl(SOFTWARE_DEFAULTS);
+  const q = (params.get("q") ?? "").slice(0,160);
+  const cat = queryChoice(params.get("categorie"),["all",...categories.map(c=>c.slug)],"all");
+  const platform = queryChoice(params.get("plateforme"),["all",...platforms],"all");
+  const sort = queryChoice(params.get("tri"),["recent","name","popular"],"recent");
+  const setQ = (q:string) => update({q},true);
+  const setCat = (categorie:string) => update({categorie});
+  const setPlatform = (plateforme:string) => update({plateforme});
+  const setSort = (tri:string) => update({tri});
   const dq = useDeferredValue(q.trim().toLowerCase());
   const filtered = useMemo(() => {
     const list = items.filter((i) => (!dq || `${i.nom} ${i.description} ${i.categorieNom} ${i.plateforme}`.toLowerCase().includes(dq)) && (cat === "all" || i.categorieSlug === cat) && (platform === "all" || i.plateforme === platform));
@@ -25,7 +32,7 @@ export function SoftwareCatalog({ items, categories, platforms }: { items: Softw
     return list;
   }, [items, dq, cat, platform, sort]);
   const dirty = q || cat !== "all" || platform !== "all" || sort !== "recent";
-  const reset = () => { setQ(""); setCat("all"); setPlatform("all"); setSort("recent"); };
+  const reset = () => update({...SOFTWARE_DEFAULTS,q:""});
 
   return (
     <div id="catalogue-logiciels">
@@ -34,7 +41,7 @@ export function SoftwareCatalog({ items, categories, platforms }: { items: Softw
           <label className="relative block">
             <span className="sr-only">{tr("Rechercher un logiciel", "Search software")}</span>
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Rechercher un logiciel, une catégorie, une plateforme…", "Search software, categories or platforms…")} className="field h-11 pl-10" />
+            <input type="search" maxLength={160} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Rechercher un logiciel, une catégorie, une plateforme…", "Search software, categories or platforms…")} className="field h-11 pl-10" />
           </label>
           <label className="block text-xs font-medium text-muted">{tr("Plateforme", "Platform")}<Select value={platform} onChange={(e) => setPlatform(e.target.value)} className="mt-1 h-11 text-sm text-ink"><option value="all">{tr("Toutes les plateformes", "All platforms")}</option>{platforms.map((p) => <option key={p} value={p}>{p}</option>)}</Select></label>
           <label className="block text-xs font-medium text-muted">{tr("Trier par", "Sort by")}<Select value={sort} onChange={(e) => setSort(e.target.value)} className="mt-1 h-11 text-sm text-ink"><option value="recent">{tr("Plus récents", "Newest")}</option><option value="name">{tr("Nom", "Name")}</option><option value="popular">{tr("Plus téléchargés", "Most downloaded")}</option></Select></label>

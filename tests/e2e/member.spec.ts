@@ -64,6 +64,7 @@ test("inscription à une formation puis demande de planning", async ({ page, bro
   await page.waitForURL(/\/profil/);
   await page.goto("/formations");
   await page.locator("article a").first().click();
+  await page.waitForURL(/\/formations\/\d+$/);
   const legacyPath = new URL(page.url()).pathname + "/programme";
   await page.getByRole("button", { name: /S’inscrire à cette formation/ }).click();
   await expect(page.getByText("Vous êtes inscrit")).toBeVisible();

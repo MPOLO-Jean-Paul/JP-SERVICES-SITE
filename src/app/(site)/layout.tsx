@@ -20,7 +20,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       )}
       <SiteHeader />
       <SiteMotion />
-      <main id="main-content" className="flex-1">
+      <main id="main-content" className="jp-public-main flex-1">
         {children}
       </main>
       <SiteFooter />

@@ -909,3 +909,29 @@ test("le menu mobile affiche le visuel associé à chaque rubrique", async ({pag
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
 });
+
+
+test("les quatre visuels WebP sont préparés avant l'ouverture du menu mobile", async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("/projets");
+  const ids = ["services","learn","resources","explore"];
+  await expect.poll(() => page.evaluate(() => new Set(performance.getEntriesByType("resource")
+    .map(entry => new URL(entry.name).pathname)
+    .filter(path => path.startsWith("/brand/mobile-menu/") && path.endsWith("-v1.webp"))).size)).toBe(4);
+  await expect(page.locator("#mobile-drawer")).toHaveCount(0);
+  await page.locator('button[aria-controls="mobile-drawer"]').click();
+  const drawer = page.locator("#mobile-drawer");
+  const showcase = drawer.getByTestId("mobile-showcase");
+  for (const id of ids) {
+    await drawer.locator("#jp-mobile-group-"+id).click();
+    const image = showcase.locator("img");
+    await expect(image).toHaveAttribute("src", "/brand/mobile-menu/"+id+"-v1.webp");
+    await expect.poll(() => image.evaluate(el => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)).toBe(true);
+    await expect(image).toHaveCSS("animation-name","none");
+    await drawer.getByRole("button",{name:"Retour"}).click();
+  }
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await drawer.locator("#jp-mobile-group-services").click();
+  await expect(showcase.locator("img")).toHaveCSS("animation-name","jp-mobile-showcase-drift");
+});

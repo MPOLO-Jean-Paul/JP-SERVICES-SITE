@@ -4,7 +4,7 @@ import { inArray } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 const PUBLIC_PATHS = ["/","/services","/formations","/formations-en-ligne","/logiciels","/scolia","/projets","/forum","/actualites","/partenariat","/a-propos","/contact","/aide","/solution-digitale","/produits","/conditions","/confidentialite","/cookies"];
-type Entry = { url: string; lastModified?: Date };
+type Entry = { url: string };
 const escapeXml = (value: string) => value.replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[char]!);
 
 async function bounded<T>(load: () => Promise<T>): Promise<T | null> {
@@ -21,9 +21,9 @@ export async function GET() {
   let complete = !preview;
   if (!preview) {
     const [formations, actualites, posts, projets] = await Promise.all([
-      bounded(async () => await db.select({ id: schema.formations.id, d: schema.formations.dateCreation }).from(schema.formations)),
-      bounded(async () => await db.select({ id: schema.actualites.id, d: schema.actualites.datePublication }).from(schema.actualites)),
-      bounded(async () => await db.select({ id: schema.posts.id, d: schema.posts.datePublication }).from(schema.posts)),
+      bounded(async () => await db.select({ id: schema.formations.id }).from(schema.formations)),
+      bounded(async () => await db.select({ id: schema.actualites.id }).from(schema.actualites)),
+      bounded(async () => await db.select({ id: schema.posts.id }).from(schema.posts)),
       bounded(async () => await db.select({ id: schema.projets.id }).from(schema.projets).where(inArray(schema.projets.statut, ["valide", "approuve"]))),
     ]);
     complete = [formations, actualites, posts, projets].every(rows => rows !== null);

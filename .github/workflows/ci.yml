@@ -53,6 +53,8 @@ jobs:
         run: pnpm typecheck
       - name: Migrer la base PostgreSQL éphémère
         run: pnpm db:migrate
+      - name: Tests Worker SEO sans réseau
+        run: node --test cloudflare/seo/worker-check.mjs
       - name: Tests unitaires
         run: pnpm test
         env:

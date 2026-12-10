@@ -55,7 +55,7 @@ try {
             await trigger.waitFor({ state: "visible" });
             if (dwell) await page.waitForTimeout(dwell);
             await trigger.tap();
-            await page.waitForFunction(() => window.__menuPerf?.imageMs != null, { timeout: 30000 });
+            await page.waitForFunction(() => window.__menuPerf?.imageMs != null, undefined, { timeout: 30000 });
             const measurement = await page.evaluate(() => window.__menuPerf);
             const sample = { target: target.name, width, dwell, trial, ...measurement };
             samples.push(sample);

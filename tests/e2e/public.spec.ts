@@ -972,7 +972,9 @@ test("SCOLIA : versions séparées, sources officielles et aucun installateur no
   const release = page.getByTestId("scolia-releases");
   await expect(release).toContainText("1.3.23");
   await expect(release).toContainText("1.3.25");
-  await expect(release.locator('a[href$=".exe"],a[href$=".apk"]')).toHaveCount(0);
+  await expect(release.locator('a[href$=".exe"]')).toHaveCount(0);
+  await expect(release.locator('a[href$=".apk"]')).toHaveCount(1);
+  await expect(release.getByTestId("scolia-android").locator('a[href$=".apk"]')).toHaveAttribute("href","https://github.com/MPOLO-Jean-Paul/SCOLIA/releases/download/scolia-pro-v1.3.25/SCOLIA_Pro_1.3.25_Android.apk");
   await expect(release.locator('a[href$="scolia-pro-v1.3.23"]')).toBeVisible();
   await expect(release.locator('a[href$="scolia-pro-v1.3.25"]')).toBeVisible();
   await expect(page.locator(".jp-software-item").filter({has:page.locator("h3", {hasText:/SCOLIA/i})})).toHaveCount(0);

@@ -11,3 +11,6 @@
 Run : https://github.com/MPOLO-Jean-Paul/JP-SERVICES-SITE/actions/runs/48572861958
 - Windows : SHA-256 45bdd6443828cedefe5cc3dd66a030cb3027a6a6ac3fe5dd6c1727bd666c8747 conforme ; ProductVersion et FileVersion 1.3.23 ; Authenticode NotSigned, aucun signataire. Téléchargement direct interdit.
 - Android : SHA-256 5499f185a6e766c65afaaa4219055a4d326dbc44e717f9a0c258546dba0ac871 conforme ; package com.jpservices.scolia ; versionName 1.3.25 ; signature apksigner valide et même certificat SHA-256 e5b5f7fa415411eeac4bf734849024ffcf7f93500c6013839931b02038f58980 que l'APK 1.3.23. Téléchargement direct autorisé pour cet asset exact uniquement.
+
+## Fiche historique publique observée
+Lecture de https://jp-services.org/logiciels sans suivre le lien : SCOLIA Pro v1.2.3, Windows 10/11, Gratuit, 126 Mo, mise à jour 7 décembre 2026, compteur affiché 1, libellé « Accéder », route /telecharger/1. Le code détermine « Accéder » lorsqu'un lien externe existe sans fichier local. La destination réelle n'est pas exposée dans le HTML ; aucune requête à /telecharger/1 en production afin de ne pas incrémenter le compteur. Le test isolé reproduit une ancienne fiche et vérifie qu'aucun téléchargement non validé ni compteur artificiel n'est créé.

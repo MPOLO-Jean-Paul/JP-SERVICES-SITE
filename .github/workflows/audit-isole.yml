@@ -17,7 +17,7 @@ jobs:
           POSTGRES_DB: jpservices
           POSTGRES_USER: jp
           POSTGRES_PASSWORD: jp_ci_password
-        ports: [5432:5432]
+        ports: ["5432:5432"]
         options: >-
           --health-cmd="pg_isready -U jp -d jpservices"
           --health-interval=5s --health-timeout=5s --health-retries=30
@@ -55,7 +55,8 @@ jobs:
         working-directory: candidate
         env:
           JP_E2E_EMPTY_CATALOG: "1"
-        run: pnpm exec playwright test tests/e2e/public.spec.ts --project=desktop --grep "catalogue vide : CTA principal"
+        run: |
+          pnpm exec playwright test tests/e2e/public.spec.ts --project=desktop --grep "catalogue vide : CTA principal|ancienne fiche SCOLIA"
       - name: Préparer les données fictives
         working-directory: candidate
         env:

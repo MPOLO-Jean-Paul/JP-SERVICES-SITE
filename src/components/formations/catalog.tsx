@@ -138,7 +138,7 @@ export function Catalog({ items, domains, levels }: { items: CatalogItem[]; doma
         </h2>
         {dirty ? (
           <Button variant="ghost" size="sm" onClick={reset}>
-            <RotateCcw /> Réinitialiser les filtres
+            <RotateCcw /> {tr("Réinitialiser les filtres", "Reset filters")}
           </Button>
         ) : null}
       </div>
@@ -162,7 +162,7 @@ export function Catalog({ items, domains, levels }: { items: CatalogItem[]; doma
                 <dl className="jp-catalogue-metadata mt-5 grid grid-cols-3 gap-3 border-t pt-4 text-xs">
                   <div>
                     <dt className="inline-flex items-center gap-1 text-muted">
-                      <Clock className="size-3.5" /> Durée
+                      <Clock className="size-3.5" /> {tr("Durée", "Duration")}
                     </dt>
                     <dd className="mt-0.5 font-medium">{f.duree || tr("À confirmer", "To be confirmed")}</dd>
                   </div>
@@ -174,7 +174,7 @@ export function Catalog({ items, domains, levels }: { items: CatalogItem[]; doma
                   </div>
                   <div>
                     <dt className="inline-flex items-center gap-1 text-muted">
-                      <ListChecks className="size-3.5" /> Programme
+                      <ListChecks className="size-3.5" /> {tr("Programme", "Programme")}
                     </dt>
                     <dd className="mt-0.5 font-medium">{f.modules ? `${f.modules} module${f.modules > 1 ? "s" : ""}` : tr("Parcours guidé", "Guided learning")}</dd>
                   </div>

@@ -1,3 +1,4 @@
+import postgres from "postgres";
 import { expect, test } from "@playwright/test";
 import { acceptCookies } from "./helpers";
 
@@ -1021,5 +1022,29 @@ test("catalogue vide : CTA principal et sujet prérempli en FR et EN", async ({p
       await expect(page.locator("#sujet")).toHaveValue(subject);
       await expect(page.locator("html")).toHaveAttribute("lang",locale);
     }
+  }
+});
+
+test("ancienne fiche SCOLIA 1.2.3 : redirection sûre et compteur inchangé", async ({request, page}) => {
+  const dbUrl = process.env.DATABASE_URL;
+  test.skip(process.env.CI !== "true" || process.env.JP_E2E_EMPTY_CATALOG !== "1" ||
+    dbUrl !== "postgres://jp:jp_ci_password@127.0.0.1:5432/jpservices" || !!process.env.E2E_BASE_URL,
+    "Uniquement dans le PostgreSQL local et éphémère du workflow isolé");
+  const sql = postgres(dbUrl!, {max:1});
+  let id: number | undefined;
+  try {
+    const [row] = await sql<{id:number}[]>`insert into logiciels (nom, version, plateforme, fichier, telechargements, statut)
+      values ('SCOLIA Pro fixture audit', '1.2.3', 'Windows 10, 11', 'missing-test-only.exe', 7, 'publie') returning id`;
+    id = row!.id;
+    await page.goto("/logiciels");
+    await expect(page.getByText("SCOLIA Pro fixture audit")).toHaveCount(0);
+    const response = await request.get("/telecharger/" + id,{maxRedirects:0});
+    expect(response.status()).toBe(303);
+    expect(response.headers().location).toContain("/logiciels#scolia-releases");
+    const [after] = await sql<{telechargements:number}[]>`select telechargements from logiciels where id = ${id}`;
+    expect(after!.telechargements).toBe(7);
+  } finally {
+    if(id !== undefined) await sql`delete from logiciels where id = ${id}`;
+    await sql.end();
   }
 });

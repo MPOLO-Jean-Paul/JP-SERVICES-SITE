@@ -847,7 +847,7 @@ test("SCOLIA : contraste réel du texte et absence de débordement dans les deux
       const ratios = await page.locator(".jp-product-hero").evaluate(hero => {
         function luminance(color: string) {
           const values = color.match(/[\d.]+/g)!.slice(0,3).map(Number).map(x => x/255).map(x => x<=.04045 ? x/12.92 : ((x+.055)/1.055)**2.4);
-          return .2126*values[0]+.7152*values[1]+.0722*values[2];
+          return .2126*(values[0] ?? 0)+.7152*(values[1] ?? 0)+.0722*(values[2] ?? 0);
         }
         const style=getComputedStyle(hero);
         const probe=document.createElement("span");
@@ -872,7 +872,7 @@ test("SCOLIA : contraste réel du texte et absence de débordement dans les deux
 
 test("le menu mobile s'ouvre depuis le haut sur toute la hauteur, même après défilement", async ({page}) => {
   await page.emulateMedia({reducedMotion:"reduce"});
-  for (const [width,height] of [[320,640],[390,844],[568,260],[820,1024]]) {
+  for (const [width,height] of [[320,640],[390,844],[568,260],[820,1024]] as const) {
     await page.setViewportSize({width,height});
     await page.goto("/scolia");
     await page.evaluate(()=>window.scrollTo({top:600,behavior:"instant"}));

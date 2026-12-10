@@ -1,7 +1,6 @@
 "use client";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import { useTheme } from "next-themes";
@@ -20,8 +19,12 @@ import type { SessionUser } from "@/server/auth/session";
 const DESKTOP_NAV_MEDIA = "(min-width: 1280px)";
 const MOBILE_SHOWCASE_MEDIA = "(max-width: 1279px) and (min-height: 521px)";
 const MOBILE_SHOWCASE_IDS = ["services", "learn", "resources", "explore"] as const;
-function mobileShowcaseSrc(id: string) {
-  return `/brand/mobile-menu/${id}-v1.webp`;
+function mobileShowcaseSrc(id: string, width: number) {
+  return `/brand/mobile-menu/${id}-v2-${width}.webp`;
+}
+const SHOWCASE_SIZES = "(max-width: 410px) calc(100vw - 36px), 374px";
+function showcaseSrcSet(id: string) {
+  return [400, 800].map(width => `${mobileShowcaseSrc(id, width)} ${width}w`).join(", ");
 }
 const NAV_ICONS: Record<string, string> = {
   "/formations": "school", "/formations-en-ligne": "videocam", "/logiciels": "apps",
@@ -247,26 +250,47 @@ export function MobileDrawer({ user, logoutAction, preview = false }: Props) {
   const section = sections.find(group => group.id === panel);
   const showcase = section ?? (panel === null ? sections.find(group => group.links.some(link => pathname === link.href || pathname.startsWith(link.href + "/"))) ?? sections[0] : undefined);
   const warmedImages = useRef(new Map<string, HTMLImageElement>());
+  const warmVisual = useCallback((id: string, priority: "auto" | "low" | "high" = "low") => {
+    if (!window.matchMedia(MOBILE_SHOWCASE_MEDIA).matches) return;
+    const existing = warmedImages.current.get(id);
+    if (existing) { if (priority === "high") existing.fetchPriority = priority; return; }
+    const image = new window.Image();
+    image.decoding = "async";
+    image.fetchPriority = priority;
+    image.sizes = SHOWCASE_SIZES;
+    image.srcset = showcaseSrcSet(id);
+    image.onerror = () => { warmedImages.current.delete(id); };
+    warmedImages.current.set(id, image);
+    image.src = mobileShowcaseSrc(id, 400);
+    void image.decode().catch(() => {});
+  }, []);
+  const currentVisual = showcase?.id ?? "services";
   useEffect(() => {
     const media = window.matchMedia(MOBILE_SHOWCASE_MEDIA);
-    const warm = () => {
-      if (!media.matches) return;
-      const initial = showcase?.id ?? "services";
-      for (const id of [initial, ...MOBILE_SHOWCASE_IDS.filter(id => id !== initial)]) {
-        if (warmedImages.current.has(id)) continue;
-        const image = new window.Image();
-        image.decoding = "async";
-        image.fetchPriority = id === initial ? "auto" : "low";
-        image.onerror = () => { warmedImages.current.delete(id); };
-        warmedImages.current.set(id, image);
-        image.src = mobileShowcaseSrc(id);
-        void image.decode().catch(() => {});
-      }
+    let timer: number | undefined;
+    let idle: number | undefined;
+    const cancel = () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      if (idle !== undefined) window.cancelIdleCallback?.(idle);
     };
-    warm();
-    media.addEventListener("change", warm);
-    return () => media.removeEventListener("change", warm);
-  }, [showcase?.id]);
+    const schedule = () => {
+      cancel();
+      if (!media.matches) return;
+      const prepare = () => {
+        if (!media.matches) return;
+        warmVisual(currentVisual, "auto");
+        timer = window.setTimeout(() => {
+          if (media.matches) for (const id of MOBILE_SHOWCASE_IDS) if (id !== currentVisual) warmVisual(id);
+        }, 1800);
+      };
+      if ("requestIdleCallback" in window) idle = window.requestIdleCallback(prepare, { timeout: 1200 });
+      else timer = window.setTimeout(prepare, 200);
+    };
+    if (document.readyState === "complete") schedule();
+    else window.addEventListener("load", schedule, { once: true });
+    media.addEventListener("change", schedule);
+    return () => { cancel(); window.removeEventListener("load", schedule); media.removeEventListener("change", schedule); };
+  }, [currentVisual, warmVisual]);
   useEffect(() => {
     if (!open) return;
     if (panel) {
@@ -277,6 +301,7 @@ export function MobileDrawer({ user, logoutAction, preview = false }: Props) {
     }
   }, [open, panel]);
   const changeOpen = (visible: boolean) => {
+    if (visible) warmVisual(currentVisual, "high");
     setOpen(visible);
     if (!visible) {
       setPanel(null);
@@ -295,6 +320,7 @@ export function MobileDrawer({ user, logoutAction, preview = false }: Props) {
   return <DialogPrimitive.Root open={open} onOpenChange={changeOpen}>
     <DialogPrimitive.Trigger asChild>
       <button type="button" aria-label={tc("openMenu")} aria-controls="mobile-drawer" aria-expanded={open}
+        onPointerDown={() => warmVisual(currentVisual, "high")} onFocus={() => warmVisual(currentVisual, "auto")}
         className="jp-mobile-trigger inline-flex size-11 shrink-0 items-center justify-center rounded-md text-ink transition-colors hover:bg-panel-2 xl:hidden">
         <MaterialIcon name="menu" size={20} className="size-[21px]" />
       </button>
@@ -308,7 +334,7 @@ export function MobileDrawer({ user, logoutAction, preview = false }: Props) {
         <DialogPrimitive.Title className="sr-only">{tc("openMenu")}</DialogPrimitive.Title>
         <DialogPrimitive.Description className="sr-only">{t("menuHint")}</DialogPrimitive.Description>
         <div className="jp-mobile-panel-head flex shrink-0 items-center justify-between gap-3 px-5 py-4">
-          <Link href="/" onClick={close} aria-label="JP-Services — Accueil" className="flex items-center gap-3">
+          <Link href="/" onClick={close} aria-label={`JP-Services — ${tc("home")}`} className="flex items-center gap-3">
             <LogoMark className="size-9" />
             <span>JP-Services</span>
           </Link>
@@ -355,7 +381,8 @@ export function MobileDrawer({ user, logoutAction, preview = false }: Props) {
               </div>
               <nav aria-label={t("exploreSection")} className="jp-mobile-groups">
                 {sections.map(group => <button key={group.id} type="button" id={`jp-mobile-group-${group.id}`} className="jp-mobile-nav-row"
-                  onClick={event => { returnFocus.current = event.currentTarget.id; setPanel(group.id); }}>
+                  onPointerDown={() => warmVisual(group.id, "high")} onFocus={() => warmVisual(group.id)}
+                  onClick={event => { warmVisual(group.id, "high"); returnFocus.current = event.currentTarget.id; setPanel(group.id); }}>
                   <MaterialIcon name={group.icon} size={21} />{group.label}
                   <MaterialIcon name="chevron_right" size={18} />
                 </button>)}
@@ -370,7 +397,9 @@ export function MobileDrawer({ user, logoutAction, preview = false }: Props) {
             </>}
             {showcase ? <figure key={showcase.id} className="jp-mobile-showcase" data-testid="mobile-showcase" data-section={showcase.id}>
               <div className="jp-mobile-showcase-image">
-                <Image src={mobileShowcaseSrc(showcase.id)} alt="" fill unoptimized loading="eager" decoding="async" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={mobileShowcaseSrc(showcase.id, 400)} srcSet={showcaseSrcSet(showcase.id)}
+                  sizes={SHOWCASE_SIZES} width={400} height={225} alt="" loading="eager" fetchPriority="high" decoding="async" />
               </div>
               <figcaption><MaterialIcon name={showcase.icon} size={18} />{showcase.label}</figcaption>
             </figure> : null}
@@ -380,7 +409,7 @@ export function MobileDrawer({ user, logoutAction, preview = false }: Props) {
               <Link href={preview ? "/services" : "/connexion"} onClick={close} className="inline-flex min-h-11 items-center justify-center rounded-md border px-3 text-xs font-semibold">{preview ? t("services") : t("login")}</Link>
               <Link href={preview ? "/contact" : "/inscription"} onClick={close} className="inline-flex min-h-11 items-center justify-center rounded-md bg-ink px-3 text-xs font-semibold text-canvas">{preview ? t("contact") : t("signup")}</Link>
             </div> : null}
-            <div className="jp-drawer-preferences" aria-label="Préférences d’affichage">
+            <div className="jp-drawer-preferences" aria-label={t("language") + " / " + t("theme")}>
               <div className="flex items-center justify-between gap-3">
                 <button type="button" id="jp-mobile-language" data-testid="drawer-language-trigger" aria-label={t("language")} aria-expanded={panel === "language"}
                   className="jp-drawer-pref-trigger"

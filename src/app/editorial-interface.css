@@ -678,9 +678,12 @@
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 12px;
-  background: var(--jp-surface-tint);
+  background: linear-gradient(135deg, var(--jp-surface-tint), var(--jp-rule));
 }
 .jp-mobile-showcase-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
   object-position: center;
   animation: jp-mobile-showcase-drift 6s ease-out both;

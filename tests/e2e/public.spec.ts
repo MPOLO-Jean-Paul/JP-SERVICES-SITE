@@ -918,7 +918,7 @@ test("les quatre visuels WebP sont préparés avant l'ouverture du menu mobile",
   const ids = ["services","learn","resources","explore"];
   await expect.poll(() => page.evaluate(() => new Set(performance.getEntriesByType("resource")
     .map(entry => new URL(entry.name).pathname)
-    .filter(path => path.startsWith("/brand/mobile-menu/") && path.endsWith("-v1.webp"))).size)).toBe(4);
+    .filter(path => path.startsWith("/brand/mobile-menu/") && /-v2-\d+\.webp$/.test(path))).size)).toBe(4);
   await expect(page.locator("#mobile-drawer")).toHaveCount(0);
   await page.locator('button[aria-controls="mobile-drawer"]').click();
   const drawer = page.locator("#mobile-drawer");
@@ -926,7 +926,7 @@ test("les quatre visuels WebP sont préparés avant l'ouverture du menu mobile",
   for (const id of ids) {
     await drawer.locator("#jp-mobile-group-"+id).click();
     const image = showcase.locator("img");
-    await expect(image).toHaveAttribute("src", "/brand/mobile-menu/"+id+"-v1.webp");
+    await expect(image).toHaveAttribute("src", "/brand/mobile-menu/"+id+"-v2-400.webp");
     await expect.poll(() => image.evaluate(el => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)).toBe(true);
     await expect(image).toHaveCSS("animation-name","none");
     await drawer.getByRole("button",{name:"Retour"}).click();
@@ -934,4 +934,34 @@ test("les quatre visuels WebP sont préparés avant l'ouverture du menu mobile",
   await page.emulateMedia({reducedMotion:"no-preference"});
   await drawer.locator("#jp-mobile-group-services").click();
   await expect(showcase.locator("img")).toHaveCSS("animation-name","jp-mobile-showcase-drift");
+});
+
+
+test("menu mobile à 360 et 390 px : clavier, hauteur et focus", async ({page}, testInfo) => {
+  await page.emulateMedia({reducedMotion:"reduce"});
+  for (const width of [360,390]) {
+    await page.setViewportSize({width,height:800});
+    await page.goto("/scolia");
+    await page.evaluate(() => window.scrollTo(0, 600));
+    const trigger=page.locator('button[aria-controls="mobile-drawer"]');
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    const drawer=page.locator("#mobile-drawer");
+    await expect(drawer).toBeVisible();
+    const bounds=await drawer.boundingBox();
+    expect(bounds?.y).toBeCloseTo(0,0);
+    expect(bounds?.height).toBeCloseTo(800,0);
+    for (const id of ["services","learn","resources","explore"]) {
+      await drawer.locator("#jp-mobile-group-"+id).click();
+      const figure=drawer.getByTestId("mobile-showcase");
+      await expect(figure).toHaveAttribute("data-section",id);
+      await expect.poll(()=>figure.locator("img").evaluate(el=>(el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      await expect(figure.locator("img")).toHaveCSS("animation-name","none");
+      await testInfo.attach("menu-"+width+"-"+id,{body:await drawer.screenshot(),contentType:"image/png"});
+      await drawer.getByRole("button",{name:"Retour"}).click();
+      await expect(drawer.locator("#jp-mobile-group-"+id)).toBeFocused();
+    }
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+  }
 });

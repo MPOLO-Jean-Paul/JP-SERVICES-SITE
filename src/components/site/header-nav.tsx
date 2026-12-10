@@ -283,7 +283,7 @@ export function MobileDrawer({ user, logoutAction, preview = false }: Props) {
           if (media.matches) for (const id of MOBILE_SHOWCASE_IDS) if (id !== currentVisual) warmVisual(id);
         }, 1800);
       };
-      if ("requestIdleCallback" in window) idle = window.requestIdleCallback(prepare, { timeout: 1200 });
+      if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(prepare, { timeout: 1200 });
       else timer = window.setTimeout(prepare, 200);
     };
     if (document.readyState === "complete") schedule();

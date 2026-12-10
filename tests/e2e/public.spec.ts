@@ -965,3 +965,29 @@ test("menu mobile à 360 et 390 px : clavier, hauteur et focus", async ({page}, 
     await expect(trigger).toBeFocused();
   }
 });
+
+
+test("SCOLIA : versions séparées, sources officielles et aucun installateur non vérifié", async ({page}) => {
+  await page.goto("/logiciels");
+  const release = page.getByTestId("scolia-releases");
+  await expect(release).toContainText("1.3.23");
+  await expect(release).toContainText("1.3.25");
+  await expect(release.locator('a[href$=".exe"],a[href$=".apk"]')).toHaveCount(0);
+  await expect(release.locator('a[href$="scolia-pro-v1.3.23"]')).toBeVisible();
+  await expect(release.locator('a[href$="scolia-pro-v1.3.25"]')).toBeVisible();
+  await expect(page.locator(".jp-software-item").filter({has:page.locator("h3", {hasText:/SCOLIA/i})})).toHaveCount(0);
+});
+test("FR/EN : titres principaux et choix de langue persistant", async ({page}) => {
+  await page.goto("/");
+  await page.getByTestId("footer-language-trigger").click();
+  await page.getByTestId("footer-language-popover").getByRole("menuitemradio",{name:/English/}).click();
+  await expect(page.locator("html")).toHaveAttribute("lang","en");
+  for (const [url,title] of [["/","Digital technology"],["/formations","Develop your skills"],["/logiciels","The right tools"],["/contact","Let's discuss your project"]]) {
+    await page.goto(url);
+    await expect(page.locator("html")).toHaveAttribute("lang","en");
+    await expect(page.locator("h1")).toContainText(title);
+  }
+  await page.getByTestId("footer-language-trigger").click();
+  await page.getByTestId("footer-language-popover").getByRole("menuitemradio",{name:/Français/}).click();
+  await expect(page.locator("html")).toHaveAttribute("lang","fr");
+});

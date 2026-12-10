@@ -1,3 +1,4 @@
+import { programmePath } from "@/server/auth/programme-reference";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -32,7 +33,7 @@ export default async function AbonnementsPage() {
                 <h2 className="h3 mt-3"><Link href={`/formations/${f.id}`} className="hover:text-primary">{f.titre}</Link></h2>
                 <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-copy"><div className="inline-flex items-center gap-1.5"><CalendarDays className="size-4 text-muted" /> Début : {f.dateDebut ? formatDate(f.dateDebut) : "à annoncer"}</div><div className="inline-flex items-center gap-1.5"><Clock className="size-4 text-muted" /> {f.duree || "Durée à confirmer"}</div><div className="inline-flex items-center gap-1.5"><BookOpen className="size-4 text-muted" /> Inscrit le {formatDate(e.dateInscription)}</div></dl>
                 <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
-                  <Link href={`/formations/${f.id}/programme`} className={buttonVariants({ size: "sm" })}>{st ? "Voir mon programme" : "Organiser mon programme"} <ArrowRight /></Link>
+                  <Link href={programmePath(user.id,f.id)} className={buttonVariants({ size: "sm" })}>{st ? "Voir mon programme" : "Organiser mon programme"} <ArrowRight /></Link>
                   <form action={setFormationAlertsAction.bind(null, f.id, !alerts)}><button type="submit" className={buttonVariants({ variant: "outline", size: "sm" })}>{alerts ? <><BellOff /> Couper les alertes</> : <><Bell /> Activer les alertes</>}</button></form>
                   <div className="ml-auto"><DeleteButton action={unenrollAction.bind(null, f.id)} label="Se désinscrire" title="Se désinscrire de cette formation ?" text="Votre demande de programme associée sera également retirée." /></div>
                 </div>

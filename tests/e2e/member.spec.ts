@@ -59,19 +59,35 @@ test("mot de passe incorrect refusé", async ({ page }) => {
   await expect(page.getByText("Identifiant ou mot de passe incorrect.")).toBeVisible();
 });
 
-test("inscription à une formation puis demande de planning", async ({ page }) => {
+test("inscription à une formation puis demande de planning", async ({ page, browser }) => {
   await login(page, email, password);
   await page.waitForURL(/\/profil/);
   await page.goto("/formations");
   await page.locator("article a").first().click();
+  const legacyPath = new URL(page.url()).pathname + "/programme";
   await page.getByRole("button", { name: /S’inscrire à cette formation/ }).click();
   await expect(page.getByText("Vous êtes inscrit")).toBeVisible();
   await page.getByRole("link", { name: /Organiser mon programme/ }).click();
+  await page.waitForURL(/\/abonnements\/programme\/prg_[A-Za-z0-9_-]{43}$/);
+  const privateUrl = page.url();
+  const legacy = await page.goto(legacyPath);
+  await expect(page).toHaveURL(privateUrl);
+  expect(legacy?.headers()["x-robots-tag"]).toContain("noindex");
+  expect(legacy?.headers()["cache-control"]).toContain("no-store");
+  const anonymous = await browser.newContext();
+  try {
+    const visitor = await anonymous.newPage();
+    await visitor.goto(privateUrl);
+    await visitor.waitForURL(/\/connexion/);
+  } finally { await anonymous.close(); }
   await page.getByRole("button", { name: /^(Lundi|Mardi|Mercredi|Jeudi|Vendredi|Samedi)$/ }).first().click();
   await page.getByRole("button", { name: /Vérifier mon programme/ }).click();
   await expect(page.getByText("Dernière vérification")).toBeVisible();
   await page.getByRole("button", { name: /Confirmer et transmettre/ }).click();
   await expect(page.getByText(/bien été transmise/)).toBeVisible();
+  await expect(page).toHaveURL(privateUrl + "?envoye=1");
+  await page.goto("/abonnements");
+  await expect(page.getByRole("link", {name:"Voir mon programme"})).toHaveAttribute("href",new URL(privateUrl).pathname);
 });
 
 test("publication sur le forum, réponse et mention J’aime", async ({ page }) => {

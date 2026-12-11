@@ -1,9 +1,9 @@
 "use client";
 import { useLocale } from "next-intl";
-import { useDeferredValue, useEffect, useMemo, useRef } from "react";
+import { useDeferredValue, useEffect, useId, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useCatalogueUrl } from "@/components/site/use-catalogue-url";
-import { TRAINING_DEFAULTS, queryChoice } from "@/lib/catalogue-url";
+import { TRAINING_DEFAULTS, hasCatalogueFilters, queryChoice } from "@/lib/catalogue-url";
 import { ArrowRight, Calendar, Clock, ListChecks, RotateCcw, Search } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/form";
@@ -17,6 +17,7 @@ export type DomainChip = { slug: string; label: string; icon: string; count: num
 export function Catalog({ items, domains, levels }: { items: CatalogItem[]; domains: DomainChip[]; levels: string[] }) {
   const locale = useLocale();
   const tr = (fr: string, en: string) => locale === "en" ? en : fr;
+  const filterId = useId();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const {params,update} = useCatalogueUrl(TRAINING_DEFAULTS);
   const q = (params.get("q") ?? "").slice(0,160);
@@ -55,7 +56,7 @@ export function Catalog({ items, domains, levels }: { items: CatalogItem[]; doma
     return list;
   }, [items, deferredQ, domain, level, price, sort]);
 
-  const dirty = q !== "" || domain !== "all" || level !== "all" || price !== "all" || sort !== "title";
+  const dirty = hasCatalogueFilters(params, TRAINING_DEFAULTS);
   const reset = () => update({...TRAINING_DEFAULTS,q:""});
 
   return (
@@ -68,9 +69,9 @@ export function Catalog({ items, domains, levels }: { items: CatalogItem[]; doma
             <input ref={searchInputRef} type="search" maxLength={160} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Rechercher par titre, compétence ou domaine…", "Search by title, skill or subject…")} className="field h-11 pl-10 pr-10" autoComplete="off" />
             <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border bg-panel-2 px-1.5 text-[10px] font-semibold text-muted sm:block">/</kbd>
           </label>
-          <label className="block text-xs font-medium text-muted">
-            {tr("Niveau", "Level")}
-            <Select value={level} onChange={(e) => setLevel(e.target.value)} className="mt-1 h-11 text-sm text-ink">
+          <div className="text-xs font-medium text-muted">
+            <label htmlFor={`${filterId}-level`}>{tr("Niveau", "Level")}</label>
+            <Select id={`${filterId}-level`} value={level} onChange={(e) => setLevel(e.target.value)} className="mt-1 h-11 text-sm text-ink">
               <option value="all">{tr("Tous les niveaux", "All levels")}</option>
               {levels.map((l) => (
                 <option key={l} value={l.toLowerCase()}>
@@ -78,24 +79,24 @@ export function Catalog({ items, domains, levels }: { items: CatalogItem[]; doma
                 </option>
               ))}
             </Select>
-          </label>
-          <label className="block text-xs font-medium text-muted">
-            {tr("Accès", "Access")}
-            <Select value={price} onChange={(e) => setPrice(e.target.value)} className="mt-1 h-11 text-sm text-ink">
+          </div>
+          <div className="text-xs font-medium text-muted">
+            <label htmlFor={`${filterId}-price`}>{tr("Accès", "Access")}</label>
+            <Select id={`${filterId}-price`} value={price} onChange={(e) => setPrice(e.target.value)} className="mt-1 h-11 text-sm text-ink">
               <option value="all">{tr("Tous les tarifs", "All prices")}</option>
               <option value="free">{tr("Gratuit", "Free")}</option>
               <option value="paid">{tr("Payant", "Paid")}</option>
             </Select>
-          </label>
-          <label className="block text-xs font-medium text-muted">
-            {tr("Trier par", "Sort by")}
-            <Select value={sort} onChange={(e) => setSort(e.target.value)} className="mt-1 h-11 text-sm text-ink">
+          </div>
+          <div className="text-xs font-medium text-muted">
+            <label htmlFor={`${filterId}-sort`}>{tr("Trier par", "Sort by")}</label>
+            <Select id={`${filterId}-sort`} value={sort} onChange={(e) => setSort(e.target.value)} className="mt-1 h-11 text-sm text-ink">
               <option value="title">{tr("Pertinence", "Relevance")}</option>
               <option value="price-asc">{tr("Prix croissant", "Price ascending")}</option>
               <option value="price-desc">{tr("Prix décroissant", "Price descending")}</option>
               <option value="date">{tr("Prochaine session", "Next session")}</option>
             </Select>
-          </label>
+          </div>
         </div>
       </div>
 

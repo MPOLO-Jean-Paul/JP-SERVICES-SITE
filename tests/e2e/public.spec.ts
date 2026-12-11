@@ -1023,6 +1023,10 @@ test("catalogue vide : CTA principal et sujet prérempli en FR et EN", async ({p
       await expect(page.locator("html")).toHaveAttribute("lang",locale);
     }
   }
+  await page.goto("/logiciels");
+  await page.getByRole("link",{name:"Browse software",exact:true}).click();
+  await expect(page).toHaveURL(/#catalogue-logiciels$/);
+  await expect(page.locator("#catalogue-logiciels").getByRole("heading",{name:"The software library is being prepared"})).toBeInViewport();
 });
 
 test("ancienne fiche SCOLIA 1.2.3 : redirection sûre et compteur inchangé", async ({request, page}) => {
@@ -1191,11 +1195,11 @@ test("desktop : navigation et pages alignées à 1024, 1280, 1366, 1440 et 1920 
 
 
 test("catalogue : les paramètres publics sont partageables, validés et restaurés",async ({page})=>{
-  await page.goto("/formations?source=menu&domaine=all&niveau=all&tarif=all&tri=price-asc");
-  const sort=page.getByLabel("Trier par");
+  await page.goto("/formations?source=menu&domaine=all&niveau=all&tarif=all&tri=price-asc#catalogue");
+  const sort=page.getByRole("combobox",{name:"Trier par",exact:true});
   await expect(sort).toHaveValue("price-asc");
   await sort.selectOption("date");
-  await expect(page).toHaveURL(/tri=date/);
+  await expect(page).toHaveURL(/tri=date#catalogue$/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href",/\/formations$/);
   await page.goBack();
   await expect(sort).toHaveValue("price-asc");
@@ -1205,23 +1209,26 @@ test("catalogue : les paramètres publics sont partageables, validés et restaur
   await page.reload();
   await expect(input).toHaveValue("test & cours");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href",/\/formations$/);
-  await page.goto("/formations?domaine=invalid&niveau=invalid&tarif=invalid&tri=invalid");
+  await page.goto("/formations?source=menu&domaine=invalid&niveau=invalid&tarif=invalid&tri=invalid#catalogue");
   await expect(sort).toHaveValue("title");
-  await expect(page.getByLabel("Niveau",{exact:true})).toHaveValue("all");
-  await expect(page.getByLabel("Accès",{exact:true})).toHaveValue("all");
+  await expect(page.getByRole("combobox",{name:"Niveau",exact:true})).toHaveValue("all");
+  await expect(page.getByRole("combobox",{name:"Accès",exact:true})).toHaveValue("all");
+  await page.getByRole("button",{name:"Réinitialiser les filtres"}).click();
+  await expect(page).toHaveURL(/\?source=menu&domaine=all&niveau=all&tarif=all&tri=title#catalogue$/);
+  await expect(page.getByRole("button",{name:"Réinitialiser les filtres"})).toBeHidden();
 });
 test("logiciels : le tri et les filtres sont restaurés depuis l’adresse",async ({page})=>{
+  test.skip(process.env.JP_E2E_EMPTY_CATALOG==="1");
   await page.goto("/logiciels?source=menu&categorie=all&plateforme=all&tri=name");
-  const sort=page.getByLabel("Trier par");
+  const sort=page.getByRole("combobox",{name:"Trier par",exact:true});
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href",/\/logiciels$/);
-  // L'environnement de production peut avoir un catalogue vide; la CI est peuplée.
-  if(await sort.count()===0) {
-    await expect(page.getByRole("heading",{name:"La médiathèque est en préparation"})).toBeVisible();
-    return;
-  }
+  await page.getByRole("link",{name:"Parcourir les logiciels"}).click();
+  await expect(page).toHaveURL(/#catalogue-logiciels$/);
+  const catalogue=page.locator("#catalogue-logiciels");
   await expect(sort).toHaveValue("name");
+  await expect(catalogue.getByRole("combobox",{name:"Plateforme",exact:true})).toHaveValue("all");
   await sort.selectOption("popular");
-  await expect(page).toHaveURL(/tri=popular/);
+  await expect(page).toHaveURL(/tri=popular#catalogue-logiciels$/);
   await page.reload();
   await expect(sort).toHaveValue("popular");
   await page.getByPlaceholder(/Rechercher un logiciel/).fill("test & outil");

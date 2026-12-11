@@ -1,8 +1,8 @@
 "use client";
 import { useLocale } from "next-intl";
 import { useCatalogueUrl } from "@/components/site/use-catalogue-url";
-import { SOFTWARE_DEFAULTS, queryChoice } from "@/lib/catalogue-url";
-import { useDeferredValue, useMemo } from "react";
+import { SOFTWARE_DEFAULTS, hasCatalogueFilters, queryChoice } from "@/lib/catalogue-url";
+import { useDeferredValue, useId, useMemo } from "react";
 import { ArrowDownToLine, Calendar, ExternalLink, HardDrive, MonitorSmartphone, RotateCcw, Search, ShieldCheck } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ export type CategoryChip = { slug: string; nom: string; count: number };
 export function SoftwareCatalog({ items, categories, platforms }: { items: SoftwareItem[]; categories: CategoryChip[]; platforms: string[] }) {
   const locale = useLocale();
   const tr = (fr: string, en: string) => locale === "en" ? en : fr;
+  const filterId = useId();
   const {params,update} = useCatalogueUrl(SOFTWARE_DEFAULTS);
   const q = (params.get("q") ?? "").slice(0,160);
   const cat = queryChoice(params.get("categorie"),["all",...categories.map(c=>c.slug)],"all");
@@ -31,11 +32,11 @@ export function SoftwareCatalog({ items, categories, platforms }: { items: Softw
     list.sort((a, b) => (sort === "name" ? a.nom.localeCompare(b.nom, "fr") : sort === "popular" ? b.telechargements - a.telechargements : b.misAJour.localeCompare(a.misAJour)));
     return list;
   }, [items, dq, cat, platform, sort]);
-  const dirty = q || cat !== "all" || platform !== "all" || sort !== "recent";
+  const dirty = hasCatalogueFilters(params, SOFTWARE_DEFAULTS);
   const reset = () => update({...SOFTWARE_DEFAULTS,q:""});
 
   return (
-    <div id="catalogue-logiciels">
+    <div>
       <div className="card reveal p-4 sm:p-5" role="search" aria-label={tr("Filtrer les logiciels", "Filter software")}>
         <div className="grid gap-3 lg:grid-cols-[1.6fr_1fr_1fr]">
           <label className="relative block">
@@ -43,8 +44,21 @@ export function SoftwareCatalog({ items, categories, platforms }: { items: Softw
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <input type="search" maxLength={160} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Rechercher un logiciel, une catégorie, une plateforme…", "Search software, categories or platforms…")} className="field h-11 pl-10" />
           </label>
-          <label className="block text-xs font-medium text-muted">{tr("Plateforme", "Platform")}<Select value={platform} onChange={(e) => setPlatform(e.target.value)} className="mt-1 h-11 text-sm text-ink"><option value="all">{tr("Toutes les plateformes", "All platforms")}</option>{platforms.map((p) => <option key={p} value={p}>{p}</option>)}</Select></label>
-          <label className="block text-xs font-medium text-muted">{tr("Trier par", "Sort by")}<Select value={sort} onChange={(e) => setSort(e.target.value)} className="mt-1 h-11 text-sm text-ink"><option value="recent">{tr("Plus récents", "Newest")}</option><option value="name">{tr("Nom", "Name")}</option><option value="popular">{tr("Plus téléchargés", "Most downloaded")}</option></Select></label>
+          <div className="text-xs font-medium text-muted">
+            <label htmlFor={`${filterId}-platform`}>{tr("Plateforme", "Platform")}</label>
+            <Select id={`${filterId}-platform`} value={platform} onChange={(e) => setPlatform(e.target.value)} className="mt-1 h-11 text-sm text-ink">
+              <option value="all">{tr("Toutes les plateformes", "All platforms")}</option>
+              {platforms.map((p) => <option key={p} value={p}>{p}</option>)}
+            </Select>
+          </div>
+          <div className="text-xs font-medium text-muted">
+            <label htmlFor={`${filterId}-sort`}>{tr("Trier par", "Sort by")}</label>
+            <Select id={`${filterId}-sort`} value={sort} onChange={(e) => setSort(e.target.value)} className="mt-1 h-11 text-sm text-ink">
+              <option value="recent">{tr("Plus récents", "Newest")}</option>
+              <option value="name">{tr("Nom", "Name")}</option>
+              <option value="popular">{tr("Plus téléchargés", "Most downloaded")}</option>
+            </Select>
+          </div>
         </div>
       </div>
       <div className="reveal mt-5 flex gap-2 overflow-x-auto pb-1 no-scrollbar" role="group" aria-label={tr("Filtrer par catégorie", "Filter by category")}>

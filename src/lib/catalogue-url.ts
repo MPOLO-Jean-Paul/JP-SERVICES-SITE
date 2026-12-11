@@ -12,6 +12,12 @@ export function queryChoice(value: string | null, allowed: readonly string[], fa
   return value !== null && allowed.includes(value) ? value : fallback;
 }
 
+export function hasCatalogueFilters(params: Pick<URLSearchParams, "get">, defaults: Readonly<Record<string, string>>) {
+  return Boolean(params.get("q")) || Object.entries(defaults).some(
+    ([key, value]) => (params.get(key) ?? value) !== value,
+  );
+}
+
 export function catalogueQuery(search: string, defaults: Readonly<Record<string,string>>, patch: Readonly<Record<string,string>>) {
   const params = new URLSearchParams(search);
   for (const [key,value] of Object.entries(defaults)) if (!params.has(key)) params.set(key,value);

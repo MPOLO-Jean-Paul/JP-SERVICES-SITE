@@ -3,18 +3,18 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { env } from "@/env";
 import { sendResendEmail } from "./resend-api";
 
-export function smtpConfigurationError(): string | null {
-  if (!env.SMTP_HOST) return "SMTP_HOST n'est pas défini.";
-  if (!env.SMTP_FROM_ADDRESS) return "SMTP_FROM_ADDRESS n'est pas défini.";
-  if (env.SMTP_USERNAME && !env.SMTP_PASSWORD) return "SMTP_PASSWORD est manquant alors que SMTP_USERNAME est défini.";
+function configuredMailTransport() {
+  if (!env.SMTP_FROM_ADDRESS) return null;
+  const from = `"${env.SMTP_FROM_NAME}" <${env.SMTP_FROM_ADDRESS}>`;
+  if (env.RESEND_API_KEY) return { provider: "resend" as const, from, apiKey: env.RESEND_API_KEY };
+  if (env.SMTP_HOST && (!env.SMTP_USERNAME || env.SMTP_PASSWORD)) return { provider: "smtp" as const, from };
   return null;
 }
 
-export const smtpIsConfigured = () => smtpConfigurationError() === null;
+export const mailDeliveryProvider = () => configuredMailTransport()?.provider ?? null;
 
 /** Évite de créer des codes d'activation que le service ne peut pas expédier. */
-export const mailDeliveryConfigured = () =>
-  Boolean((env.RESEND_API_KEY && env.SMTP_FROM_ADDRESS) || smtpIsConfigured());
+export const mailDeliveryConfigured = () => mailDeliveryProvider() !== null;
 
 let transporter: Transporter | null = null;
 function getTransporter(): Transporter {
@@ -34,27 +34,23 @@ function getTransporter(): Transporter {
 export type MailMessage = { to: string; subject: string; html: string; text: string; replyTo?: string };
 
 /**
- * Envoie un e-mail transactionnel. Sans SMTP configuré (développement), le message est
+ * Envoie un e-mail transactionnel. Sans messagerie configurée (développement), le message est
  * journalisé dans la console et la fonction retourne `false` au lieu de lever une erreur.
  */
 export async function sendMail(message: MailMessage): Promise<boolean> {
-  // Render Free and Cloudflare Workers cannot rely on SMTP ports.
-  // Prefer HTTPS API delivery whenever the provider is configured.
-  if (env.RESEND_API_KEY && env.SMTP_FROM_ADDRESS) {
-    await sendResendEmail(
-      { apiKey: env.RESEND_API_KEY, from: `"${env.SMTP_FROM_NAME}" <${env.SMTP_FROM_ADDRESS}>` },
-      message,
-    );
-    return true;
-  }
-  if (!smtpIsConfigured()) {
+  const delivery = configuredMailTransport();
+  if (!delivery) {
     if (env.NODE_ENV !== "production") {
       console.info(`[mail:dev] → ${message.to}\nSujet : ${message.subject}\n${message.text}\n`);
     }
     return false;
   }
+  if (delivery.provider === "resend") {
+    await sendResendEmail({ apiKey: delivery.apiKey, from: delivery.from }, message);
+    return true;
+  }
   await getTransporter().sendMail({
-    from: `"${env.SMTP_FROM_NAME}" <${env.SMTP_FROM_ADDRESS}>`,
+    from: delivery.from,
     to: message.to,
     replyTo: message.replyTo,
     subject: message.subject,
@@ -62,10 +58,6 @@ export async function sendMail(message: MailMessage): Promise<boolean> {
     html: message.html,
   });
   return true;
-}
-
-export async function verifySmtp(): Promise<void> {
-  await getTransporter().verify();
 }
 
 function escapeHtml(v: string) {

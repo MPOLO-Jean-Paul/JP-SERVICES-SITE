@@ -98,8 +98,8 @@ export async function sendNotificationAction(_p: FormState, fd: FormData): Promi
   await db.insert(schema.notifications).values({ formationId, titre, message });
   const recipients = await db.select({ email: schema.abonnements.email, prenom: schema.abonnements.prenom }).from(schema.abonnements).where(sql`formation_id = ${formationId} AND notifications_active = 1`);
   if (fd.get("envoyer_email") === "1" && recipients.length) {
-    const { sendMail, layoutEmail, smtpIsConfigured } = await import("@/server/mail/mailer");
-    if (smtpIsConfigured()) {
+    const { sendMail, layoutEmail, mailDeliveryConfigured } = await import("@/server/mail/mailer");
+    if (mailDeliveryConfigured()) {
       const { env } = await import("@/env");
       await Promise.allSettled(recipients.map((r) => sendMail({ to: r.email, subject: `${formation.titre} — ${titre}`, ...layoutEmail({ title: titre, intro: message, ctaLabel: "Voir la formation", ctaUrl: `${env.APP_URL}/formations/${formationId}` }) })));
     }

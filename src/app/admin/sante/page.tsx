@@ -8,8 +8,8 @@ import { AdminPage, Panel } from "@/components/admin/ui";
 import { ResourceForm } from "@/components/admin/resource-form";
 import { db } from "@/server/db";
 import { UPLOAD_DIR } from "@/server/storage";
-import { smtpConfigurationError } from "@/server/mail/mailer";
-import { testSmtpAction } from "@/server/actions/admin/content";
+import { mailDeliveryProvider } from "@/server/mail/mailer";
+import { testMailAction } from "@/server/actions/admin/content";
 import { env } from "@/env";
 import { googleIsConfigured } from "@/server/auth/google";
 
@@ -31,9 +31,16 @@ async function runChecks(): Promise<Check[]> {
   } catch {
     checks.push({ label: "Migrations", status: "warn", detail: "Table de suivi absente : exécutez « pnpm db:migrate »." });
   }
-  const smtp = smtpConfigurationError();
-  checks.push({ label: "E-mails (SMTP)", status: smtp ? "warn" : "ok", detail: smtp ?? `Configuré via ${env.SMTP_HOST}:${env.SMTP_PORT}.` });
-  checks.push({ label: "Connexion Google", status: googleIsConfigured() ? "ok" : "warn", detail: googleIsConfigured() ? "ID client configuré." : "NEXT_PUBLIC_GOOGLE_CLIENT_ID non défini : bouton Google masqué." });
+  const mailProvider = mailDeliveryProvider();
+  checks.push({
+    label: "E-mails",
+    status: mailProvider ? "ok" : "warn",
+    detail: mailProvider === "resend" ? "Envoi configuré via Resend (API HTTPS)."
+      : mailProvider === "smtp" ? `Envoi configuré via SMTP (${env.SMTP_HOST}:${env.SMTP_PORT}).`
+      : "Configurez une adresse d’expédition et un service d’envoi (Resend ou SMTP).",
+  });
+  const google = googleIsConfigured();
+  checks.push({ label: "Connexion Google", status: google ? "ok" : "warn", detail: google ? "ID client configuré." : "Option désactivée. Pour l’activer, renseignez NEXT_PUBLIC_GOOGLE_CLIENT_ID." });
   if (env.STORAGE_DRIVER === "s3") {
     checks.push({ label: "Stockage des fichiers", status: env.S3_BUCKET && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY ? "ok" : "error", detail: env.S3_BUCKET ? `Bucket « ${env.S3_BUCKET} »${env.S3_ENDPOINT ? ` sur ${new URL(env.S3_ENDPOINT).host}` : ""}` : "S3_BUCKET ou les clés d’accès sont manquants." });
   } else {
@@ -64,8 +71,8 @@ export default async function SantePage() {
       <Panel>
         <ul className="divide-y">{checks.map((c) => <li key={c.label} className="flex items-start gap-4 py-4 first:pt-0 last:pb-0">{ICON[c.status]}<div><p className="font-medium">{c.label}</p><p className="text-sm text-muted">{c.detail}</p></div></li>)}</ul>
       </Panel>
-      <Panel title="Tester l’envoi d’e-mails" text="Envoie un message de test pour vérifier la configuration SMTP.">
-        <ResourceForm action={testSmtpAction} submitLabel="Envoyer un e-mail de test" fields={[{ name: "to", label: "Destinataire (vide = votre adresse)", type: "email" }]} />
+      <Panel title="Tester l’envoi d’e-mails" text="Envoie un message de test avec le service de messagerie configuré.">
+        <ResourceForm action={testMailAction} submitLabel="Envoyer un e-mail de test" fields={[{ name: "to", label: "Destinataire (vide = votre adresse)", type: "email" }]} />
       </Panel>
     </AdminPage>
   );

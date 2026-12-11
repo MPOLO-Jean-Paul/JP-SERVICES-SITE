@@ -2,7 +2,7 @@ import { getLocale } from "next-intl/server";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowRight, Check, MessageCircle } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, MessageCircle } from "lucide-react";
 import { localizedServices, serviceContactHref } from "@/lib/services";
 import { servicesHref } from "@/lib/services-url";
 import { ServicesAddress } from "@/components/site/services-address";
@@ -62,7 +62,9 @@ export default async function ServicesPage() {
 
       {/* Sommaire collant */}
       <nav aria-label={tr("Aller à un service", "Jump to a service")} className="jp-svc-index">
-        <div className="shell"><div className="jp-svc-index-track">
+        <div className="shell">
+          <p className="jp-svc-index-hint"><ChevronRight aria-hidden className="size-4 shrink-0" />{tr("Faites défiler pour voir les sept services", "Scroll to see all seven services")}</p>
+          <div className="jp-svc-index-track">
           {SERVICES.map((s, i) => (
             <Link key={s.slug} href={servicesHref("sommaire", s.slug)} prefetch={false}><span>{String(i + 1).padStart(2, "0")}</span>{s.title}</Link>
           ))}

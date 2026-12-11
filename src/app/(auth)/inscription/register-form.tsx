@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight } from "lucide-react";
 import { registerAction, type AuthState } from "@/server/actions/auth";
 import { Field, Input } from "@/components/ui/form";
@@ -12,17 +12,18 @@ import { Alert } from "@/components/ui/alert";
 export function RegisterForm() {
   const t = useTranslations("auth");
   const tc = useTranslations("common");
+  const en = useLocale() === "en";
   const [state, action] = useActionState<AuthState, FormData>(registerAction, {});
   return (
     <form action={action} className="space-y-5" noValidate>
       {state.error ? <Alert tone="danger">{state.error}</Alert> : null}
       {state.success ? <Alert tone="success">{state.success}</Alert> : null}
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Prénom" htmlFor="prenom" optional>
-          <Input id="prenom" name="prenom" autoComplete="given-name" placeholder="Votre prénom" maxLength={100} defaultValue={state.values?.prenom} />
+        <Field label={en ? "First name (optional)" : "Prénom (facultatif)"} htmlFor="prenom">
+          <Input id="prenom" name="prenom" autoComplete="given-name" maxLength={100} defaultValue={state.values?.prenom} />
         </Field>
-        <Field label="Nom" htmlFor="nom" optional>
-          <Input id="nom" name="nom" autoComplete="family-name" placeholder="Votre nom" maxLength={100} defaultValue={state.values?.nom} />
+        <Field label={en ? "Last name (optional)" : "Nom (facultatif)"} htmlFor="nom">
+          <Input id="nom" name="nom" autoComplete="family-name" maxLength={100} defaultValue={state.values?.nom} />
         </Field>
       </div>
       <Field label={t("email")} htmlFor="email">

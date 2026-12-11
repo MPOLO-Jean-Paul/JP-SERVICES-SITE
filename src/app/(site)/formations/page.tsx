@@ -104,7 +104,7 @@ export default async function FormationsPage() {
           <SectionHeading kicker={tr("Bien choisir", "Choose well")} title={tr("Un parcours clair, de la découverte à la pratique.", "A clear path from discovery to practice.")} text={tr("Chaque fiche vous donne les informations utiles avant de vous engager.", "Each course listing gives you the information you need before committing.")} action={<Link href="/aide" className={buttonVariants({ variant: "outline" })}>{tr("Besoin de conseils ?", "Need advice?")} <ArrowRight /></Link>} />
           <ol className="jp-directory-steps mt-12">
             {[
-              { Icon: SearchCheck, title: tr("Comparez", "Compare"), text: tr("Filtrez par domaine, niveau, durée et tarif pour identifier la formation adaptée.", "Filter by subject, level, duration and price to find the right course.") },
+              { Icon: SearchCheck, title: tr("Comparez", "Compare"), text: tr("Filtrez par domaine, niveau et tarif pour identifier la formation adaptée.", "Filter by subject, level and price to find the right course.") },
               { Icon: Rows3, title: tr("Consultez le programme", "Review the programme"), text: tr("Découvrez les modules, le déroulement et les prochaines dates avant l’inscription.", "Review modules, structure and upcoming dates before enrolling.") },
               { Icon: CalendarCheck, title: tr("Planifiez", "Plan"), text: tr("Après inscription, proposez vos disponibilités et suivez la validation de votre planning.", "After enrolment, suggest your availability and track schedule approval.") },
             ].map(({ Icon, title, text }, i) => (

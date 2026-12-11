@@ -24,8 +24,10 @@ export function GoogleButton({ clientId, redirectTo }: { clientId: string; redir
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
-    if (!ready || !ref.current || !window.google) return;
-    window.google.accounts.id.initialize({
+    const element = ref.current;
+    const google = window.google;
+    if (!ready || !element || !google) return;
+    google.accounts.id.initialize({
       client_id: clientId,
       ux_mode: "popup",
       callback: (res: { credential?: string }) => {
@@ -37,13 +39,23 @@ export function GoogleButton({ clientId, redirectTo }: { clientId: string; redir
         });
       },
     });
-    ref.current.innerHTML = "";
-    window.google.accounts.id.renderButton(ref.current, { theme: resolvedTheme === "dark" ? "filled_black" : "outline", size: "large", width: ref.current.clientWidth || 360, text: "continue_with", locale, shape: "rectangular" });
+    let width = 0;
+    const render = () => {
+      const available = Math.min(400, element.clientWidth);
+      if (!available || width === available) return;
+      width = available;
+      element.replaceChildren();
+      google.accounts.id.renderButton(element, { theme: resolvedTheme === "dark" ? "filled_black" : "outline", size: "large", width, text: "continue_with", locale, shape: "rectangular" });
+    };
+    render();
+    const observer = new ResizeObserver(render);
+    observer.observe(element);
+    return () => observer.disconnect();
   }, [ready, clientId, locale, resolvedTheme, redirectTo, router]);
 
   return (
     <div className="space-y-3">
-      <Script src="https://accounts.google.com/gsi/client" strategy="lazyOnload" onLoad={() => setReady(true)} />
+      <Script src="https://accounts.google.com/gsi/client" strategy="lazyOnload" onReady={() => setReady(true)} onError={() => setError(t("errors.google"))} />
       <div className="relative flex items-center gap-3 text-xs uppercase tracking-wider text-muted">
         <span className="h-px flex-1 bg-line" /> {t("or")} <span className="h-px flex-1 bg-line" />
       </div>

@@ -11,6 +11,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { db, schema } from "@/server/db";
 import { deleteActualiteAction, saveActualiteAction } from "@/server/actions/admin/content";
 import { excerpt, formatDateTime } from "@/lib/utils";
+import { IMAGE_ACCEPT } from "@/lib/upload-limits";
 
 export const metadata: Metadata = { title: "Actualités" };
 
@@ -27,7 +28,7 @@ export default async function ActualitesAdminPage({ searchParams }: { searchPara
           <ResourceForm key={e?.id ?? "new"} action={saveActualiteAction.bind(null, e?.id ?? null)} resetOnSuccess={!e} submitLabel={e ? "Enregistrer" : "Publier"} fields={[
             { name: "titre", label: "Titre", required: true, value: e?.titre },
             { name: "contenu", label: "Contenu", type: "textarea", rows: 12, required: true, value: e?.contenu },
-            { name: "media", label: "Image d’illustration", type: "file", accept: "image/jpeg,image/png,image/webp,image/avif", hint: e?.media ? `Média actuel : ${e.media.split("/").pop()}` : "Facultatif. Sans image, une couverture sobre est générée." },
+            { name: "media", label: "Image d’illustration", type: "file", accept: IMAGE_ACCEPT, hint: e?.media ? "Laissez vide pour conserver le média actuel." : "Facultatif. Sans image, une couverture sobre est générée." },
             { name: "media_url", label: "Ou URL d’une vidéo / image externe", type: "url", placeholder: "https://…" },
           ]} />
         </Panel>

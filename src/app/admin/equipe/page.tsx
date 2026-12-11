@@ -8,6 +8,7 @@ import { ResourceForm } from "@/components/admin/resource-form";
 import { DeleteButton } from "@/components/forum/delete-button";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
+import { IMAGE_ACCEPT } from "@/lib/upload-limits";
 import { db, schema } from "@/server/db";
 import { deleteMembreAction, saveMembreAction } from "@/server/actions/admin/content";
 
@@ -27,8 +28,8 @@ export default async function EquipeAdminPage({ searchParams }: { searchParams: 
             { name: "role", label: "Rôle / poste", required: true, half: true, value: e?.role },
             { name: "email", label: "E-mail professionnel", type: "email", half: true, value: e?.email },
             { name: "linkedin", label: "Profil LinkedIn", type: "url", half: true, value: e?.linkedin ?? "" },
-            { name: "ordre", label: "Ordre d’affichage", type: "number", half: true, value: e?.ordre ?? rows.length + 1 },
-            { name: "photo", label: "Photo", type: "file", accept: "image/jpeg,image/png,image/webp", half: true },
+            { name: "ordre", label: "Ordre d’affichage", type: "number", min: 0, step: "1", half: true, value: e?.ordre ?? rows.length + 1 },
+            { name: "photo", label: "Photo", type: "file", accept: IMAGE_ACCEPT, hint: e?.photo.startsWith("uploads/") ? "Laissez vide pour conserver la photo actuelle." : "Facultatif.", half: true },
           ]} />
         </Panel>
         <Panel title={`${rows.length} membre(s)`}>

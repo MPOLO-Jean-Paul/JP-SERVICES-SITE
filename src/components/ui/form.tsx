@@ -8,7 +8,7 @@ export function Field({ label, htmlFor, hint, error, children, className, option
   <label className="label" htmlFor={htmlFor}>{label}{optional?<span className="ml-1 font-normal text-muted">(facultatif)</span>:null}</label>
   {children}
   {error?<p className="mt-1.5 text-xs font-medium text-danger" role="alert">{error}</p>
-  :hint?<p className="hint">{hint}</p>:null}
+  :hint?<p id={`${htmlFor}-hint`} className="hint">{hint}</p>:null}
  </div>;
 }
 

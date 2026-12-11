@@ -9,6 +9,7 @@ test("robots available without contacting origin", async () => {
   try {
     const res = await worker.fetch(request("/robots.txt"), {}, {});
     assert.equal(res.status, 200);
+    assert.equal(res.headers.get("x-jp-seo-source"), "edge");
     const body = await res.text();
     assert.match(body,/^User-agent: \*/);
     assert.match(body,/Allow: \//);
@@ -39,4 +40,40 @@ test("www redirects and verification remains accessible", async () => {
 });
 test("private paths are never served by this worker",async()=>{
   assert.equal((await worker.fetch(request("/admin"),{},{})).status,404);
+});
+
+test("a canonical sitemap is forwarded and filtered or duplicate URLs use the fallback", async () => {
+  const old = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => new Response("Sleeping", { status: 503 });
+    const fallback = await (await worker.fetch(request("/sitemap.xml"), {}, {})).text();
+    for (const [suffix, source] of [
+      ["<url><loc>https://jp-services.org/formations/9</loc></url>", "origin"],
+      ["<url><loc>https://jp-services.org/formations?tarif=free</loc></url>", "edge-fallback"],
+      ["<url><loc>https://jp-services.org/services</loc></url>", "edge-fallback"],
+      ["<url><loc>https://jp-services.org/forum/9/modifier</loc></url>", "edge-fallback"],
+    ]) {
+      const body = fallback.replace("</urlset>", suffix + "</urlset>");
+      globalThis.fetch = async () => new Response(body, { headers: { "content-type": "application/xml" } });
+      const response = await worker.fetch(request("/sitemap.xml"), {}, {});
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get("x-jp-seo-source"), source);
+    }
+  } finally {
+    globalThis.fetch = old;
+  }
+});
+
+test("an origin which never answers is aborted and served from the fallback", async () => {
+  const old = globalThis.fetch;
+  globalThis.fetch = async (_url, { signal }) => new Promise((_, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
+  try {
+    const response = await worker.fetch(request("/sitemap.xml"), {}, {});
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("x-jp-seo-source"), "edge-fallback");
+  } finally {
+    globalThis.fetch = old;
+  }
 });

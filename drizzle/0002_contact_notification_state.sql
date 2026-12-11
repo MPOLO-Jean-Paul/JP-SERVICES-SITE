@@ -1,0 +1,2 @@
+ALTER TABLE "messages" ADD COLUMN "notification_state" varchar(16) DEFAULT 'unknown' NOT NULL;--> statement-breakpoint
+ALTER TABLE "messages" ADD COLUMN "notification_attempt_at" timestamp with time zone;

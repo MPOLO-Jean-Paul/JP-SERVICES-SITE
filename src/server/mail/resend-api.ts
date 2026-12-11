@@ -5,6 +5,12 @@
 type MailPayload = { to: string; subject: string; html: string; text: string; replyTo?: string };
 type ResendConfig = { apiKey: string; from: string };
 
+export class ResendDeliveryError extends Error {
+  constructor(readonly status: number) {
+    super(`Échec de l'envoi HTTPS (HTTP ${status}).`);
+  }
+}
+
 export async function sendResendEmail(
   config: ResendConfig,
   message: MailPayload,
@@ -30,7 +36,7 @@ export async function sendResendEmail(
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(15_000),
   });
-  if (!response.ok) throw new Error(`Échec de l'envoi HTTPS (HTTP ${response.status}).`);
+  if (!response.ok) throw new ResendDeliveryError(response.status);
   const result = (await response.json()) as { id?: string };
   if (!result.id) throw new Error("Le service de messagerie n'a pas confirmé l'envoi.");
 }

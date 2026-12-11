@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { useLocale } from "next-intl";
 import { Check, ShieldCheck } from "lucide-react";
 
 /** Panneau gauche des pages de compte : un message et une illustration adaptés à chaque étape. */
@@ -32,16 +33,37 @@ const CONTENT: Record<"login" | "signup" | "recovery", Aside> = {
   },
 };
 
-function pick(pathname: string): Aside {
-  if (pathname.startsWith("/inscription") || pathname.startsWith("/activation")) return CONTENT.signup;
-  if (pathname.startsWith("/mot-de-passe")) return CONTENT.recovery;
-  return CONTENT.login;
+const EN: Record<keyof typeof CONTENT, Partial<Aside>> = {
+  login: {
+    kicker: "Member area", title: "Welcome back.",
+    text: "Find everything related to your learning and projects in one place.",
+    points: ["Your courses and schedule", "Your alerts and live sessions", "Your projects and the help forum"],
+  },
+  signup: {
+    kicker: "Free account", title: "Join the JP-Services community.",
+    text: "Use one account to learn, track enrolments and connect with other members.",
+    points: ["Enrol in courses and follow your schedule", "Get alerts when new sessions open", "Access the forum and your projects"],
+  },
+  recovery: {
+    kicker: "Account security", title: "Recover access to your account.",
+    text: "Use your email address to set a new password.",
+    steps: ["Enter your account email address", "Enter the code sent by email", "Choose a new password"],
+    note: "Keep your password private. Use the recovery form to regain access.",
+  },
+};
+
+function pick(pathname: string): keyof typeof CONTENT {
+  if (pathname.startsWith("/inscription") || pathname.startsWith("/activation")) return "signup";
+  if (pathname.startsWith("/mot-de-passe")) return "recovery";
+  return "login";
 }
 
 export function AuthAside({ badge, title }: { badge?: string; title?: string }) {
-  const base = pick(usePathname());
-  // Textes personnalisables depuis l’administration (page de connexion uniquement).
-  const c = base === CONTENT.login ? { ...base, kicker: badge || base.kicker, title: title || base.title } : base;
+  const page = pick(usePathname());
+  const en = useLocale() === "en";
+  const base = CONTENT[page];
+  const c = en ? { ...base, ...EN[page] }
+    : page === "login" ? { ...base, kicker: badge || base.kicker, title: title || base.title } : base;
   return (
     <div key={c.title} className="jp-auth-aside-body relative z-10 max-w-md">
       <p className="jp-auth-kicker">{c.kicker}</p>
@@ -68,7 +90,7 @@ export function AuthAside({ badge, title }: { badge?: string; title?: string }) 
               <Image key={n} src={`/illustrations/avatar-${n}.svg`} width={44} height={44} alt="" unoptimized className="size-11 rounded-full ring-[3px] ring-[#0b1935]" />
             ))}
           </div>
-          <p className="min-w-[180px] flex-1 text-[13px] leading-5 text-white/65">Apprenants, formateurs et porteurs de projets, à Lubumbashi et à distance.</p>
+          <p className="min-w-0 flex-1 text-[13px] leading-5 text-white/65">{en ? "Learners, trainers and project teams in Lubumbashi and online." : "Apprenants, formateurs et porteurs de projets, à Lubumbashi et à distance."}</p>
         </div>
       ) : null}
       <Image src={c.image} width={400} height={400} alt="" priority unoptimized className="jp-auth-illustration mt-9 h-auto w-[min(100%,240px)]" />

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { contentTypeFor, readUpload } from "@/server/storage";
+import { canonicalUploadKey, contentTypeFor, readUpload } from "@/server/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -9,8 +9,8 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const parts = (await params).path;
-  const key = ["uploads", ...parts].join("/");
-  if (key.startsWith("uploads/logiciels/")) return new NextResponse("Introuvable", { status: 404 });
+  const key = canonicalUploadKey(["uploads", ...parts].join("/"));
+  if (!key || key.startsWith("uploads/logiciels/")) return new NextResponse("Introuvable", { status: 404 });
   const file = await readUpload(key);
   if (!file) return new NextResponse("Introuvable", { status: 404 });
   return new NextResponse(file.body, {

@@ -1,9 +1,10 @@
 import { getLocale } from "next-intl/server";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
 import { WhatsApp } from "@/components/brand/social-icons";
 import { PageHeader } from "@/components/site/page-header";
+import { buttonVariants } from "@/components/ui/button";
 import { getSettings } from "@/server/services/settings";
 import { pageMetadata, jsonLd, SITE_URL } from "@/lib/seo";
 import { ContactForm } from "./contact-form";
@@ -19,7 +20,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
   const locale = await getLocale();
   const tr = (fr: string, en: string) => locale === "en" ? en : fr;
   const [s, params] = await Promise.all([getSettings(), searchParams]);
-  const subject = (params.sujet ?? "").slice(0, 180);
+  const subject = typeof params.sujet === "string" ? params.sujet.slice(0, 180) : "";
   const phone = (s.contact_telephone ?? "").trim();
   const whatsapp = (s.contact_whatsapp ?? "").replace(/\D/g, "");
   const email = (s.contact_email ?? "").trim();
@@ -31,10 +32,11 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
       url: SITE_URL + "/contact",
       mainEntity: { "@type": "Organization", name: "JP-Services", email, ...(phone ? { telephone: phone } : {}), ...(location ? { address: location } : {}) },
     })} />
-    <PageHeader locale={locale} illustration="/illustrations/contact-conseillere.svg" tone="red" title={tr("Parlons de votre projet.", "Let's discuss your project.")} text={tr("Une question sur une formation, une solution numérique ou un partenariat ? Présentez-nous votre besoin.", "Have a question about training, a digital solution or a partnership? Tell us what you need.")} />
+    <PageHeader locale={locale} illustration="/illustrations/contact-conseillere.svg" tone="red" title={tr("Parlons de votre projet.", "Let's discuss your project.")} text={tr("Une question sur une formation, une solution numérique ou un partenariat ? Présentez-nous votre besoin.", "Have a question about training, a digital solution or a partnership? Tell us what you need.")}
+      meta={<a className={buttonVariants({ variant: "dark" })} href="#formulaire-contact">{tr("Accéder au formulaire", "Go to the contact form")} <ArrowDown aria-hidden /></a>} />
     <section className="jp-contact-section">
       <div className="shell jp-contact-layout">
-        <div className="jp-contact-main">
+        <div className="jp-contact-main" id="formulaire-contact">
           <p className="jp-overline">{tr("Votre demande", "Your request")}</p>
           <h2>{tr("Écrivez-nous.", "Write to us.")}</h2>
           <p>{tr("Indiquez votre sujet et les informations utiles pour que nous puissions comprendre votre demande.", "Provide your subject and useful details so we can understand your request.")}</p>

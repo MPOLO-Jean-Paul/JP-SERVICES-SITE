@@ -101,7 +101,7 @@ export default async function HomePage() {
               <span className="jp-hero-chip-bar"><span /></span>
               <small>{tr("Votre progression", "Your progress")}</small>
             </div>
-            <div className="jp-hero-chip jp-hero-chip-live"><span className="jp-hero-chip-dot" />{tr("Session en direct", "Live session")}</div>
+            <div className="jp-hero-chip jp-hero-chip-live"><span className="jp-hero-chip-dot" />{tr("Exemple de session", "Example session")}</div>
             <div className="jp-hero-chip jp-hero-chip-check"><MaterialIcon name="check" size={18} />{tr("Exercice validé", "Exercise completed")}</div>
           </figure>
         </div>

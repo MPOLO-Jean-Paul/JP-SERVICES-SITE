@@ -1,5 +1,7 @@
 "use client";
 import { useActionState, useEffect, useState } from "react";
+import { prepareAdminUpload } from "@/lib/prepare-admin-upload";
+import { fileLimitLabel } from "@/lib/upload-limits";
 import { Save } from "lucide-react";
 import type { FormState } from "@/server/actions/contact";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
@@ -9,7 +11,19 @@ import { Alert } from "@/components/ui/alert";
 export type FieldDef = { name: string; label: string; type?: "text" | "textarea" | "number" | "date" | "time" | "datetime-local" | "email" | "url" | "select" | "checkbox" | "file" | "password"; required?: boolean; hint?: string; options?: Array<{ value: string; label: string }>; placeholder?: string; rows?: number; accept?: string; step?: string; min?: string | number; max?: string | number; half?: boolean; group?: string; value?: string | number | boolean | null };
 
 export function ResourceForm({ action, fields, submitLabel = "Enregistrer", children, resetOnSuccess }: { action: (prev: FormState, fd: FormData) => Promise<FormState>; fields: FieldDef[]; submitLabel?: string; children?: React.ReactNode; resetOnSuccess?: boolean }) {
-  const [state, formAction] = useActionState<FormState, FormData>(action, { status: "idle" });
+  const hasFile = fields.some((field) => field.type === "file");
+  async function uploadAction(prev: FormState, fd: FormData): Promise<FormState> {
+    let prepared: FormData;
+    try {
+      prepared = await prepareAdminUpload(fd);
+    } catch (error) {
+      const values = Object.fromEntries(Array.from(fd.entries()).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+      return { status: "error", message: error instanceof Error ? error.message : "Préparation du fichier impossible.", values };
+    }
+    // Preserve legitimate Next.js redirects from creation actions.
+    return action(prev, prepared);
+  }
+  const [state, formAction] = useActionState<FormState, FormData>(hasFile ? uploadAction : action, { status: "idle" });
   const [version, setVersion] = useState(0);
   useEffect(() => {
     if (resetOnSuccess && state.status === "success") {
@@ -39,7 +53,7 @@ export function ResourceForm({ action, fields, submitLabel = "Enregistrer", chil
       </div>
     );
     return (
-      <Field key={f.name} label={f.label} htmlFor={id} hint={f.hint}
+      <Field key={f.name} label={f.label} htmlFor={id} hint={f.type === "file" ? [f.hint, fileLimitLabel(f.name)].filter(Boolean).join(" ") : f.hint}
         optional={!f.required} className={wrap}>
         {f.type === "textarea"
           ? <Textarea id={id} name={f.name} rows={f.rows ?? 5} required={f.required}
@@ -49,7 +63,7 @@ export function ResourceForm({ action, fields, submitLabel = "Enregistrer", chil
               {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </Select>
           : f.type === "file"
-          ? <Input id={id} name={f.name} type="file" accept={f.accept} required={f.required}
+          ? <Input id={id} name={f.name} type="file" accept={f.accept} required={f.required} aria-describedby={`${id}-hint`}
               className="file:mr-3 file:rounded-md file:border-0 file:bg-primary-soft file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary" />
           : <Input id={id} name={f.name} type={f.type ?? "text"} required={f.required}
               placeholder={f.placeholder} defaultValue={val(f)}
@@ -58,8 +72,8 @@ export function ResourceForm({ action, fields, submitLabel = "Enregistrer", chil
     );
   };
   return (
-    <form action={formAction} className="jp-admin-resource-form min-w-0 space-y-5" noValidate key={version}>
-      {state.status === "error" ? <Alert tone="danger">{state.message}</Alert> : null}
+    <form action={formAction} className="jp-admin-resource-form min-w-0 space-y-5" key={version}>
+      {state.status === "error" ? <Alert tone="danger">{state.message} {fields.some(f => f.type === "file") ? "Si nécessaire, sélectionnez de nouveau le fichier." : ""}</Alert> : null}
       {state.status === "success" ? <Alert tone="success">{state.message}</Alert> : null}
       <div className="space-y-6">
         {groups.map(({ name, fields: groupFields }, index) => (

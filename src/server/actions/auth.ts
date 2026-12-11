@@ -312,6 +312,8 @@ export async function updateProfileAction(_prev: AuthState, formData: FormData):
       if (policy) return { error: t(policy) };
       if (next !== confirm) return { error: t("mismatch") };
       updates.motDePasse = await hashPassword(next);
+      updates.resetToken = null;
+      updates.resetExpire = null;
     }
   }
   const [updated] = await db.update(schema.users).set(updates)

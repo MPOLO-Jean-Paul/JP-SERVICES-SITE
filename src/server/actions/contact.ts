@@ -1,10 +1,10 @@
 "use server";
 import { z } from "zod";
+import { getLocale } from "next-intl/server";
 import { db, schema } from "@/server/db";
-import { rateLimit } from "@/server/security/rate-limit";
+import { rateLimit, rateLimitResult } from "@/server/security/rate-limit";
 import { clientIp } from "@/server/auth/session";
-import { layoutEmail, sendMail } from "@/server/mail/mailer";
-import { env } from "@/env";
+import { saveContactMessage } from "@/server/services/contact-notifications";
 
 export type FormState = { status: "idle" | "success" | "error"; message?: string; values?: Record<string, string> };
 
@@ -16,22 +16,25 @@ const contactSchema = z.object({
 });
 
 export async function contactAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const en = await getLocale() === "en";
+  const tr = (fr: string, enText: string) => en ? enText : fr;
+  const savedMessage = tr("Votre message a bien été enregistré.", "Your message was saved.");
   const raw = { nom: String(formData.get("nom") ?? ""), email: String(formData.get("email") ?? ""), sujet: String(formData.get("sujet") ?? ""), message: String(formData.get("message") ?? "") };
-  if (formData.get("website")) return { status: "success", message: "Votre message a bien été transmis." };
+  if (formData.get("website")) return { status: "success", message: savedMessage };
   const parsed = contactSchema.safeParse(raw);
-  if (!parsed.success) return { status: "error", message: parsed.error.issues[0]?.message ?? "Vérifiez le formulaire.", values: raw };
-  if (!(await rateLimit(`contact:${await clientIp()}`, 6, 3600))) return { status: "error", message: "Trop de messages ont été envoyés. Réessayez plus tard.", values: raw };
+  if (!parsed.success) return { status: "error", message: en ? "Check the required fields, your email address and the message length." : parsed.error.issues[0]?.message ?? "Vérifiez le formulaire.", values: raw };
+  const rate = await rateLimitResult(`contact:${await clientIp()}`, 6, 3600);
+  if (rate === "blocked") return { status: "error", message: tr("Trop de messages ont été envoyés. Réessayez plus tard.", "Too many messages were submitted. Try again later."), values: raw };
   try {
-    await db.insert(schema.messages).values(parsed.data);
-    const admin = env.ADMIN_NOTIFICATION_EMAIL ?? env.SMTP_FROM_ADDRESS;
-    if (admin) {
-      const mail = layoutEmail({ title: `Nouveau message : ${parsed.data.sujet}`, intro: `${parsed.data.nom} (${parsed.data.email}) a écrit :\n\n${parsed.data.message}`, ctaLabel: "Ouvrir la boîte de réception", ctaUrl: `${env.APP_URL}/admin/messages` });
-      await sendMail({ to: admin, subject: `[Contact] ${parsed.data.sujet}`, replyTo: parsed.data.email, ...mail }).catch(() => false);
-    }
-    return { status: "success", message: "Votre message a bien été transmis. Notre équipe vous répondra rapidement." };
+    if (rate === "unavailable") throw new Error("Limite de débit indisponible");
+    const { email } = await saveContactMessage(parsed.data);
+    const notification = email === "sent"
+      ? tr("Une notification par e-mail a été envoyée à notre équipe.", "An email notification was sent to our team.")
+      : tr("Votre demande est disponible dans la boîte de réception de notre équipe. L’envoi de la notification e-mail n’a pas été confirmé.", "Your request is in our team's inbox. The email notification could not be confirmed.");
+    return { status: "success", message: `${savedMessage} ${notification}` };
   } catch (error) {
-    console.error("contact", error);
-    return { status: "error", message: "Votre message n’a pas pu être enregistré. Veuillez réessayer.", values: raw };
+    console.error("contact.save", error instanceof Error ? error.name : "inconnu");
+    return { status: "error", message: tr("Votre message n’a pas pu être enregistré. Veuillez réessayer.", "Your message could not be saved. Please try again."), values: raw };
   }
 }
 

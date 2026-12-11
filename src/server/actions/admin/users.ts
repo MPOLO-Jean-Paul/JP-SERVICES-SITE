@@ -2,7 +2,6 @@
 import { and, eq, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db, schema } from "@/server/db";
-import { destroyAllSessions } from "@/server/auth/session";
 import { adminPasswordPolicyError, hashPassword, passwordPolicyError } from "@/server/auth/password";
 import { audit, fail, ok, requireAdminAction, str } from "./_helpers";
 import type { FormState } from "@/server/actions/contact";
@@ -10,8 +9,11 @@ import type { FormState } from "@/server/actions/contact";
 export async function setUserActiveAction(userId: number, active: boolean) {
   const admin = await requireAdminAction();
   if (userId === admin.id) return { ok: false, message: "Vous ne pouvez pas désactiver votre propre compte." };
-  await db.update(schema.users).set({ isActive: active ? 1 : 0 }).where(eq(schema.users.id, userId));
-  if (!active) await destroyAllSessions(userId);
+  await db.transaction(async (tx) => {
+    await tx.update(schema.users).set(active ? { isActive: 1 } : { isActive: 0, resetToken: null, resetExpire: null })
+      .where(eq(schema.users.id, userId));
+    if (!active) await tx.delete(schema.sessions).where(eq(schema.sessions.userId, userId));
+  });
   await audit(active ? "user.activate" : "user.deactivate", `user:${userId}`);
   revalidatePath("/admin/utilisateurs");
   return { ok: true };

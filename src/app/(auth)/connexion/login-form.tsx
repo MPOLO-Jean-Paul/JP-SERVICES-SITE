@@ -22,7 +22,7 @@ export function LoginForm({ redirectTo, admin = false }: { redirectTo: string; a
       <Field label={t("password")} htmlFor="mot_de_passe">
         <PasswordInput id="mot_de_passe" name="mot_de_passe" autoComplete="current-password" required maxLength={512} />
       </Field>
-      {!admin ? <div className="flex items-center justify-between text-sm">
+      {!admin ? <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
         <label className="jp-remember inline-flex cursor-pointer select-none items-center gap-2.5 text-copy">
           <input type="checkbox" name="remember" defaultChecked className="jp-remember-box" />
           <span>{t("remember")}</span>

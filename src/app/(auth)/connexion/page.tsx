@@ -16,9 +16,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const user = await getCurrentUser();
   const redirectTo = safeLocalRedirect(sp.redirect_to, "");
-  if (user) redirect(redirectTo || (user.isAdmin ? "/admin" : "/profil"));
+  if (user) redirect(user.isAdmin ? "/admin" : (redirectTo && !/^\/admin(?:[/?#]|$)/.test(redirectTo) ? redirectTo : "/profil"));
   const t = await getTranslations("auth");
-  const notice = sp.reinitialise ? t("success.reset") : sp.active ? t("success.activated") : null;
+  const notice = sp.actif === "1" ? t("admin.activated") : sp.reinitialise ? t("success.reset") : sp.active ? t("success.activated") : null;
   return (
     <AuthCard
       title={t("loginButton")}
@@ -30,7 +30,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             {t("createAccount")}
           </Link>
         </p>
-        <p className="mt-3"><Link href="/admin/connexion" className="font-semibold text-primary hover:underline">{t("admin.loginTitle")}</Link></p>
+        <p className="mt-3"><Link href="/admin/initialisation" className="text-xs text-muted hover:text-ink hover:underline">{t("admin.setupLink")}</Link></p>
         </>
       }
     >

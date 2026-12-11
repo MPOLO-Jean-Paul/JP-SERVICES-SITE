@@ -21,8 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const notice = sp.reinitialise ? t("success.reset") : sp.active ? t("success.activated") : null;
   return (
     <AuthCard
-      title={t("loginTitle")}
-      intro={t("loginIntro")}
+      title={t("loginButton")}
       footer={
         <>
         <p>

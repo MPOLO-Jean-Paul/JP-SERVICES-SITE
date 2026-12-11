@@ -13,6 +13,7 @@ import { listFormations, listUpcomingFormations } from "@/server/services/format
 import { excerpt, formatDate, formatPrice } from "@/lib/utils";
 import { SITE_URL, jsonLd } from "@/lib/seo";
 import { localizedServices } from "@/lib/services";
+import { servicesHref } from "@/lib/services-url";
 import { AutoScrollRow } from "@/components/home/auto-scroll-row";
 
 export const dynamic = "force-dynamic";
@@ -143,11 +144,11 @@ export default async function HomePage() {
         <div className="shell">
           <div className="jp-section-heading">
             <div><p className="jp-overline">{tr("Nos services", "Our services")}</p><h2 id="services-title">{tr("Ce que nous ", "What we ")}<em>{tr("réalisons pour vous.", "do for you.")}</em></h2></div>
-            <Link href="/services" className="jp-inline-link">{tr("Tous nos services ", "All our services ")}<MaterialIcon name="north_east" size={18} /></Link>
+            <Link href={servicesHref("home")} className="jp-inline-link">{tr("Tous nos services ", "All our services ")}<MaterialIcon name="north_east" size={18} /></Link>
           </div>
           <AutoScrollRow className="jp-hsvc-grid" label={tr("Nos services", "Our services")}>
             {SERVICES.map((service, index) => (
-              <Link key={service.slug} href={"/services#" + service.slug} className="jp-hsvc" data-tone={service.tone} role="listitem">
+              <Link key={service.slug} href={servicesHref("home", service.slug)} className="jp-hsvc" data-tone={service.tone} role="listitem">
                 <span className="jp-hsvc-visual" aria-hidden="true">
                   <span className="jp-hsvc-num">{String(index + 1).padStart(2, "0")}</span>
                   <Image src={service.avatar} width={240} height={240} alt="" unoptimized loading="lazy" className="jp-hsvc-avatar" />

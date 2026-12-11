@@ -819,10 +819,40 @@ test("la fenêtre de recherche est centrée et entièrement visible", async ({ p
 test("la page des services présente les sept services et pré-remplit la demande", async ({ page }) => {
   const response = await page.goto("/services");
   expect(response?.status()).toBe(200);
+  await expect(page).toHaveURL(/\/services\?source=direct&service=tous$/);
   await expect(page.locator(".jp-service-card")).toHaveCount(7);
   await page.locator("#sites-web").getByRole("link", { name: /Demander ce service/ }).click();
   await page.waitForURL(/\/contact\?sujet=/);
   await expect(page.locator("#sujet")).toHaveValue("Sites web professionnels");
+});
+
+test("Nos services : le menu et le sommaire renseignent l’adresse du navigateur", async ({ page, isMobile }) => {
+  await page.goto("/");
+  if (isMobile) {
+    const drawer = page.locator("#mobile-drawer");
+    await page.locator('button[aria-controls="mobile-drawer"]').click();
+    await drawer.getByRole("button", { name: "Services", exact: true }).click();
+    await drawer.getByRole("link", { name: "Nos services", exact: true }).click();
+    await expect(drawer).toHaveCount(0);
+  } else {
+    await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Services", exact: true }).click();
+  }
+  await expect(page).toHaveURL(/\/services\?source=menu&service=tous$/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/services$/);
+
+  await page.getByRole("navigation", { name: "Aller à un service" }).getByRole("link", { name: /Sites web professionnels/ }).click();
+  await expect(page).toHaveURL(/\/services\?source=sommaire&service=sites-web#sites-web$/);
+  await expect(page.locator("#sites-web h2")).toBeInViewport();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/services\?source=menu&service=tous$/);
+
+  await page.goto("/services?source=home&service=sites-web");
+  await expect(page).toHaveURL(/\/services\?source=home&service=sites-web#sites-web$/);
+  await expect(page.locator("#sites-web h2")).toBeInViewport();
+
+  await page.goto("/services?utm_source=lettre#sites-web");
+  await expect(page).toHaveURL(/\/services\?utm_source=lettre&source=direct&service=sites-web#sites-web$/);
+  await expect(page.locator("#sites-web h2")).toBeInViewport();
 });
 
 test("les services de l'accueil défilent seuls sur mobile et s'arrêtent sur demande", async ({ page }) => {

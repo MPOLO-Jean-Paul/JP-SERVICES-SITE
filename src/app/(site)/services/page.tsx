@@ -1,8 +1,11 @@
 import { getLocale } from "next-intl/server";
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import { ArrowRight, Check, MessageCircle } from "lucide-react";
 import { localizedServices, serviceContactHref } from "@/lib/services";
+import { servicesHref } from "@/lib/services-url";
+import { ServicesAddress } from "@/components/site/services-address";
 import { jsonLd, pageMetadata, SITE_URL } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -30,6 +33,7 @@ export default async function ServicesPage() {
   ] : PROCESS;
   return (
     <>
+      <Suspense fallback={null}><ServicesAddress serviceSlugs={SERVICES.map((service) => service.slug)} /></Suspense>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd({
         "@type": "ItemList",
         name: "Services JP-Services",
@@ -46,7 +50,7 @@ export default async function ServicesPage() {
           <p className="jp-svc-hero-lead">{tr("Applications, sites, logiciels, visuels et formations : une seule équipe, à Lubumbashi et à distance, pour passer de l’idée à la réalisation.", "Applications, websites, software, visuals and training: one team in Lubumbashi and remotely, taking you from idea to delivery.")}</p>
           <div className="jp-svc-hero-actions">
             <Link href={"/contact?sujet=" + encodeURIComponent(tr("Demande de devis", "Quote request"))} className="jp-action jp-action-primary">{tr("Demander un devis ", "Request a quote ")}<ArrowRight aria-hidden className="size-4" /></Link>
-            <a href="#services" className="jp-action jp-action-text">{tr("Découvrir les services", "Explore services")}</a>
+            <Link href={servicesHref("sommaire") + "#services"} prefetch={false} className="jp-action jp-action-text">{tr("Découvrir les services", "Explore services")}</Link>
           </div>
           <ul className="jp-svc-orbit" aria-hidden="true">
             {SERVICES.map((s, i) => (
@@ -60,7 +64,7 @@ export default async function ServicesPage() {
       <nav aria-label={tr("Aller à un service", "Jump to a service")} className="jp-svc-index">
         <div className="shell"><div className="jp-svc-index-track">
           {SERVICES.map((s, i) => (
-            <a key={s.slug} href={`#${s.slug}`}><span>{String(i + 1).padStart(2, "0")}</span>{s.title}</a>
+            <Link key={s.slug} href={servicesHref("sommaire", s.slug)} prefetch={false}><span>{String(i + 1).padStart(2, "0")}</span>{s.title}</Link>
           ))}
         </div></div>
       </nav>

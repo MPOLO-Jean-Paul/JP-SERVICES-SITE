@@ -13,6 +13,7 @@ import { getSetting } from "@/server/services/settings";
 import { pageMetadata } from "@/lib/seo";
 import { ScoliaReleases } from "@/components/logiciels/scolia-releases";
 import { CtaBand } from "@/components/site/cta-band";
+import { servicesHref } from "@/lib/services-url";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = pageMetadata({ title: "Logiciels à télécharger", description: "Médiathèque JP-Services : logiciels et outils vérifiés (bureautique, développement, design, sécurité, gestion scolaire) avec version, plateforme et licence.", path: "/logiciels" });
@@ -71,7 +72,7 @@ export default async function LogicielsPage() {
           </div>
         </div>
       </section>
-      <CtaBand title={tr("Besoin d’un logiciel sur mesure ?", "Need custom software?")} text={tr("Nous concevons des logiciels de gestion pour tous les domaines, à l’image de SCOLIA Pro pour les écoles.", "We develop management software for different fields, including SCOLIA Pro for schools.")} href="/services#logiciels-professionnels" label={tr("Découvrir le service", "Explore the service")} secondary={{ href: "/scolia", label: "SCOLIA Pro" }} />
+      <CtaBand title={tr("Besoin d’un logiciel sur mesure ?", "Need custom software?")} text={tr("Nous concevons des logiciels de gestion pour tous les domaines, à l’image de SCOLIA Pro pour les écoles.", "We develop management software for different fields, including SCOLIA Pro for schools.")} href={servicesHref("logiciels", "logiciels-professionnels")} label={tr("Découvrir le service", "Explore the service")} secondary={{ href: "/scolia", label: "SCOLIA Pro" }} />
     </>
   );
 }

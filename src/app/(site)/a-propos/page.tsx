@@ -11,6 +11,7 @@ import { listEquipe } from "@/server/services/content";
 import { getHomeStats } from "@/server/services/content";
 import { pageMetadata } from "@/lib/seo";
 import { CtaBand } from "@/components/site/cta-band";
+import { servicesHref } from "@/lib/services-url";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = pageMetadata({ title: "À propos", description: "JP-Services : l’excellence numérique à votre portée. Notre mission, nos valeurs et l’équipe qui accompagne la formation et la transformation digitale à Lubumbashi.", path: "/a-propos" });
@@ -130,7 +131,7 @@ export default async function AProposPage() {
           )}
         </div>
       </section>
-      <CtaBand title="Travaillons ensemble." text="Formation, application, site ou logiciel : parlons de votre projet et de la meilleure façon de le mener." href="/contact" label="Nous contacter" secondary={{ href: "/services", label: "Nos services" }} />
+      <CtaBand title="Travaillons ensemble." text="Formation, application, site ou logiciel : parlons de votre projet et de la meilleure façon de le mener." href="/contact" label="Nous contacter" secondary={{ href: servicesHref("a-propos"), label: "Nos services" }} />
     </>
   );
 }

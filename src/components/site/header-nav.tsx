@@ -11,6 +11,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import * as Popover from "@radix-ui/react-popover";
 import { cn } from "@/lib/utils";
 import { catalogueHref } from "@/lib/catalogue-url";
+import { servicesHref } from "@/lib/services-url";
 import { Icon } from "./icon";
 import { LogoMark } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/avatar";
@@ -33,6 +34,10 @@ const NAV_ICONS: Record<string, string> = {
   "/scolia": "account_tree", "/aide": "help", "/actualites": "newspaper",
   "/forum": "forum", "/partenariat": "handshake", "/contact": "mail", "/services": "briefcase", "/contact?sujet=Demande%20de%20devis": "send",
 };
+
+function menuHref(path: string) {
+  return path === "/services" ? servicesHref("menu") : catalogueHref(path, "menu");
+}
 
 type Props = { user: Pick<SessionUser, "displayName" | "email" | "isAdmin" | "photoProfil"> | null; logoutAction: () => Promise<void>; unread?: number; preview?: boolean };
 
@@ -89,7 +94,7 @@ export function DesktopNav({ user }: { user: Props["user"] }) {
       {links.map(link => {
         const active = pathname === link.href || pathname.startsWith(link.href + "/");
         return <Link
-          href={catalogueHref(link.href,"menu")}
+          href={menuHref(link.href)}
           key={link.href}
           aria-current={active ? "page" : undefined}
           className={cn(
@@ -113,7 +118,7 @@ export function DesktopNav({ user }: { user: Props["user"] }) {
                 <section key={group.id}>
                   <h2><MaterialIcon name={group.icon} size={17} />{group.label}</h2>
                   <ul>{group.links.map(link => (
-                    <li key={link.href}><Link href={catalogueHref(link.href,"menu")} onClick={() => setExploring(false)}
+                    <li key={link.href}><Link href={menuHref(link.href)} onClick={() => setExploring(false)}
                       aria-current={pathname === link.href ? "page" : undefined}>
                       {link.title}<MaterialIcon name="arrow_forward" size={14} />
                     </Link></li>
@@ -355,7 +360,7 @@ export function MobileDrawer({ user, logoutAction, preview = false }: Props) {
                 </button>
                 {section ? <nav aria-label={section.label}>
                   <h2>{section.label}</h2>
-                  {section.links.map(link => <Link key={link.href} className="jp-mobile-nav-row" href={catalogueHref(link.href,"menu")} onClick={close}
+                  {section.links.map(link => <Link key={link.href} className="jp-mobile-nav-row" href={menuHref(link.href)} onClick={close}
                     aria-current={pathname === link.href ? "page" : undefined}>
                     <MaterialIcon name={NAV_ICONS[link.href] ?? "arrow_forward"} size={19} />{link.title}
                     <MaterialIcon name="arrow_forward" size={17} />
@@ -408,7 +413,7 @@ export function MobileDrawer({ user, logoutAction, preview = false }: Props) {
           </div>
           <div className="jp-mobile-panel-foot shrink-0 px-5 py-4">
             {!user ? <div className="mb-3 grid grid-cols-2 gap-2">
-              <Link href={preview ? "/services" : "/connexion"} onClick={close} className="inline-flex min-h-11 items-center justify-center rounded-md border px-3 text-xs font-semibold">{preview ? t("services") : t("login")}</Link>
+              <Link href={preview ? servicesHref("menu") : "/connexion"} onClick={close} className="inline-flex min-h-11 items-center justify-center rounded-md border px-3 text-xs font-semibold">{preview ? t("services") : t("login")}</Link>
               <Link href={preview ? "/contact" : "/inscription"} onClick={close} className="inline-flex min-h-11 items-center justify-center rounded-md bg-ink px-3 text-xs font-semibold text-canvas">{preview ? t("contact") : t("signup")}</Link>
             </div> : null}
             <div className="jp-drawer-preferences" aria-label={t("language") + " / " + t("theme")}>

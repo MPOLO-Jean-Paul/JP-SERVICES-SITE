@@ -11,6 +11,7 @@ import { getCurrentUser } from "@/server/auth/session";
 import { listPosts } from "@/server/services/content";
 import { pageMetadata } from "@/lib/seo";
 import { CtaBand } from "@/components/site/cta-band";
+import { servicesHref } from "@/lib/services-url";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = pageMetadata({ title: "Forum d’entraide", description: "Un espace pour demander, partager et progresser ensemble : questions techniques, projets et ressources de la communauté JP-Services.", path: "/forum" });
@@ -34,7 +35,7 @@ export default async function ForumPage({ searchParams }: { searchParams: Promis
         {sp.supprime ? <Alert tone="success" className="mb-6">La publication a été supprimée.</Alert> : null}
         {posts.length ? <ForumList posts={posts} canLike={Boolean(user)} /> : <EmptyState icon={MessagesSquare} title="La première discussion peut commencer" text="Posez une question technique, présentez votre projet ou partagez une ressource utile." action={user ? <Link href="/forum/nouveau" className={buttonVariants()}><Plus /> Créer la première publication</Link> : <Link href="/connexion?redirect_to=/forum/nouveau" className={buttonVariants()}>Se connecter</Link>} />}
       </div></section>
-      <CtaBand title="Une question qui demande un accompagnement ?" text="Au-delà du forum, notre équipe peut vous encadrer en programmation, design et informatique." href="/services#encadrement-programmation-design" label="Être accompagné" />
+      <CtaBand title="Une question qui demande un accompagnement ?" text="Au-delà du forum, notre équipe peut vous encadrer en programmation, design et informatique." href={servicesHref("forum", "encadrement-programmation-design")} label="Être accompagné" />
     </>
   );
 }

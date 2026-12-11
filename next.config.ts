@@ -19,8 +19,25 @@ const securityHeaders = [
   },
 ];
 
+const reportOnlyCsp = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/ https://meet.jit.si",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "connect-src 'self' https://accounts.google.com/gsi/ https://meet.jit.si",
+  "frame-src https://accounts.google.com/gsi/ https://meet.jit.si",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  experimental: { serverActions: { bodySizeLimit: "8mb" } },
   agentRules: false,
   poweredByHeader: false,
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
@@ -36,7 +53,12 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
-      { source: "/(.*)", headers: securityHeaders },
+      {
+        source: "/(.*)",
+        headers: process.env.JP_PREVIEW_MODE === "1" && process.env.JP_CSP_REPORT_ONLY === "1"
+          ? [...securityHeaders, { key: "Content-Security-Policy-Report-Only", value: reportOnlyCsp }]
+          : securityHeaders,
+      },
       ...["services", "learn", "resources", "explore"].flatMap(id => [400, 800].map(width => ({
         source: "/brand/mobile-menu/" + id + "-v2-" + width + ".webp",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],

@@ -9,7 +9,7 @@ import { env } from "@/env";
  * instances. Une seule requête atomique « INSERT … ON CONFLICT … RETURNING ».
  * Retourne `true` si l’action est autorisée.
  */
-export async function rateLimit(key: string, limit: number, windowSeconds: number): Promise<boolean> {
+export async function rateLimitResult(key: string, limit: number, windowSeconds: number): Promise<"allowed" | "blocked" | "unavailable"> {
   const hashed = createHash("sha256").update(`${key}:${env.APP_SECRET}`).digest("hex");
   const now = new Date();
   const windowStart = new Date(now.getTime() - windowSeconds * 1000);
@@ -29,10 +29,13 @@ export async function rateLimit(key: string, limit: number, windowSeconds: numbe
     if (Math.random() < 0.02) {
       await db.delete(t).where(lt(t.windowStart, new Date(now.getTime() - 86_400_000))).catch(() => {});
     }
-    return (row?.count ?? 0) <= limit;
+    return row && row.count <= limit ? "allowed" : "blocked";
   } catch (error) {
-    console.error("rate-limit", error);
-    // En cas d’incident sur la table, on refuse par prudence les actions sensibles.
-    return false;
+    console.error("rate-limit", error instanceof Error ? error.name : "inconnu");
+    return "unavailable";
   }
+}
+
+export async function rateLimit(key: string, limit: number, windowSeconds: number): Promise<boolean> {
+  return await rateLimitResult(key, limit, windowSeconds) === "allowed";
 }

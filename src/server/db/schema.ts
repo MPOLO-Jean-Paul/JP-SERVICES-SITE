@@ -122,6 +122,8 @@ export const messages = pgTable(
     sujet: varchar("sujet", { length: 180 }).notNull(),
     message: text("message").notNull(),
     dateEnvoi: created("date_envoi"),
+    notificationState: varchar("notification_state", { length: 16, enum: ["unknown", "pending", "sending", "sent", "failed", "uncertain"] }).notNull().default("unknown"),
+    notificationAttemptAt: ts("notification_attempt_at"),
   },
   (t) => [index("idx_messages_date_envoi").on(t.dateEnvoi), index("idx_messages_email").on(t.email)],
 );

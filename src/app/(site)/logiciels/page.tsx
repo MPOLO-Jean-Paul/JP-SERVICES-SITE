@@ -58,7 +58,7 @@ export default async function LogicielsPage() {
           {items.length ? (
             <Suspense fallback={null}><SoftwareCatalog items={items} categories={chips} platforms={platforms} /></Suspense>
           ) : (
-            <EmptyState icon={Download} title={tr("La médiathèque est en préparation", "The software library is being prepared")} text={tr("Les premiers logiciels vérifiés seront publiés prochainement. Vous pouvez déjà nous suggérer un outil utile à votre formation.", "Verified software will appear here when available. You can already suggest a tool for your training.")} action={<Link href="/contact" className={buttonVariants({ variant: "dark" })}>{tr("Suggérer un logiciel", "Suggest software")}</Link>} />
+            <EmptyState icon={Download} title={tr("La médiathèque est en préparation", "The software library is being prepared")} text={tr("Aucun logiciel supplémentaire n’est publié. Les versions de SCOLIA Pro sont disponibles plus haut.", "No additional software is published. SCOLIA Pro releases are listed above.")} action={<Link href="/contact" className={buttonVariants({ variant: "dark" })}>{tr("Suggérer un logiciel", "Suggest software")}</Link>} />
           )}
         </div>
       </section>

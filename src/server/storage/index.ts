@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir, unlink, writeFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { env } from "@/env";
+import { UPLOAD_LIMITS } from "@/lib/upload-limits";
 
 export type UploadKind = "image" | "software" | "logo";
 
@@ -13,7 +14,7 @@ const SOFTWARE_EXT = new Set(["zip", "apk", "exe", "msi", "dmg", "pkg", "deb", "
 export const UPLOAD_DIR = process.env.UPLOAD_DIR ?? path.join(process.cwd(), "uploads");
 const localPath = (key: string) => path.join(UPLOAD_DIR, key.replace(/^uploads\//, ""));
 
-export const UPLOAD_LIMITS = { image: 5 * 1024 * 1024, logo: 2 * 1024 * 1024, software: 50 * 1024 * 1024 } as const;
+export { UPLOAD_LIMITS } from "@/lib/upload-limits";
 
 function sniffImageType(buf: Buffer): string | null {
   if (buf.length < 12) return null;
@@ -81,10 +82,18 @@ export function publicUrl(key: string): string {
 const MIME: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", avif: "image/avif", svg: "image/svg+xml", mp4: "video/mp4", webm: "video/webm", pdf: "application/pdf" };
 export const contentTypeFor = (key: string) => MIME[(key.split(".").pop() ?? "").toLowerCase()] ?? "application/octet-stream";
 
+export function canonicalUploadKey(key: string): string | null {
+  const normalized = key.replace(/\\/g, "/").replace(/^\/+/, "");
+  const segments = normalized.split("/");
+  if (segments[0] !== "uploads" || segments.length < 3 ||
+      segments.some((segment) => !segment || segment === "." || segment === ".." || /[\u0000-\u001f\u007f]/.test(segment))) return null;
+  return normalized;
+}
+
 /** Lecture d’un fichier stocké (local ou S3/R2). `prefix` restreint les dossiers accessibles. */
 export async function readUpload(key: string, prefix = "uploads/"): Promise<{ body: ReadableStream; size: number } | null> {
-  const normalized = key.replace(/\\/g, "/").replace(/^\/+/, "");
-  if (!normalized.startsWith(prefix) || normalized.includes("..")) return null;
+  const normalized = canonicalUploadKey(key);
+  if (!normalized?.startsWith(prefix)) return null;
   if (env.STORAGE_DRIVER === "s3") return s3Get(normalized).catch(() => null);
   try {
     const full = localPath(normalized);

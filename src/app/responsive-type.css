@@ -277,3 +277,19 @@ html { scroll-padding-top: 100px; }
   .jp-guide-row,
   .jp-news-row { transition: none; }
 }
+@media (max-width: 639px) {
+  .jp-footer-intro { grid-template-columns: minmax(0, 1fr); }
+  .jp-footer-prompt, .jp-footer-newsletter { min-inline-size: 0; overflow-wrap: anywhere; }
+  .jp-footer-intro .jp-footer-actions a { max-inline-size: 100%; white-space: normal; }
+  #main-content .jp-svc-body,
+  #main-content .jp-page-heading-copy {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+  #main-content :is(.jp-svc-actions a, a.jp-md3-button) {
+    max-inline-size: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

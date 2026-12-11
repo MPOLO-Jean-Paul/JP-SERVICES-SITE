@@ -207,6 +207,25 @@ html[data-theme="dark"] {
 .jp-auth-main { min-width: 0; }
 .jp-auth-content { width: 100%; max-width: 440px; }
 .jp-auth-card { min-width: 0; }
+.jp-auth-legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 1rem;
+  margin-block-start: .75rem;
+  font-size: .875rem;
+  color: var(--copy);
+}
+.jp-auth-legal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.jp-auth-pane, .jp-auth-card { overflow-wrap: anywhere; }
 .jp-auth-topline { display: flex; align-items: center; gap: 7px; margin-bottom: 21px; }
 .jp-auth-topline > span:first-child { height: 3px; width: 31px; border-radius: 999px; background: var(--primary); }
 .jp-auth-topline > span:last-child { height: 3px; width: 8px; border-radius: 999px; background: var(--line-strong); }

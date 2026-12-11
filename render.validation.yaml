@@ -25,6 +25,8 @@ services:
         value: Africa/Lubumbashi
       - key: JP_PREVIEW_MODE
         value: "1"
+      - key: JP_CSP_REPORT_ONLY
+        value: "1"
       - key: APP_SECRET
         generateValue: true
       # Neon validation-render est désormais connecté à ce service.

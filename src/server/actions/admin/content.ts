@@ -1,5 +1,5 @@
 "use server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -7,6 +7,7 @@ import { db, schema } from "@/server/db";
 import { deleteUpload, storeUpload, UploadError } from "@/server/storage";
 import { slugify } from "@/lib/utils";
 import { SETTING_FIELDS } from "@/server/services/settings";
+import { notifyContactMessage } from "@/server/services/contact-notifications";
 import { audit, bool, fail, fileOrNull, num, ok, requireAdminAction, str } from "./_helpers";
 import type { FormState } from "@/server/actions/contact";
 
@@ -17,15 +18,39 @@ export async function saveActualiteAction(id: number | null, _p: FormState, fd: 
   await requireAdminAction();
   const titre = str(fd, "titre", 180); const contenu = str(fd, "contenu", 100_000);
   if (titre.length < 3 || contenu.length < 10) return fail("Titre et contenu sont obligatoires.", fd);
-  const current = id ? (await db.select({ media: schema.actualites.media }).from(schema.actualites).where(eq(schema.actualites.id, id)).limit(1))[0] : null;
-  let media = current?.media ?? "";
-  try { const f = fileOrNull(fd, "media"); if (f) { media = await storeUpload(f, "image", "actualites"); if (current?.media.startsWith("uploads/")) await deleteUpload(current.media); } } catch (e) { return fail(e instanceof UploadError ? e.message : "Téléversement impossible.", fd); }
-  const externalMedia = str(fd, "media_url", 500); if (externalMedia && /^https?:\/\//i.test(externalMedia)) media = externalMedia;
-  if (id) { await db.update(schema.actualites).set({ titre, contenu, media }).where(eq(schema.actualites.id, id)); await audit("actualite.update", `actualite:${id}`); }
-  else { const [r] = await db.insert(schema.actualites).values({ titre, contenu, media }).returning({ id: schema.actualites.id }); await audit("actualite.create", `actualite:${r?.id}`); id = r?.id ?? null; }
+  const externalMedia = str(fd, "media_url", 500);
+  const file = fileOrNull(fd, "media");
+  if (externalMedia && !/^https?:\/\//i.test(externalMedia)) return fail("Le lien du média doit commencer par https:// ou http://.", fd);
+  if (externalMedia && file) return fail("Choisissez une image ou une URL externe.", fd);
+  const editing = id !== null;
+  let uploaded: string | undefined;
+  try {
+    const current = id ? (await db.select({ media: schema.actualites.media }).from(schema.actualites).where(eq(schema.actualites.id, id)).limit(1))[0] : null;
+    if (id && !current) return fail("Actualité introuvable.", fd);
+    if (file) uploaded = await storeUpload(file, "image", "actualites");
+    const media = uploaded ?? (externalMedia || current?.media || "");
+    const data = { titre, contenu, media };
+    const [saved] = id && current
+      ? await db.update(schema.actualites).set(data).where(and(eq(schema.actualites.id, id), eq(schema.actualites.media, current.media))).returning({ id: schema.actualites.id })
+      : await db.insert(schema.actualites).values(data).returning({ id: schema.actualites.id });
+    if (!saved) {
+      await deleteUpload(uploaded);
+      return fail("Cette actualité a changé. Copiez vos modifications, puis rechargez la page.", fd);
+    }
+    id = saved.id;
+    if (current?.media !== media) await deleteUpload(current?.media);
+  } catch (error) {
+    // A connection loss can make the result of the write unknown. Remove only a confirmed orphan.
+    if (uploaded) {
+      const referenced = await db.select({ id: schema.actualites.id }).from(schema.actualites).where(eq(schema.actualites.media, uploaded)).limit(1).catch(() => null);
+      if (referenced?.length === 0) await deleteUpload(uploaded);
+    }
+    return fail(error instanceof UploadError ? error.message : "Impossible d’enregistrer l’actualité. Réessayez.", fd);
+  }
+  await audit(editing ? "actualite.update" : "actualite.create", `actualite:${id}`).catch(() => {});
   revalidateAll("/actualites", "/", "/admin/actualites");
   if (id) revalidatePath(`/actualites/${id}`);
-  return ok(id ? "Actualité enregistrée." : "Actualité publiée.");
+  return ok(editing ? "Actualité enregistrée." : "Actualité publiée.");
 }
 export async function deleteActualiteAction(id: number) {
   await requireAdminAction();
@@ -202,6 +227,15 @@ export async function deleteMessageAction(id: number) {
   revalidatePath("/admin/messages");
   return { ok: true, message: "Message supprimé." };
 }
+export async function retryContactNotificationAction(id: number): Promise<FormState> {
+  await requireAdminAction();
+  const state = await notifyContactMessage(id).catch(() => "uncertain");
+  revalidatePath("/admin/messages");
+  if (state === "sent") return ok("Notification e-mail envoyée.");
+  if (state === "failed") return fail("L’envoi a échoué. Vérifiez le service de messagerie avant de réessayer.");
+  if (state === "skipped") return fail("Cette notification a déjà été traitée ou son envoi est en cours.");
+  return fail("Envoi non confirmé. Consultez le service de messagerie avant toute nouvelle tentative.");
+}
 export async function replyMessageAction(_p: FormState, fd: FormData): Promise<FormState> {
   const admin = await requireAdminAction();
   const to = str(fd, "to", 254); const subject = str(fd, "subject", 180); const body = str(fd, "body", 10_000);
@@ -239,11 +273,35 @@ export async function saveMembreAction(id: number | null, _p: FormState, fd: For
   await requireAdminAction();
   const nom = str(fd, "nom", 120); const role = str(fd, "role", 120);
   if (nom.length < 2 || role.length < 2) return fail("Nom et rôle sont obligatoires.", fd);
-  const current = id ? (await db.select({ photo: schema.equipe.photo }).from(schema.equipe).where(eq(schema.equipe.id, id)).limit(1))[0] : null;
-  let photo = current?.photo ?? "default-avatar.svg";
-  try { const f = fileOrNull(fd, "photo"); if (f) { photo = await storeUpload(f, "image", "equipe"); if (current?.photo.startsWith("uploads/")) await deleteUpload(current.photo); } } catch (e) { return fail(e instanceof UploadError ? e.message : "Téléversement impossible.", fd); }
-  const data = { nom, role, email: str(fd, "email", 254), linkedin: str(fd, "linkedin", 500) || null, ordre: num(fd, "ordre", 0), photo };
-  if (id) await db.update(schema.equipe).set(data).where(eq(schema.equipe.id, id)); else await db.insert(schema.equipe).values(data);
+  const email = str(fd, "email", 254);
+  const linkedin = str(fd, "linkedin", 500);
+  const ordre = Number(str(fd, "ordre"));
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("Adresse e-mail invalide.", fd);
+  if (linkedin && !/^https?:\/\//i.test(linkedin)) return fail("Saisissez une URL LinkedIn commençant par https:// ou http://.", fd);
+  if (!Number.isInteger(ordre) || ordre < 0 || ordre > 32767) return fail("Indiquez un ordre d’affichage entre 0 et 32 767.", fd);
+  let uploaded: string | undefined;
+  try {
+    const current = id ? (await db.select({ photo: schema.equipe.photo }).from(schema.equipe).where(eq(schema.equipe.id, id)).limit(1))[0] : null;
+    if (id && !current) return fail("Membre introuvable.", fd);
+    const file = fileOrNull(fd, "photo");
+    if (file) uploaded = await storeUpload(file, "image", "equipe");
+    const photo = uploaded ?? current?.photo ?? "default-avatar.svg";
+    const data = { nom, role, email, linkedin: linkedin || null, ordre, photo };
+    const [saved] = id && current
+      ? await db.update(schema.equipe).set(data).where(and(eq(schema.equipe.id, id), eq(schema.equipe.photo, current.photo))).returning({ id: schema.equipe.id })
+      : await db.insert(schema.equipe).values(data).returning({ id: schema.equipe.id });
+    if (!saved) {
+      await deleteUpload(uploaded);
+      return fail("Ce membre a changé. Copiez vos modifications, puis rechargez la page.", fd);
+    }
+    if (current?.photo !== photo) await deleteUpload(current?.photo);
+  } catch (error) {
+    if (uploaded) {
+      const referenced = await db.select({ id: schema.equipe.id }).from(schema.equipe).where(eq(schema.equipe.photo, uploaded)).limit(1).catch(() => null);
+      if (referenced?.length === 0) await deleteUpload(uploaded);
+    }
+    return fail(error instanceof UploadError ? error.message : "Impossible d’enregistrer le membre. Réessayez.", fd);
+  }
   revalidateAll("/a-propos", "/admin/equipe");
   return ok("Membre enregistré.");
 }

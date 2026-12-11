@@ -209,6 +209,39 @@
 }
 
 .jp-mobile-scrim { background: rgb(13 20 49 / .45); }
+@media (max-width: 1023px) {
+  #site-header.jp-masthead .jp-header-inner {
+    height: auto;
+    flex-wrap: wrap;
+    column-gap: 10px;
+    row-gap: 4px;
+    padding-inline: clamp(12px, 4vw, 24px);
+    padding-block: 6px;
+  }
+  #site-header.jp-masthead .jp-mobile-trigger { inline-size: 44px; block-size: 44px; }
+  #site-header.jp-masthead .jp-site-logo { flex: 0 0 auto; }
+  #site-header.jp-masthead .jp-site-logo svg { inline-size: 36px; block-size: 36px; }
+  #site-header.jp-masthead .jp-header-navigation { flex: 1 1 0; margin-inline: 0; }
+  #site-header.jp-masthead .jp-header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-inline-start: auto;
+    max-inline-size: 100%;
+    gap: 4px;
+  }
+  #site-header.jp-masthead .jp-header-account { min-inline-size: 0; max-inline-size: 100%; margin-inline-start: 0; }
+  #site-header.jp-masthead .jp-header-account > div { flex-wrap: wrap; }
+  #site-header.jp-masthead .jp-header-account a {
+    block-size: auto;
+    min-block-size: 44px;
+    max-inline-size: 100%;
+    padding-block: 6px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .jp-page-heading .jp-breadcrumb ol { flex-wrap: wrap; }
+  .jp-page-heading .jp-breadcrumb li { min-inline-size: 0; overflow-wrap: anywhere; }
+}
 #mobile-drawer.jp-mobile-panel {
   position: fixed;
   inset: 0 auto 0 0;

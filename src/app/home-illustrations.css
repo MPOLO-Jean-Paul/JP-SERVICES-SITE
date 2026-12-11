@@ -62,10 +62,8 @@
 .jp-hero-chip-check { bottom: 17%; right: 4%; animation-delay: -4s; }
 .jp-hero-chip-check .material-symbols-rounded, .jp-hero-chip-check svg { color: #fff; background: #1fa87a; border-radius: 99px; padding: 2px; }
 .jp-hero-chip-dot { position: relative; width: 9px; height: 9px; border-radius: 99px; background: #ff4d3d; }
-.jp-hero-chip-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: jp-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; }
 @keyframes jp-chip-float { from { transform: translateY(0); } to { transform: translateY(-9px); } }
 @keyframes jp-bar-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes jp-ping { 75%, 100% { transform: scale(2.4); opacity: 0; } }
 
 /* Accès directs sous le héros */
 .jp-hero-start {
@@ -157,7 +155,7 @@
 
 /* Mouvement réduit : tout reste visible, rien ne bouge */
 @media (prefers-reduced-motion: reduce) {
-  .jp-hero-art, .jp-hero-chip, .jp-hero-chip-bar > span, .jp-hero-chip-dot::after, .jp-method-illustration, .jp-promo-illustration {
+  .jp-hero-art, .jp-hero-chip, .jp-hero-chip-bar > span, .jp-method-illustration, .jp-promo-illustration {
     animation: none !important;
     transition: none !important;
   }
@@ -373,6 +371,21 @@
 .jp-svc-index a { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border-radius: 999px; color: var(--copy); font-size: 13.5px; font-weight: 550; white-space: nowrap; transition: background 0.2s ease, color 0.2s ease; }
 .jp-svc-index a span { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .jp-svc-index a:hover { background: var(--panel-2); color: var(--ink); }
+.jp-svc-index-hint { display: none; }
+@media (max-width: 1023px) {
+  .jp-svc-index .jp-svc-index-track { scrollbar-width: thin; mask-image: none; }
+  .jp-svc-index .jp-svc-index-track::-webkit-scrollbar { display: block; height: 5px; }
+  .jp-svc-index .jp-svc-index-track::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 5px; }
+  .jp-svc-index-hint {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    padding-top: .45rem;
+    font-size: .8rem;
+    color: var(--copy);
+  }
+  .jp-svc-list .jp-svc-row { scroll-margin-top: 165px; }
+}
 
 /* Rangées */
 .jp-svc-list { padding-block: clamp(32px, 5vw, 72px); }

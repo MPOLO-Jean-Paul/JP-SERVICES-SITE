@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { AuthCard } from "@/components/auth/auth-card";
 import { RegisterForm } from "./register-form";
 import { GoogleButton } from "@/components/auth/google-button";
@@ -16,16 +16,17 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const user = await getCurrentUser();
   if (user) redirect("/profil");
-  const [t, s] = await Promise.all([getTranslations("auth"), getSettings()]);
+  const [t, s, locale] = await Promise.all([getTranslations("auth"), getSettings(), getLocale()]);
+  const en = locale === "en";
   const redirectTo = safeLocalRedirect(sp.redirect_to, "");
   return (
-    <AuthCard step={{ current: 1, total: 2, label: "Votre compte" }}
-      title={s.auth_register_title || t("registerTitle")}
-      intro={s.auth_register_intro || t("registerIntro")}
+    <AuthCard step={{ current: 1, total: 2, label: en ? "Your account" : "Votre compte" }}
+      title={(!en && s.auth_register_title) || t("registerTitle")}
+      intro={(!en && s.auth_register_intro) || t("registerIntro")}
       footer={
         <p>
           {t("haveAccount")}{" "}
-          <Link href="/connexion" className="font-semibold text-primary hover:underline">
+          <Link href={redirectTo ? `/connexion?redirect_to=${encodeURIComponent(redirectTo)}` : "/connexion"} className="font-semibold text-primary hover:underline">
             {t("loginButton")}
           </Link>
         </p>

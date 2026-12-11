@@ -8,6 +8,11 @@ const PRIVATE = ["/admin","/api/","/activation","/inscription","/connexion","/mo
 const VERIFY = "/google61d3cd9a5a09193f.html";
 const ROBOTS = ["User-agent: *", "Allow: /", ...PRIVATE.map(p => "Disallow: " + p), "Sitemap: " + BASE + "/sitemap.xml", ""].join("\n");
 const FALLBACK = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + PUBLIC.map(p => "<url><loc>" + BASE + p + "</loc></url>").join("\n") + "\n</urlset>\n";
+function isCanonicalLocation(location) {
+  if (!location.startsWith(BASE + "/")) return false;
+  const path = location.slice(BASE.length);
+  return PUBLIC.includes(path) || /^\/(?:formations|actualites|forum|projets)\/[1-9]\d*$/.test(path);
+}
 function reply(body, type, ttl, method, source) {
   return new Response(method === "HEAD" ? null : body, { headers: {
     "content-type": type + "; charset=utf-8",
@@ -16,7 +21,7 @@ function reply(body, type, ttl, method, source) {
     "x-jp-seo-source": source,
   } });
 }
-export default {
+const worker = {
   async fetch(request, _env, ctx) {
     const url = new URL(request.url);
     if (url.hostname !== HOST && url.hostname !== "www." + HOST) return new Response("Not found", {status:404});
@@ -41,7 +46,7 @@ export default {
           const locations = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
           if (xml.length < 1_000_000 && xml.includes("<urlset") && xml.includes("</urlset>") &&
               PUBLIC.every(p => locations.includes(BASE + p)) &&
-              locations.every(p => p.startsWith(BASE + "/") && !PRIVATE.some(prefix => !prefix.includes("*") && p.startsWith(BASE + prefix)))) {
+              new Set(locations).size === locations.length && locations.every(isCanonicalLocation)) {
             const response = reply(xml, "application/xml", 300, "GET", "origin");
             if (cache && ctx?.waitUntil) ctx.waitUntil(cache.put(key,response.clone()).catch(()=>{}));
             return request.method === "HEAD" ? new Response(null, {headers:response.headers}) : response;
@@ -54,3 +59,4 @@ export default {
     return new Response("Not found", {status:404});
   }
 };
+export default worker;

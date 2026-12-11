@@ -42,8 +42,8 @@ test("publier une formation avec image puis la retrouver au catalogue", async ({
   const titre = `Formation test ${Date.now()}`;
   await mkdir(info.outputDir, { recursive: true });
   const png = path.join(info.outputDir, "cover.png");
-  // PNG 1×1 valide
-  await writeFile(png, Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000201a5f4c1d50000000049454e44ae426082", "hex"));
+  // PNG synthétique de 1×1 pixel avec un IDAT décodable par Chromium.
+  await writeFile(png, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgyNvyHwADtgIivj2ESQAAAABJRU5ErkJggg==", "base64"));
   await page.goto("/admin/formations/nouvelle");
   await page.getByLabel("Titre de la formation").fill(titre);
   await page.getByLabel("Durée totale").fill("3 semaines");

@@ -97,14 +97,14 @@ test("publication sur le forum, réponse et mention J’aime", async ({ page }) 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
 });
 
-test("formulaire de contact", async ({ page }) => {
+test("formulaire de contact : enregistrement confirmé", async ({ page }) => {
   await page.goto("/contact");
   await page.locator("#nom").fill("Visiteur Test");
   await page.locator("#email").fill("visiteur@exemple.test");
   await page.locator("#sujet").fill("Demande d’information");
   await page.locator("#message").fill("Bonjour, je souhaite des informations sur vos formations bureautiques.");
   await page.getByRole("button", { name: /Envoyer le message/ }).click();
-  await expect(page.getByText(/bien été transmis/)).toBeVisible();
+  await expect(page.locator(".jp-contact-form form").getByRole("status")).toContainText("Votre message a bien été enregistré.");
 });
 
 test("un membre ne peut pas accéder à l’administration", async ({ page }) => {

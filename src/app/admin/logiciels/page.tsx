@@ -24,7 +24,7 @@ export default async function LogicielsAdminPage({ searchParams }: { searchParam
   ]);
   const e = rows.find((r) => r.l.id === Number(sp.edit))?.l ?? null;
   return (
-    <AdminPage title="Logiciels" text="Médiathèque publique : fichiers hébergés (50 Mo max) ou liens externes, avec compteur de téléchargements.">
+    <AdminPage title="Logiciels" text="Médiathèque publique : fichiers hébergés (7 Mo max) ou liens externes pour les fichiers plus volumineux, avec compteur de téléchargements.">
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <Panel title={e ? `Modifier « ${e.nom} »` : "Ajouter un logiciel"} actions={e ? <Link href="/admin/logiciels" className="text-sm text-muted hover:text-ink">Annuler</Link> : null}>
           <ResourceForm key={e?.id ?? "new"} action={saveLogicielAction.bind(null, e?.id ?? null)} resetOnSuccess={!e} fields={[
@@ -34,7 +34,7 @@ export default async function LogicielsAdminPage({ searchParams }: { searchParam
             { name: "categorie_id", label: "Catégorie", type: "select", half: true, value: e?.categorieId ? String(e.categorieId) : "", options: [{ value: "", label: "Sans catégorie" }, ...cats.map((c) => ({ value: String(c.id), label: c.nom }))] },
             { name: "plateforme", label: "Plateforme", half: true, placeholder: "Windows 10/11", value: e?.plateforme },
             { name: "description", label: "Description", type: "textarea", rows: 4, value: e?.description ?? "" },
-            { name: "fichier", label: "Fichier à téléverser", type: "file", accept: ".zip,.apk,.exe,.msi,.dmg,.pkg,.deb,.rar,.7z,.pdf", hint: e?.fichier ? `Fichier actuel : ${e.fichier.split("/").pop()} — laisser vide pour le conserver.` : "zip, apk, exe, msi, dmg, pkg, deb, rar, 7z ou pdf — 50 Mo max." },
+            { name: "fichier", label: "Fichier à téléverser", type: "file", accept: ".zip,.apk,.exe,.msi,.dmg,.pkg,.deb,.rar,.7z,.pdf", hint: e?.fichier ? `Fichier actuel : ${e.fichier.split("/").pop()} — laisser vide pour le conserver.` : "zip, apk, exe, msi, dmg, pkg, deb, rar, 7z ou pdf — 7 Mo max." },
             { name: "lien_externe", label: "Ou lien de téléchargement externe", type: "url", placeholder: "https://…", value: e?.lienExterne },
             { name: "taille_mo", label: "Taille (Mo) pour un lien externe", type: "number", step: "0.1", min: 0, half: true, value: e && !e.fichier && e.tailleOctets ? (e.tailleOctets / 1048576).toFixed(1) : "" },
             { name: "statut", label: "Statut", type: "select", half: true, value: e?.statut ?? "publie", options: [{ value: "publie", label: "Publié" }, { value: "brouillon", label: "Brouillon" }] },

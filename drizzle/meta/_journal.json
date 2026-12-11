@@ -15,6 +15,13 @@
       "when": 1796483174471,
       "tag": "0001_secure_admin_access",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797013136961,
+      "tag": "0002_contact_notification_state",
+      "breakpoints": true
     }
   ]
 }

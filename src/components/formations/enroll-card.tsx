@@ -8,7 +8,7 @@ import { enrollAction, toggleAlertsAction } from "@/server/actions/formations";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export function EnrollCard({ formationId, priceLabel, isFree, duration, level, startLabel, modulesCount, user, state }: { formationId: number; priceLabel: string; isFree: boolean; duration: string; level: string; startLabel: string; modulesCount: number; user: boolean; state: { isEnrolled: boolean; notificationsOn: boolean; planningStatus: string | null } }) {
+export function EnrollCard({ formationId, priceLabel, isFree, duration, level, startLabel, modulesCount, user, programmeHref, state }: { formationId: number; priceLabel: string; isFree: boolean; duration: string; level: string; startLabel: string; modulesCount: number; user: boolean; programmeHref?: string; state: { isEnrolled: boolean; notificationsOn: boolean; planningStatus: string | null } }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const run = (fn: () => Promise<{ ok: boolean; message: string }>) =>
@@ -55,7 +55,7 @@ export function EnrollCard({ formationId, priceLabel, isFree, duration, level, s
                   {state.planningStatus ? `Planning : ${{ en_attente: "en attente de validation", valide: "validé", refuse: "à revoir", brouillon: "brouillon" }[state.planningStatus] ?? state.planningStatus}.` : "Votre programme peut maintenant être organisé."}
                 </span>
               </div>
-              <Link href={`/formations/${formationId}/programme`} className={cn(buttonVariants({ variant: "dark", size: "lg" }), "w-full")}>
+              <Link href={programmeHref ?? `/formations/${formationId}/programme`} className={cn(buttonVariants({ variant: "dark", size: "lg" }), "w-full")}>
                 {state.planningStatus ? "Consulter mon programme" : "Organiser mon programme"} <ArrowRight />
               </Link>
             </>

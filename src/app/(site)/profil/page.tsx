@@ -1,3 +1,4 @@
+import { programmePath } from "@/server/auth/programme-reference";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Bell, BookOpen, CalendarDays, Compass, FolderKanban, GraduationCap, MessagesSquare, Settings, ShieldCheck } from "lucide-react";
@@ -81,7 +82,7 @@ export default async function ProfilPage({ searchParams }: { searchParams: Promi
                     <span>Planning : {enrollment.planningStatut ?? "à organiser"}</span>
                   </p>
                 </div>
-                <Link href={`/formations/${enrollment.formation.id}/programme`} className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline">
+                <Link href={programmePath(user.id,enrollment.formation.id)} className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline">
                   Programme <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
               </li>

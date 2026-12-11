@@ -1,4 +1,6 @@
 "use server";
+import { programmePath } from "@/server/auth/programme-reference";
+
 import { and, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -117,5 +119,5 @@ export async function planningAction(_prev: PlanningState, formData: FormData): 
   }
   revalidatePath(`/formations/${formationId}`);
   revalidatePath("/abonnements");
-  redirect(`/formations/${formationId}/programme?envoye=1`);
+  redirect(programmePath(user.id,formationId) + "?envoye=1");
 }

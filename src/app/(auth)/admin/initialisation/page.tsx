@@ -10,10 +10,10 @@ export const metadata: Metadata = { title: "Activation administrateur", robots: 
 export const dynamic = "force-dynamic";
 
 export default async function AdminSetupPage() {
-  const t = await getTranslations("auth.admin");
+  const [t, auth] = await Promise.all([getTranslations("auth.admin"), getTranslations("auth")]);
   return (
     <AuthCard title={t("setupTitle")} intro={t("setupIntro")}
-      footer={<Link href="/admin/connexion" className="font-semibold text-primary hover:underline">{t("loginTitle")}</Link>}>
+      footer={<Link href="/connexion" className="font-semibold text-primary hover:underline">{auth("loginButton")}</Link>}>
       {readAdminGrant() ? <AdminAccessForm /> : <Alert tone="info">{t("unavailable")}</Alert>}
     </AuthCard>
   );

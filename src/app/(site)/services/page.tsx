@@ -25,6 +25,7 @@ export default async function ServicesPage() {
   const locale = await getLocale();
   const tr = (fr: string, en: string) => locale === "en" ? en : fr;
   const SERVICES = localizedServices(locale);
+  const quoteHref = "/contact?sujet=" + encodeURIComponent(tr("Demande de devis", "Quote request"));
   const processSteps = locale === "en" ? [
     { title: "Discussion", text: "We listen to your needs, goals and constraints, in person or remotely." },
     { title: "Proposal", text: "You receive a clear proposal: scope, timeline and budget." },
@@ -49,7 +50,7 @@ export default async function ServicesPage() {
           <h1 id="services-title">{tr("Des services pensés ", "Services designed ")}<em>{tr("pour faire avancer vos projets.", "to move your projects forward.")}</em></h1>
           <p className="jp-svc-hero-lead">{tr("Applications, sites, logiciels, visuels et formations : une seule équipe, à Lubumbashi et à distance, pour passer de l’idée à la réalisation.", "Applications, websites, software, visuals and training: one team in Lubumbashi and remotely, taking you from idea to delivery.")}</p>
           <div className="jp-svc-hero-actions">
-            <Link href={"/contact?sujet=" + encodeURIComponent(tr("Demande de devis", "Quote request"))} className="jp-action jp-action-primary">{tr("Demander un devis ", "Request a quote ")}<ArrowRight aria-hidden className="size-4" /></Link>
+            <Link href={quoteHref} className="jp-action jp-action-primary">{tr("Demander un devis ", "Request a quote ")}<ArrowRight aria-hidden className="size-4" /></Link>
             <Link href={servicesHref("sommaire") + "#services"} prefetch={false} className="jp-action jp-action-text">{tr("Découvrir les services", "Explore services")}</Link>
           </div>
           <ul className="jp-svc-orbit" aria-hidden="true">
@@ -119,7 +120,7 @@ export default async function ServicesPage() {
             <h2>{tr("Un projet qui ne rentre dans aucune case ?", "A project that doesn't fit a category?")}</h2>
             <p>{tr("Décrivez-nous votre besoin : nous vous répondons avec une proposition claire, un délai et un budget.", "Describe your needs: we will respond with a clear proposal, timeline and budget.")}</p>
           </div>
-          <Link href="/contact?sujet=Demande%20de%20devis" className="jp-action jp-action-light">{tr("Demander un devis ", "Request a quote ")}<ArrowRight aria-hidden className="size-4" /></Link>
+          <Link href={quoteHref} className="jp-action jp-action-light">{tr("Demander un devis ", "Request a quote ")}<ArrowRight aria-hidden className="size-4" /></Link>
         </div>
       </section>
     </>

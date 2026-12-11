@@ -85,6 +85,7 @@ test("services vers devis, recherche clavier et tiroir après défilement", asyn
   await page.goto("/services");
   const quote = page.locator(".jp-svc-hero").getByRole("link", { name: /Demander un devis/ });
   await quote.click();
+  await expect(page).toHaveURL(url => url.pathname === "/contact" && url.searchParams.get("sujet") === "Demande de devis");
   await expect(page.locator("#sujet")).toHaveValue("Demande de devis");
   await page.getByRole("link", { name: "Accéder au formulaire" }).click();
   await expect(page).toHaveURL(/#formulaire-contact$/);
@@ -113,6 +114,26 @@ test("services vers devis, recherche clavier et tiroir après défilement", asyn
   await expect(search).toBeFocused();
   await search.fill("services");
   await expect(page.getByRole("option", { name: /Nos services/ })).toBeVisible();
+});
+
+test("les deux boutons de devis préremplissent un sujet dans la langue de la page", async ({ page, baseURL }) => {
+  await acceptCookies(page);
+  if (!baseURL) throw new Error("L’URL de test Playwright est requise.");
+  for (const [locale, label, subject] of [
+    ["fr", "Demander un devis", "Demande de devis"],
+    ["en", "Request a quote", "Quote request"],
+  ] as const) {
+    await page.context().addCookies([{ name: "jp_locale", value: locale, url: baseURL }]);
+    for (const section of [".jp-svc-hero", ".jp-svc-final-wrap"]) {
+      await page.goto("/services");
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      const quote = page.locator(section).getByRole("link", { name: label });
+      await expect(quote).toHaveAttribute("href", "/contact?sujet=" + encodeURIComponent(subject));
+      await quote.click();
+      await expect(page).toHaveURL(url => url.pathname === "/contact" && url.searchParams.get("sujet") === subject);
+      await expect(page.locator("#sujet")).toHaveValue(subject);
+    }
+  }
 });
 
 test("Contact confirme l’enregistrement malgré une notification indisponible", async ({ page, baseURL }) => {

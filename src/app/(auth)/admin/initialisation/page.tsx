@@ -13,7 +13,7 @@ export default async function AdminSetupPage() {
   const t = await getTranslations("auth.admin");
   return (
     <AuthCard title={t("setupTitle")} intro={t("setupIntro")}
-      footer={<Link href="/admin/connexion" className="font-semibold text-primary hover:underline">{t("loginTitle")}</Link>}>
+      footer={<Link href="/connexion" className="font-semibold text-primary hover:underline">{t("loginTitle").replace(/ administrateur$| administrator$/i, "")}</Link>}>
       {readAdminGrant() ? <AdminAccessForm /> : <Alert tone="info">{t("unavailable")}</Alert>}
     </AuthCard>
   );

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { getLocale } from "next-intl/server";
 import type { Metadata } from "next";
 import { PageHero } from "@/components/site/page-hero";
@@ -51,7 +52,15 @@ export default async function LogicielsPage() {
         </dl> : null}
       </PageHero>
       <ScoliaReleases locale={locale} />
-      <section className="section"><div className="shell">{items.length ? <SoftwareCatalog items={items} categories={chips} platforms={platforms} /> : <EmptyState icon={Download} title={tr("La médiathèque est en préparation", "The software library is being prepared")} text={tr("Les premiers logiciels vérifiés seront publiés prochainement. Vous pouvez déjà nous suggérer un outil utile à votre formation.", "Verified software will appear here when available. You can already suggest a tool for your training.")} action={<Link href="/contact" className={buttonVariants({ variant: "dark" })}>{tr("Suggérer un logiciel", "Suggest software")}</Link>} />}</div></section>
+      <section className="section">
+        <div id="catalogue-logiciels" className="shell">
+          {items.length ? (
+            <Suspense fallback={null}><SoftwareCatalog items={items} categories={chips} platforms={platforms} /></Suspense>
+          ) : (
+            <EmptyState icon={Download} title={tr("La médiathèque est en préparation", "The software library is being prepared")} text={tr("Les premiers logiciels vérifiés seront publiés prochainement. Vous pouvez déjà nous suggérer un outil utile à votre formation.", "Verified software will appear here when available. You can already suggest a tool for your training.")} action={<Link href="/contact" className={buttonVariants({ variant: "dark" })}>{tr("Suggérer un logiciel", "Suggest software")}</Link>} />
+          )}
+        </div>
+      </section>
       <section className="section border-t bg-canvas-soft">
         <div className="shell">
           <SectionHeading kicker={tr("Télécharger en confiance", "Download with confidence")} title={tr("Des fichiers vérifiés et des informations claires.", "Verified files and clear information.")} text={tr("Vérifiez les détails indiqués sur chaque fiche et privilégiez les sources fiables lors de l’installation.", "Check the details on each listing and favour reliable sources when installing.")} />

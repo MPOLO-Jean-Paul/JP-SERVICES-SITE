@@ -10,6 +10,7 @@ import { MaterialIcon } from "@/components/ui/material-symbol";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import * as Popover from "@radix-ui/react-popover";
 import { cn } from "@/lib/utils";
+import { catalogueHref } from "@/lib/catalogue-url";
 import { Icon } from "./icon";
 import { LogoMark } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/avatar";
@@ -88,7 +89,7 @@ export function DesktopNav({ user }: { user: Props["user"] }) {
       {links.map(link => {
         const active = pathname === link.href || pathname.startsWith(link.href + "/");
         return <Link
-          href={link.href}
+          href={catalogueHref(link.href,"menu")}
           key={link.href}
           aria-current={active ? "page" : undefined}
           className={cn(
@@ -112,7 +113,7 @@ export function DesktopNav({ user }: { user: Props["user"] }) {
                 <section key={group.id}>
                   <h2><MaterialIcon name={group.icon} size={17} />{group.label}</h2>
                   <ul>{group.links.map(link => (
-                    <li key={link.href}><Link href={link.href} onClick={() => setExploring(false)}
+                    <li key={link.href}><Link href={catalogueHref(link.href,"menu")} onClick={() => setExploring(false)}
                       aria-current={pathname === link.href ? "page" : undefined}>
                       {link.title}<MaterialIcon name="arrow_forward" size={14} />
                     </Link></li>
@@ -354,7 +355,7 @@ export function MobileDrawer({ user, logoutAction, preview = false }: Props) {
                 </button>
                 {section ? <nav aria-label={section.label}>
                   <h2>{section.label}</h2>
-                  {section.links.map(link => <Link key={link.href} className="jp-mobile-nav-row" href={link.href} onClick={close}
+                  {section.links.map(link => <Link key={link.href} className="jp-mobile-nav-row" href={catalogueHref(link.href,"menu")} onClick={close}
                     aria-current={pathname === link.href ? "page" : undefined}>
                     <MaterialIcon name={NAV_ICONS[link.href] ?? "arrow_forward"} size={19} />{link.title}
                     <MaterialIcon name="arrow_forward" size={17} />
@@ -377,8 +378,8 @@ export function MobileDrawer({ user, logoutAction, preview = false }: Props) {
               </div>
             ) : <>
               <div className="jp-mobile-shortcuts">
-                <Link href="/formations" onClick={close}><MaterialIcon name="school" size={19} />{t("formations")}</Link>
-                <Link href="/logiciels" onClick={close}><MaterialIcon name="apps" size={19} />{t("software")}</Link>
+                <Link href={catalogueHref("/formations","menu")} onClick={close}><MaterialIcon name="school" size={19} />{t("formations")}</Link>
+                <Link href={catalogueHref("/logiciels","menu")} onClick={close}><MaterialIcon name="apps" size={19} />{t("software")}</Link>
               </div>
               <nav aria-label={t("exploreSection")} className="jp-mobile-groups">
                 {sections.map(group => <button key={group.id} type="button" id={`jp-mobile-group-${group.id}`} className="jp-mobile-nav-row"

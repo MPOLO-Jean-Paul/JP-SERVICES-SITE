@@ -1,3 +1,4 @@
+import { catalogueHref } from "@/lib/catalogue-url";
 import { getLocale } from "next-intl/server";
 import Link from "next/link";
 import Image from "next/image";
@@ -55,7 +56,7 @@ export default async function HomePage() {
     getSettings(),
     listFormations().catch(() => []),
   ]);
-  const trainingHref = catalogue.length ? "/formations" : trainingRequest;
+  const trainingHref = catalogue.length ? catalogueHref("/formations","home") : trainingRequest;
   const trainingLabel = catalogue.length ? tr("Explorer les formations", "Explore training") : tr("Demander une formation", "Request training");
   // No invented reviews: only quotes explicitly published by an administrator.
   const testimonials: PublishedTestimonial[] = [1, 2, 3]

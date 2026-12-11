@@ -206,13 +206,13 @@ export async function replyMessageAction(_p: FormState, fd: FormData): Promise<F
   const admin = await requireAdminAction();
   const to = str(fd, "to", 254); const subject = str(fd, "subject", 180); const body = str(fd, "body", 10_000);
   if (!to || body.length < 5) return fail("Destinataire et message requis.", fd);
-  const { sendMail, layoutEmail, smtpIsConfigured, smtpConfigurationError } = await import("@/server/mail/mailer");
-  if (!smtpIsConfigured()) return fail(`SMTP non configuré : ${smtpConfigurationError()}`, fd);
+  const { sendMail, layoutEmail, mailDeliveryConfigured } = await import("@/server/mail/mailer");
+  if (!mailDeliveryConfigured()) return fail("La messagerie n’est pas configurée.", fd);
   try {
     await sendMail({ to, subject: subject || "Réponse de JP-Services", replyTo: admin.email, ...layoutEmail({ title: subject || "Réponse de JP-Services", intro: body, footer: "Vous recevez ce message en réponse à votre demande adressée à JP-Services." }) });
     await audit("message.reply", to, { subject });
     return ok("Réponse envoyée.");
-  } catch (e) { return fail(`Envoi impossible : ${e instanceof Error ? e.message : "erreur SMTP"}`, fd); }
+  } catch (e) { return fail(`Envoi impossible : ${e instanceof Error ? e.message : "erreur de messagerie"}`, fd); }
 }
 export async function setTicketStatusAction(id: number, statut: string) {
   await requireAdminAction();
@@ -268,15 +268,14 @@ export async function saveSettingsAction(_p: FormState, fd: FormData): Promise<F
   return ok("Paramètres enregistrés.");
 }
 
-/* ───── SMTP ───── */
-export async function testSmtpAction(_p: FormState, fd: FormData): Promise<FormState> {
+/* ───── Messagerie ───── */
+export async function testMailAction(_p: FormState, fd: FormData): Promise<FormState> {
   const admin = await requireAdminAction();
   const to = str(fd, "to", 254) || admin.email;
-  const { sendMail, verifySmtp, smtpIsConfigured, smtpConfigurationError, layoutEmail } = await import("@/server/mail/mailer");
-  if (!smtpIsConfigured()) return fail(`SMTP non configuré : ${smtpConfigurationError()}`);
+  const { sendMail, mailDeliveryConfigured, layoutEmail } = await import("@/server/mail/mailer");
+  if (!mailDeliveryConfigured()) return fail("La messagerie n’est pas configurée.");
   try {
-    await verifySmtp();
-    await sendMail({ to, subject: "Test SMTP JP-Services", ...layoutEmail({ title: "Test SMTP réussi", intro: `Ce message confirme que l'envoi d'e-mails fonctionne depuis la plateforme JP-Services (${new Date().toLocaleString("fr-FR")}).` }) });
+    await sendMail({ to, subject: "Test de messagerie JP-Services", ...layoutEmail({ title: "Test d’envoi JP-Services", intro: "Ce message de test a été envoyé depuis la console d’administration de JP-Services." }) });
     return ok(`E-mail de test envoyé à ${to}.`);
-  } catch (e) { return fail(`Échec SMTP : ${e instanceof Error ? e.message : "erreur inconnue"}`); }
+  } catch (e) { return fail(`Échec de l’envoi : ${e instanceof Error ? e.message : "erreur inconnue"}`); }
 }

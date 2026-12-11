@@ -9,7 +9,7 @@ import { DeleteButton } from "@/components/forum/delete-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { db, schema } from "@/server/db";
 import { deleteMessageAction, replyMessageAction } from "@/server/actions/admin/content";
-import { smtpIsConfigured } from "@/server/mail/mailer";
+import { mailDeliveryConfigured } from "@/server/mail/mailer";
 import { cn, formatDateTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Messages" };
@@ -35,7 +35,7 @@ export default async function MessagesAdminPage({ searchParams }: { searchParams
               <Panel title={selected.sujet} text={`${selected.nom} · ${selected.email} · ${formatDateTime(selected.dateEnvoi)}`} actions={<DeleteButton action={deleteMessageAction.bind(null, selected.id)} title="Supprimer ce message ?" />}>
                 <p className="whitespace-pre-line text-copy">{selected.message}</p>
               </Panel>
-              <Panel title="Répondre" text={smtpIsConfigured() ? `La réponse sera envoyée à ${selected.email}.` : "SMTP non configuré : configurez l’envoi d’e-mails pour répondre depuis la console."}>
+              <Panel title="Répondre" text={mailDeliveryConfigured() ? `La réponse sera envoyée à ${selected.email}.` : "Configurez la messagerie pour répondre depuis la console."}>
                 <ResourceForm key={selected.id} action={replyMessageAction} resetOnSuccess submitLabel="Envoyer la réponse" fields={[
                   { name: "to", label: "Destinataire", type: "email", required: true, value: selected.email, half: true },
                   { name: "subject", label: "Objet", value: `Re : ${selected.sujet}`, half: true },

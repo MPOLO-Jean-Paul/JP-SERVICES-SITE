@@ -27,8 +27,8 @@ export default async function EquipeAdminPage({ searchParams }: { searchParams: 
             { name: "role", label: "Rôle / poste", required: true, half: true, value: e?.role },
             { name: "email", label: "E-mail professionnel", type: "email", half: true, value: e?.email },
             { name: "linkedin", label: "Profil LinkedIn", type: "url", half: true, value: e?.linkedin ?? "" },
-            { name: "ordre", label: "Ordre d’affichage", type: "number", half: true, value: e?.ordre ?? rows.length + 1 },
-            { name: "photo", label: "Photo", type: "file", accept: "image/jpeg,image/png,image/webp", half: true },
+            { name: "ordre", label: "Ordre d’affichage", type: "number", min: 0, step: "1", half: true, value: e?.ordre ?? rows.length + 1 },
+            { name: "photo", label: "Photo", type: "file", accept: "image/jpeg,image/png,image/webp,image/avif", hint: e?.photo.startsWith("uploads/") ? "Laissez vide pour conserver la photo actuelle." : "Facultatif.", half: true },
           ]} />
         </Panel>
         <Panel title={`${rows.length} membre(s)`}>

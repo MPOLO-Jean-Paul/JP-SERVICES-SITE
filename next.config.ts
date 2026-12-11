@@ -21,6 +21,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Finite transport budget; individual uploads still have stricter application limits.
+  experimental: { serverActions: { bodySizeLimit: "8mb" } },
   agentRules: false,
   poweredByHeader: false,
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,

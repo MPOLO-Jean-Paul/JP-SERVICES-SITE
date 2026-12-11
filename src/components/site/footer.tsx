@@ -5,6 +5,7 @@ import { LogoMark } from "@/components/brand/logo";
 import { Facebook, Linkedin, TikTok, Youtube } from "@/components/brand/social-icons";
 import { getCurrentUser } from "@/server/auth/session";
 import { getSettings } from "@/server/services/settings";
+import { servicesHref } from "@/lib/services-url";
 import { NewsletterForm } from "./newsletter-form";
 import { OpenCookiesButton } from "./cookie-consent";
 import { LanguageMenu } from "./language-menu";
@@ -37,7 +38,7 @@ export async function SiteFooter() {
     {
       title: t("servicesCol"),
       links: [
-        { href: "/services", label: tn("ourServices") },
+        { href: servicesHref("footer"), label: tn("ourServices") },
         { href: "/projets", label: tn("projects") },
         { href: "/forum", label: tn("forum") },
         { href: "/actualites", label: tn("news") },

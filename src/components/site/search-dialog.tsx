@@ -5,13 +5,14 @@ import { useTranslations } from "next-intl";
 import { Command } from "cmdk";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { MaterialIcon } from "@/components/ui/material-symbol";
+import { servicesHref } from "@/lib/services-url";
 
 type Result = { type: "formations" | "logiciels" | "actualites" | "posts"; id: number; title: string; excerpt: string; href: string };
 type SearchResponse = { query: string; results: Result[]; failed?: boolean };
 const typeIcon = { formations: "school", logiciels: "download", actualites: "newspaper", posts: "forum" } as const;
 
 const PAGES = [
-  { href: "/services", labelKey: "ourServices", icon: "briefcase", keywords: "service application web mobile site internet logiciel monétisation automatisation logo affiche graphisme design encadrement programmation formation informatique devis quote automation" },
+  { href: servicesHref("search"), labelKey: "ourServices", icon: "briefcase", keywords: "service application web mobile site internet logiciel monétisation automatisation logo affiche graphisme design encadrement programmation formation informatique devis quote automation" },
   { href: "/formations", labelKey: "formations", icon: "school", keywords: "formation cours compétence apprendre programme course learn training" },
   { href: "/formations-en-ligne", labelKey: "live", icon: "videocam", keywords: "distance vidéo web en direct cours class video live" },
   { href: "/logiciels", labelKey: "software", icon: "download", keywords: "logiciel outil télécharger application numérique download tools" },

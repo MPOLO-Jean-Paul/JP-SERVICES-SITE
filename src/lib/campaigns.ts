@@ -17,7 +17,7 @@ export function campaignHref(raw: string): string | null {
   try {
     if (raw.startsWith("/") && !raw.startsWith("//")) {
       const url = new URL(raw, "https://jp-services.org");
-      return url.origin === "https://jp-services.org" ? url.pathname + url.search + url.hash : null;
+      return url.origin === "https://jp-services.org" && !url.pathname.startsWith("//") ? url.pathname + url.search + url.hash : null;
     }
     const url = new URL(raw);
     return url.protocol === "https:" && !url.username && !url.password && url.hostname ? url.href : null;

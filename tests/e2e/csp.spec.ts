@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { acceptCookies, testDatabase } from "./helpers";
 
@@ -23,7 +24,12 @@ test("CSP en observation : nonce par page, Google, récupération et Jitsi simul
   });
   await page.route("https://accounts.google.com/gsi/client", (route) => route.fulfill({
     contentType: "application/javascript",
-    body: `window.google = { accounts: { id: {
+    body: `const fixtureStyle = document.createElement("style");
+    fixtureStyle.id = "recette-google-style";
+    fixtureStyle.nonce = document.currentScript.nonce;
+    fixtureStyle.textContent = "#recette-google-style { display: none }";
+    document.head.appendChild(fixtureStyle);
+    window.google = { accounts: { id: {
       initialize() {},
       renderButton(element) {
         const frame = document.createElement("iframe");
@@ -40,8 +46,18 @@ test("CSP en observation : nonce par page, Google, récupération et Jitsi simul
     body: '<button type="button">Continuer avec Google</button>',
   }));
   await acceptCookies(page);
-  await page.goto("/connexion");
+  const login = await page.goto("/connexion");
+  const documentCsp = login?.headers()["content-security-policy-report-only"] ?? "";
+  const documentNonce = documentCsp.match(/'nonce-([^']+)'/)?.[1] ?? "";
+  expect(documentNonce).toBeTruthy();
   await expect(page.frameLocator('iframe[title="Google simulé"]').getByRole("button")).toBeVisible();
+  expect(await page.locator("#recette-google-style").evaluate((element) => (element as HTMLStyleElement).nonce)).toBe(documentNonce);
+  const sonnerStyle = await page.waitForFunction(() =>
+    Array.from(document.head.querySelectorAll("style"))
+      .find((style) => style.textContent?.includes("[data-sonner-toaster]"))?.textContent,
+  );
+  const styleHash = createHash("sha256").update((await sonnerStyle.jsonValue()) ?? "").digest("base64");
+  expect(documentCsp).toContain(`'sha256-${styleHash}'`);
   await page.screenshot({ path: info.outputPath("connexion-google-simule.png") });
   await page.setViewportSize({ width: 390, height: 844 });
   const recovery = page.getByRole("link", { name: /mot de passe oublié/i });

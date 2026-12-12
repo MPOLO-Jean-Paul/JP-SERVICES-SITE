@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
+// Le test CSP compare cette empreinte à la feuille injectée par Sonner.
+const sonnerStyleHash = "'sha256-StEaX+se6YS7pqjzrzMIA0KaX9zF/8zAhvQXZAe5epY='";
+
 function policy(nonce: string) {
   const google = "https://accounts.google.com/gsi/";
   const jitsi = "https://meet.jit.si";
@@ -15,7 +18,7 @@ function policy(nonce: string) {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' ${google}client ${jitsi}/external_api.js ${push}`.trim(),
     "script-src-attr 'none'",
-    `style-src 'self' 'nonce-${nonce}' ${google}style`,
+    `style-src 'self' 'nonce-${nonce}' ${sonnerStyleHash} ${google}style`,
     "style-src-attr 'unsafe-inline'",
     "font-src 'self'",
     `img-src 'self' data: blob: ${images.join(" ")}`,

@@ -4,7 +4,7 @@ import { useLocale } from "next-intl";
 export function AuthCard({ title, intro, children, footer, step }: { title: string; intro?: string; children: React.ReactNode; footer?: React.ReactNode; step?: { current: number; total: number; label: string } }) {
   const en = useLocale() === "en";
   return (
-    <div className="jp-auth-card animate-fade-up">
+    <div className="jp-auth-card">
       {step ? (
         <div className="jp-auth-steps">
           <div className="jp-auth-steps-bar" aria-hidden="true">

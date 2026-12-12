@@ -162,10 +162,8 @@ a.jp-pagination-control:hover { border-color: var(--primary); background: var(--
     overflow-y: auto;
   }
 }
-#main-content :is(.jp-help-topic, .jp-help-faq, .jp-public-form-panel, .jp-contact-aside, .jp-contact-main, .jp-mission-card) { border-color: var(--jp-rule); }
+#main-content :is(.jp-help-topic, .jp-help-faq, .jp-public-form-panel, .jp-mission-card) { border-color: var(--jp-rule); }
 #main-content .jp-help-faq details[open] { background: var(--jp-surface-tint); }
-#main-content .jp-contact-aside { background: var(--jp-surface-tint); }
-.jp-contact-line :is(strong, span) { overflow-wrap: anywhere; }
 #newsletter { scroll-margin-block-start: calc(var(--jp-masthead-height) + 1rem); }
 
 /* Fiches et parcours d’apprentissage. */
@@ -198,26 +196,9 @@ a.jp-pagination-control:hover { border-color: var(--primary); background: var(--
 .jp-solution-hero, .jp-not-found { background: linear-gradient(135deg, var(--panel), var(--jp-surface-tint)); }
 .jp-solution-facts li { padding: .45rem .75rem; border: 1px solid var(--jp-rule); border-radius: 9px; background: var(--panel); }
 
-/* Compte, espace membre et console. */
-.jp-auth-main { background: linear-gradient(150deg, var(--canvas) 40%, var(--jp-surface-tint)); }
-.jp-auth-card {
-  padding: clamp(1rem, 4vw, 2rem);
-  border: 1px solid var(--jp-rule);
-  border-radius: var(--jp-interior-radius);
-  background: var(--panel);
-}
-.jp-auth-card > .h1, .jp-member-heading h1, .jp-admin-heading h1 { color: var(--jp-content-ink); }
-.jp-auth-card > .h1::before {
-  content: "";
-  display: block;
-  width: 32px;
-  height: 3px;
-  margin-block-end: .75rem;
-  border-radius: 2px;
-  background: var(--color-accent-500);
-}
-.jp-auth-content { max-width: 500px; }
-.jp-auth-fields :is(button, a).jp-md3-button, .jp-admin-heading-actions > a { height: auto; min-height: 44px; white-space: normal; text-align: center; }
+/* Espace membre et console. */
+.jp-member-heading h1, .jp-admin-heading h1 { color: var(--jp-content-ink); }
+.jp-admin-heading-actions > a { height: auto; min-height: 44px; white-space: normal; text-align: center; }
 .jp-member-heading, .jp-admin-heading {
   padding: var(--jp-interior-padding);
   border: 1px solid var(--jp-rule);
@@ -238,10 +219,6 @@ a.jp-pagination-control:hover { border-color: var(--primary); background: var(--
 .jp-admin-table-scroll thead { background: var(--jp-surface-tint); }
 .jp-admin-table-scroll tbody tr:focus-within { background: var(--primary-soft); }
 .jp-admin-table-scroll .table-jp .jp-admin-table-empty { padding-block: 1.75rem; }
-@media (max-width: 639px) {
-  .jp-auth-main { padding-inline: 1rem; }
-  .jp-auth-card > .jp-auth-footer { margin-top: 1.25rem; padding-top: .875rem; }
-}
 
 /* Suppress browser pinch/double-tap zoom on touch screens, without disabling
    horizontal or vertical scrolling, desktop browser zoom or OS magnification. */

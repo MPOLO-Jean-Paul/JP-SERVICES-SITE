@@ -187,16 +187,6 @@ html { scroll-padding-top: 100px; }
 }
 .jp-product-hero-lead { font-size: var(--jp-type-lead); line-height: 1.78; max-width: 60ch; }
 .jp-product-module h3 { font-size: var(--jp-type-card); letter-spacing: -.025em; }
-.jp-contact-section { padding-top: var(--jp-section-space); padding-bottom: var(--jp-section-space); }
-.jp-contact-main h2,
-.jp-contact-aside h2 {
-  font-size: var(--jp-type-section);
-  line-height: 1.23;
-  letter-spacing: -.037em;
-  margin: 1rem 0 .8rem;
-}
-.jp-contact-layout { gap: clamp(2rem, 4.2vw, 4.8rem); }
-
 /* Footer and log-in view: part of the same experience. */
 .jp-footer-title {
   font-size: var(--jp-type-section);
@@ -238,15 +228,12 @@ html { scroll-padding-top: 100px; }
   .jp-inner-hero-copy h1,
   .jp-page-heading h1 { font-size: var(--jp-type-page); }
   .jp-product-hero h1 { font-size: var(--jp-type-hero); }
-  .jp-contact-main h2,
-  .jp-contact-aside h2,
   .jp-footer-title { font-size: var(--jp-type-section); }
   .jp-areas-layout { gap: 1.9rem; }
   .jp-section { padding-top: clamp(3rem, 9vw, 3.9rem); padding-bottom: clamp(3rem, 9vw, 3.9rem); }
   #main-content .section { padding-top: clamp(3rem, 9vw, 3.9rem); padding-bottom: clamp(3rem, 9vw, 3.9rem); }
   .jp-scolia-section,
-  .jp-finale,
-  .jp-contact-section { padding-top: 3.2rem; padding-bottom: 3.4rem; }
+  .jp-finale { padding-top: 3.2rem; padding-bottom: 3.4rem; }
   .jp-product-hero-layout { padding-top: 3.3rem; padding-bottom: 3.4rem; gap: 2.1rem; }
   .jp-hero-lead { font-size: var(--jp-type-lead); line-height: 1.76; }
   .jp-sticky-intro h2,.jp-section-heading h2 { font-size: var(--jp-type-section); }

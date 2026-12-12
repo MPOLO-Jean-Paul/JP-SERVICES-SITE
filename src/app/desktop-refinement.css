@@ -116,9 +116,6 @@
   #main-content .jp-area-link svg {
     shape-rendering: geometricPrecision;
   }
-  #main-content .jp-hero-art {
-    filter: none; /* drop-shadow sur le conteneur floutait l'illustration */
-  }
   #main-content :is(.jp-hero-art-image, .jp-hsvc-avatar, .jp-method-illustration,
     .jp-promo-illustration, .jp-area-visual img, .jp-scolia-illustration img) {
     image-rendering: auto;

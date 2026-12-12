@@ -40,11 +40,6 @@
   #site-header .jp-nav-link[aria-current="page"] { font-weight: 700; }
 
   /* Accueil : vraie composition gauche/droite, sans vide au centre. */
-  #main-content .jp-hero {
-    background:
-      radial-gradient(ellipse 55% 86% at 92% 30%, color-mix(in srgb, var(--primary) 7%, transparent), transparent 72%),
-      var(--canvas);
-  }
   #main-content .jp-hero .jp-hero-layout {
     grid-template-columns: minmax(0, .98fr) minmax(0, 1.02fr);
     align-items: center;
@@ -87,12 +82,8 @@
     width: min(100%, 625px);
     max-width: 100%;
     isolation: isolate;
-    filter: drop-shadow(0 22px 35px rgb(23 47 94 / .07));
   }
   #main-content .jp-hero-art-image { width: 100%; max-width: none; }
-  #main-content .jp-hero-chip-progress { left: 0; top: 19%; }
-  #main-content .jp-hero-chip-live { top: 27%; right: 0; }
-  #main-content .jp-hero-chip-check { bottom: 13%; right: 5%; }
 
   /* Raccourcis : une vraie barre de navigation secondaire. */
   #main-content .jp-hero-start {

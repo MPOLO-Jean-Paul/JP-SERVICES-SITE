@@ -21,6 +21,12 @@ test("pages publiques à 360, 390 et 1440 px, en français clair et en anglais s
           await expect(page.locator("html")).toHaveAttribute("lang", locale);
           await expect(page.locator("main h1")).toBeVisible();
           expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), route).toBeLessThanOrEqual(1);
+          if (route === "/services" && width === 1440) {
+            const track = page.locator(".jp-svc-index-track");
+            await expect(track.getByRole("link")).toHaveCount(7);
+            expect(await track.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+            await expect(track.getByRole("link").last()).toBeInViewport();
+          }
           if (authPages.includes(route)) {
             const legal = page.getByRole("navigation", { name: /Informations et aide|Account policies and help/ });
             await expect(legal.getByRole("link")).toHaveCount(4);

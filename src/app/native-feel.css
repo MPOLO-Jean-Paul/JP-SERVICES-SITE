@@ -151,8 +151,6 @@ html:has(.jp-nav-progress[data-state="loading"]) body { cursor: progress; }
 .jp-auth-kicker::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: #7b9cff; }
 .jp-auth-check { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 999px; background: rgb(122 150 255 / 0.18); color: #b5c8ff; }
 .jp-auth-step-dot { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; border: 1px solid rgb(181 200 255 / 0.4); color: #dbe4ff; font-size: 12px; font-weight: 650; }
-.jp-auth-aside-body { animation: jp-aside-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-@keyframes jp-aside-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* Progression explicite */
 .jp-auth-steps { margin-bottom: 18px; }
@@ -195,8 +193,6 @@ html:has(.jp-nav-progress[data-state="loading"]) body { cursor: progress; }
 /* Panneau latéral : en-tête de section plus lisible, lien actif marqué */
 .jp-drawer [aria-current="page"] { background: var(--primary-soft); color: var(--primary); }
 .jp-drawer [aria-current="page"] svg { color: var(--primary); }
-.jp-auth-topbar { border-bottom: 1px solid transparent; }
-@media (max-width: 1023px) { .jp-auth-topbar { border-bottom-color: var(--line); } }
 
 /* Petit guide des rubriques : étiquette dans la police du texte */
 .jp-directory-guide > span:first-child { font-family: var(--font-sans) !important; letter-spacing: 0.01em !important; text-transform: none !important; font-size: 13px !important; font-weight: 650 !important; color: var(--primary); }

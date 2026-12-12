@@ -214,6 +214,5 @@
   --line:rgb(229 235 245 / .16);
   --line-strong:rgb(229 235 245 / .27);
 }
-.jp-hero-main h1 span {color:var(--primary)}
 .jp-hero-photo figcaption {text-shadow:0 1px 7px rgb(0 0 0 / .45)}
 .jp-area-visual,.jp-hero-photo,.jp-scolia-photo {border:1px solid var(--line)}

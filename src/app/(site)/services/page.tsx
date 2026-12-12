@@ -44,7 +44,7 @@ export default async function ServicesPage() {
       {/* En-tête */}
       <section className="jp-svc-hero" aria-labelledby="services-title">
         <div className="shell jp-svc-hero-inner">
-          <nav aria-label={tr("Fil d’Ariane", "Breadcrumb")} className="jp-breadcrumb justify-center">
+          <nav aria-label={tr("Fil d’Ariane", "Breadcrumb")} className="jp-breadcrumb">
             <Link href="/">{tr("Accueil", "Home")}</Link><span aria-hidden>›</span><span aria-current="page">{tr("Nos services", "Our services")}</span>
           </nav>
           <h1 id="services-title">{tr("Des services pensés ", "Services designed ")}<em>{tr("pour faire avancer vos projets.", "to move your projects forward.")}</em></h1>
@@ -53,11 +53,6 @@ export default async function ServicesPage() {
             <Link href={quoteHref} className="jp-action jp-action-primary">{tr("Demander un devis ", "Request a quote ")}<ArrowRight aria-hidden className="size-4" /></Link>
             <Link href={servicesHref("sommaire") + "#services"} prefetch={false} className="jp-action jp-action-text">{tr("Découvrir les services", "Explore services")}</Link>
           </div>
-          <ul className="jp-svc-orbit" aria-hidden="true">
-            {SERVICES.map((s, i) => (
-              <li key={s.slug} style={{ animationDelay: `${i * 70}ms` }}><Image src={s.avatar} width={240} height={240} alt="" unoptimized priority={i < 4} /></li>
-            ))}
-          </ul>
         </div>
       </section>
 
@@ -66,8 +61,8 @@ export default async function ServicesPage() {
         <div className="shell">
           <p className="jp-svc-index-hint"><ChevronRight aria-hidden className="size-4 shrink-0" />{tr("Faites défiler pour voir les sept services", "Scroll to see all seven services")}</p>
           <div className="jp-svc-index-track">
-          {SERVICES.map((s, i) => (
-            <Link key={s.slug} href={servicesHref("sommaire", s.slug)} prefetch={false}><span>{String(i + 1).padStart(2, "0")}</span>{s.title}</Link>
+          {SERVICES.map((s) => (
+            <Link key={s.slug} href={servicesHref("sommaire", s.slug)} prefetch={false}>{s.title}</Link>
           ))}
         </div></div>
       </nav>
@@ -75,14 +70,13 @@ export default async function ServicesPage() {
       {/* Services */}
       <section id="services" className="jp-svc-list" aria-label={tr("Nos services", "Our services")}>
         <div className="shell">
-          {SERVICES.map((s, i) => (
-            <article key={s.slug} id={s.slug} className="jp-service-card jp-svc-row reveal" data-tone={s.tone} data-flip={i % 2 === 1}>
+          {SERVICES.map((s) => (
+            <article key={s.slug} id={s.slug} className="jp-service-card jp-svc-row reveal" data-tone={s.tone}>
               <div className="jp-svc-visual">
                 <Image src={s.avatar} width={240} height={240} alt="" unoptimized loading="lazy" className="jp-svc-avatar" />
                 <span className="jp-svc-visual-icon"><s.Icon aria-hidden /></span>
               </div>
               <div className="jp-svc-body">
-                <p className="jp-svc-number">{String(i + 1).padStart(2, "0")} <span>/ {String(SERVICES.length).padStart(2, "0")}</span></p>
                 <h2>{s.title}</h2>
                 <p className="jp-svc-text">{s.text}</p>
                 <ul className="jp-svc-points">

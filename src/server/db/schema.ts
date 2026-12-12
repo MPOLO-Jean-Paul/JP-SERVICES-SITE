@@ -467,3 +467,11 @@ export const adCampaignMetrics = pgTable("ad_campaign_metrics", {
   clicks: integer("clicks").notNull().default(0),
   conversions: integer("conversions").notNull().default(0),
 }, (t) => [uniqueIndex("uq_ad_campaign_metrics_day_source").on(t.campaignId, t.day, t.source)]);
+
+export const adCampaignSocial = pgTable("ad_campaign_social", {
+  campaignId: fk("campaign_id").notNull().references(() => adCampaigns.id, { onDelete: "cascade" }),
+  channel: varchar("channel", { length: 20 }).notNull(),
+  status: varchar("status", { length: 20 }).notNull(),
+  providerId: varchar("provider_id", { length: 100 }).notNull().default(""),
+  requestedAt: created("requested_at"),
+}, (t) => [uniqueIndex("uq_ad_campaign_social_channel").on(t.campaignId,t.channel)]);

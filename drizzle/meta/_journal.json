@@ -50,6 +50,13 @@
       "when": 1797081000000,
       "tag": "0006_campaign_push",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797084000000,
+      "tag": "0007_campaign_social",
+      "breakpoints": true
     }
   ]
 }

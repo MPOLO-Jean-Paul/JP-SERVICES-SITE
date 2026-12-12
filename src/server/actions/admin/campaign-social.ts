@@ -6,7 +6,7 @@ import { publishSocialCampaign } from "@/server/services/campaign-social";
 import type { FormState } from "@/server/actions/contact";
 export async function publishSocialAction(id:number,channel:string,_prev:FormState,fd:FormData):Promise<FormState>{
   await requireAdminAction();
-  if(!Number.isSafeInteger(id)||id<1||!isSocialChannel(channel)||fd.get("confirm")!=="1")return fail("Confirmez la publication sur le canal choisi.");
+  if(!Number.isSafeInteger(id)||id<1||!isSocialChannel(channel)||fd.get("confirm_"+channel)!=="1")return fail("Confirmez la publication sur le canal choisi.");
   try{
     const status=await publishSocialCampaign(id,channel);
     await audit("campaign.social","campaign:"+id,{channel,status});

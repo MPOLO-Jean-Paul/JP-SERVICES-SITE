@@ -29,3 +29,6 @@ Migration 0007. JP_SOCIAL_ENABLED=0 par défaut. Configurer une Page Facebook au
 
 ## Rapports payants en lecture seule
 Migration 0008 : rattachement manuel des IDs Google et Meta. Rapport par régie sur 7, 30 ou 90 journées closes. Google OAuth refresh + developer token, GAQL search ; Meta jeton ads_read et compte explicitement vérifié. Configuration serveur désactivée par défaut. Aucune création, activation ni modification de campagne externe. Aucun total de devises mixtes ; absence de réponse distinguée de dépenses nulles. Pas de secrets en sortie ou logs. Tester avec comptes autorisés de recette avant activation. Sources: https://developers.google.com/google-ads/api/rest/examples et https://developers.facebook.com/documentation/ads-commerce/marketing-api/insights.
+
+## Stabilisation des rapports
+Validation stricte des réponses JSON, y compris tableaux vides ou incomplets, compte Meta, identifiant Google, dates et unités. Aucune valeur monétaire substituée à un résultat absent. Tests unitaires par fixtures hors réseau et recette de la page sans configuration. Identifiants de champs de confirmation distincts pour l’accessibilité.

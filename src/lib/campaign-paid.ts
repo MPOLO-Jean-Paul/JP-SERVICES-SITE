@@ -22,3 +22,29 @@ export function paidDates(period:PaidPeriod,now=new Date()){
   const start=new Date(end.getTime()-(Number(period)-1)*86400000);
   return {start:start.toISOString().slice(0,10),end:end.toISOString().slice(0,10)};
 }
+
+function object(value:unknown):Record<string,unknown>|null {
+  return typeof value==="object" && value!==null && !Array.isArray(value) ? value as Record<string,unknown> : null;
+}
+// Validate provider payloads at the boundary. Empty results are not zero spend.
+export function parseGoogleReport(payload:unknown,id:string,dates:{start:string;end:string}):PaidResult {
+  const body=object(payload);
+  if(!body||body.error||body.nextPageToken)return {state:"error"};
+  if(body.results===undefined || (Array.isArray(body.results)&&body.results.length===0))return {state:"empty"};
+  if(!Array.isArray(body.results)||body.results.length!==1)return {state:"error"};
+  const row=object(body.results[0]),campaign=object(row?.campaign),customer=object(row?.customer),metrics=object(row?.metrics);
+  if(!row||!campaign||String(campaign.id)!==id||!customer||!metrics)return {state:"error"};
+  // Protobuf JSON can omit scalar zero values; only default fields inside a valid metrics object.
+  const parsed=parsePaidMetrics({currency:customer.currencyCode,impressions:metrics.impressions===undefined?0:metrics.impressions,clicks:metrics.clicks===undefined?0:metrics.clicks,spend:metrics.costMicros===undefined?0:metrics.costMicros,...dates},true);
+  return parsed?{state:"ok",metrics:parsed}:{state:"error"};
+}
+export function parseMetaReport(payload:unknown,account:string,dates:{start:string;end:string}):PaidResult {
+  const body=object(payload);
+  if(!body||body.error||object(body.paging)?.next||!Array.isArray(body.data))return {state:"error"};
+  if(body.data.length===0)return {state:"empty"};
+  if(body.data.length!==1)return {state:"error"};
+  const row=object(body.data[0]);
+  if(!row||row.account_id!==account||row.date_start!==dates.start||row.date_stop!==dates.end)return {state:"error"};
+  const metrics=parsePaidMetrics({currency:row.account_currency,impressions:row.impressions,clicks:row.clicks,spend:row.spend,...dates});
+  return metrics?{state:"ok",metrics}:{state:"error"};
+}

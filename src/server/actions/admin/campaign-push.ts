@@ -5,7 +5,7 @@ import type { FormState } from "@/server/actions/contact";
 import { sendCampaignPush } from "@/server/services/campaign-push";
 export async function dispatchCampaignPush(id:number,_prev:FormState,fd:FormData):Promise<FormState> {
   await requireAdminAction();
-  if(!Number.isSafeInteger(id)||id<1||fd.get("confirm")!=="1") return fail("Confirmez explicitement l’envoi.");
+  if(!Number.isSafeInteger(id)||id<1||fd.get("confirm_push")!=="1") return fail("Confirmez explicitement l’envoi.");
   try {
     const status=await sendCampaignPush(id);
     await audit("campaign.push","campaign:"+id,{status});

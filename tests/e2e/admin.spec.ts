@@ -210,6 +210,12 @@ test("cycle d’une campagne : brouillon, publication, pause", async ({ page }) 
   await expect(row.getByRole("link",{name:"Voir",exact:true})).toHaveCount(0);
   await row.getByRole("link",{name:"Modifier",exact:true}).click();
   await expect(page.getByRole("heading",{name:"Aperçu du dernier enregistrement"})).toBeVisible();
+  await page.getByRole("link",{name:"Rapport des régies payantes"}).click();
+  await expect(page.getByRole("heading",{name:"Rapport des régies payantes",exact:true})).toBeVisible();
+  await page.getByRole("combobox",{name:"Période"}).selectOption("7");
+  await page.getByRole("button",{name:"Actualiser les rapports"}).click();
+  await expect(page.getByText("Aucune régie configurée. Aucun appel externe effectué.")).toBeVisible();
+  await page.getByRole("link",{name:"Retour à la campagne"}).click();
   await page.locator("#f-status").selectOption("published");
   await page.getByRole("button",{name:"Enregistrer",exact:true}).click();
   await expect(page.getByText("Campagne enregistrée.")).toBeVisible();

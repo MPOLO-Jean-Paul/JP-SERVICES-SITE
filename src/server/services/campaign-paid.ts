@@ -1,5 +1,5 @@
 import "server-only";
-import { paidDates, paidId, parsePaidMetrics, type PaidPeriod, type PaidResult } from "@/lib/campaign-paid";
+import { paidDates, paidId, parseGoogleReport, parseMetaReport, type PaidPeriod, type PaidResult } from "@/lib/campaign-paid";
 const env=(key:string)=>process.env[key]?.trim()??"";
 const enabled=()=>process.env.JP_PREVIEW_MODE!=="1"&&env("JP_PAID_REPORTING_ENABLED")==="1";
 const version=(v:string)=>/^v[0-9]{1,2}(?:\.[0-9]{1,2})?$/.test(v);
@@ -25,10 +25,8 @@ export async function googleReport(id:string,period:PaidPeriod):Promise<PaidResu
     if(typeof token.access_token!=="string"||!token.access_token)return {state:"error"};
     const dates=paidDates(period);
     const query="SELECT campaign.id, customer.currency_code, metrics.impressions, metrics.clicks, metrics.cost_micros FROM campaign WHERE campaign.id = "+id+" AND segments.date BETWEEN '"+dates.start+"' AND '"+dates.end+"'";
-    const body=await json(await fetch("https://googleads.googleapis.com/"+cfg.version+"/customers/"+cfg.customer+"/googleAds:search",{...options(),method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token.access_token,"developer-token":cfg.developer,...(cfg.manager?{"login-customer-id":cfg.manager}:{})},body:JSON.stringify({query})})) as {results?:Array<{customer?:{currencyCode?:unknown};metrics?:{impressions?:unknown;clicks?:unknown;costMicros?:unknown}}>;nextPageToken?:unknown};
-    if(body.nextPageToken||!Array.isArray(body.results)||body.results.length!==1)return {state:body.results?.length===0||(!body.results&&!body.nextPageToken)?"empty":"error"};
-    const row=body.results[0],metrics=parsePaidMetrics({currency:row.customer?.currencyCode,impressions:row.metrics?.impressions??0,clicks:row.metrics?.clicks??0,spend:row.metrics?.costMicros??0,...dates},true);
-    return metrics?{state:"ok",metrics}:{state:"error"};
+    const body=await json(await fetch("https://googleads.googleapis.com/"+cfg.version+"/customers/"+cfg.customer+"/googleAds:search",{...options(),method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token.access_token,"developer-token":cfg.developer,...(cfg.manager?{"login-customer-id":cfg.manager}:{})},body:JSON.stringify({query})}));
+    return parseGoogleReport(body,id,dates);
   }catch{return {state:"error"};}
 }
 export async function metaReport(id:string,period:PaidPeriod):Promise<PaidResult>{
@@ -39,13 +37,7 @@ export async function metaReport(id:string,period:PaidPeriod):Promise<PaidResult
     const url=new URL("https://graph.facebook.com/"+cfg.version+"/"+id+"/insights");
     url.searchParams.set("fields","account_id,account_currency,impressions,clicks,spend,date_start,date_stop");
     url.searchParams.set("time_range",JSON.stringify({since:dates.start,until:dates.end}));
-    const body=await json(await fetch(url,{...options(),headers:{Authorization:"Bearer "+cfg.token}})) as {data?:Array<{account_id?:unknown;account_currency?:unknown;impressions?:unknown;clicks?:unknown;spend?:unknown;date_start?:unknown;date_stop?:unknown}>;paging?:{next?:unknown}};
-    if(!Array.isArray(body.data)||body.paging?.next)return {state:"error"};
-    if(body.data.length===0)return {state:"empty"};
-    if(body.data.length!==1)return {state:"error"};
-    const row=body.data[0];
-    if(row.account_id!==cfg.account||row.date_start!==dates.start||row.date_stop!==dates.end)return {state:"error"};
-    const metrics=parsePaidMetrics({currency:row.account_currency,impressions:row.impressions,clicks:row.clicks,spend:row.spend,...dates});
-    return metrics?{state:"ok",metrics}:{state:"error"};
+    const body=await json(await fetch(url,{...options(),headers:{Authorization:"Bearer "+cfg.token}}));
+    return parseMetaReport(body,cfg.account,dates);
   }catch{return {state:"error"};}
 }

@@ -28,6 +28,8 @@ test("CSP en observation : nonce par page, Google, récupération et Jitsi simul
       renderButton(element) {
         const frame = document.createElement("iframe");
         frame.title = "Google simulé";
+        frame.width = "300";
+        frame.height = "44";
         frame.src = "https://accounts.google.com/gsi/button";
         element.appendChild(frame);
       },
@@ -46,6 +48,7 @@ test("CSP en observation : nonce par page, Google, récupération et Jitsi simul
   await recovery.focus();
   await expect(recovery).toBeFocused();
   await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/mot-de-passe-oublie$/);
   await expect(page.getByLabel("Adresse e-mail")).toBeVisible();
   await page.screenshot({ path: info.outputPath("05-recuperation.png") });
   await page.getByLabel("Adresse e-mail").fill("inexistant@jp-services.test");

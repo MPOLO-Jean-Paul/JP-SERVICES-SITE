@@ -171,6 +171,29 @@ test("sur téléphone, la boîte de réception ouvre un message et permet de rev
   }
 });
 
+test("ajouter un membre sans photo puis modifier sa photo", async ({ page }, info) => {
+  const name = "Membre fictif " + Date.now();
+  const png = path.join(info.outputDir, "team-test.png");
+  await mkdir(info.outputDir, { recursive: true });
+  await writeFile(png, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgyNvyHwADtgIivj2ESQAAAABJRU5ErkJggg==", "base64"));
+  await page.goto("/admin/equipe");
+  await page.locator("#f-nom").fill(name);
+  await page.locator("#f-role").fill("Fonction fictive");
+  await page.locator("#f-email").fill("membre-fictif@example.test");
+  await page.locator("#f-linkedin").fill("https://www.linkedin.com/in/test");
+  await page.locator("#f-photo").setInputFiles(png);
+  await page.locator("#f-sans_photo").check();
+  await page.getByRole("button", {name:"Enregistrer",exact:true}).click();
+  await expect(page.getByText("Membre enregistré.")).toBeVisible();
+  const row = page.getByRole("row").filter({hasText:name});
+  await expect(row).toBeVisible();
+  await row.getByRole("link",{name:"Modifier"}).click();
+  await page.locator("#f-photo").setInputFiles(png);
+  await page.getByRole("button",{name:"Enregistrer",exact:true}).click();
+  await expect(page.getByText("Membre enregistré.")).toBeVisible();
+  await expect(row.locator('img[src*="equipe"]')).toBeVisible();
+});
+
 test("le bouton sous le profil ferme la session de la console", async ({ page }) => {
   await page.goto("/admin");
   const sidebar = page.getByRole("complementary", { name: "Navigation de la console" });

@@ -10,11 +10,12 @@ import { Alert } from "@/components/ui/alert";
 
 export type FieldDef = { name: string; label: string; type?: "text" | "textarea" | "number" | "date" | "time" | "datetime-local" | "email" | "url" | "select" | "checkbox" | "file" | "password"; required?: boolean; hint?: string; options?: Array<{ value: string; label: string }>; placeholder?: string; rows?: number; accept?: string; step?: string; min?: string | number; max?: string | number; half?: boolean; group?: string; value?: string | number | boolean | null };
 
-export function ResourceForm({ action, fields, submitLabel = "Enregistrer", children, resetOnSuccess }: { action: (prev: FormState, fd: FormData) => Promise<FormState>; fields: FieldDef[]; submitLabel?: string; children?: React.ReactNode; resetOnSuccess?: boolean }) {
+export function ResourceForm({ action, fields, submitLabel = "Enregistrer", children, resetOnSuccess, omitPhotoOnRequest = false }: { action: (prev: FormState, fd: FormData) => Promise<FormState>; fields: FieldDef[]; submitLabel?: string; children?: React.ReactNode; resetOnSuccess?: boolean; omitPhotoOnRequest?: boolean }) {
   const hasFile = fields.some((field) => field.type === "file");
   async function uploadAction(prev: FormState, fd: FormData): Promise<FormState> {
     let prepared: FormData;
     try {
+      if (omitPhotoOnRequest && fd.get("sans_photo") === "1") fd.delete("photo");
       prepared = await prepareAdminUpload(fd);
     } catch (error) {
       const values = Object.fromEntries(Array.from(fd.entries()).filter((entry): entry is [string, string] => typeof entry[1] === "string"));

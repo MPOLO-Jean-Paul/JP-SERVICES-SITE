@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/server/db";
 import { deleteUpload, storeUpload, UploadError } from "@/server/storage";
+import { teamErrorCode, teamErrorMessage, type TeamSaveStage } from "@/lib/team-save-error";
 import { slugify } from "@/lib/utils";
 import { SETTING_FIELDS } from "@/server/services/settings";
 import { notifyContactMessage } from "@/server/services/contact-notifications";
@@ -279,12 +280,16 @@ export async function saveMembreAction(id: number | null, _p: FormState, fd: For
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("Adresse e-mail invalide.", fd);
   if (linkedin && !/^https?:\/\//i.test(linkedin)) return fail("Saisissez une URL LinkedIn commençant par https:// ou http://.", fd);
   if (!Number.isInteger(ordre) || ordre < 0 || ordre > 32767) return fail("Indiquez un ordre d’affichage entre 0 et 32 767.", fd);
+  if (id !== null && (!Number.isSafeInteger(id) || id < 1)) return fail("Identifiant de membre invalide.", fd);
+  let stage: TeamSaveStage = "read";
   let uploaded: string | undefined;
   try {
     const current = id ? (await db.select({ photo: schema.equipe.photo }).from(schema.equipe).where(eq(schema.equipe.id, id)).limit(1))[0] : null;
     if (id && !current) return fail("Membre introuvable.", fd);
-    const file = fileOrNull(fd, "photo");
+    const file = bool(fd, "sans_photo") ? null : fileOrNull(fd, "photo");
+    stage = "photo";
     if (file) uploaded = await storeUpload(file, "image", "equipe");
+    stage = "database";
     const photo = uploaded ?? current?.photo ?? "default-avatar.svg";
     const data = { nom, role, email, linkedin: linkedin || null, ordre, photo };
     const [saved] = id && current
@@ -300,7 +305,11 @@ export async function saveMembreAction(id: number | null, _p: FormState, fd: For
       const referenced = await db.select({ id: schema.equipe.id }).from(schema.equipe).where(eq(schema.equipe.photo, uploaded)).limit(1).catch(() => null);
       if (referenced?.length === 0) await deleteUpload(uploaded);
     }
-    return fail(error instanceof UploadError ? error.message : "Impossible d’enregistrer le membre. Réessayez.", fd);
+    const code = teamErrorCode(error);
+    const reference = randomBytes(4).toString("hex").toUpperCase();
+    // Never log query text, form values, file names, credentials or raw provider errors.
+    console.error("[team-save]", { reference, stage, code });
+    return fail(error instanceof UploadError ? error.message : teamErrorMessage(stage, code) + " (Réf. " + reference + ")", fd);
   }
   revalidateAll("/a-propos", "/admin/equipe");
   return ok("Membre enregistré.");

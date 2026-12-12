@@ -15,9 +15,11 @@ import { CAMPAIGN_LABELS, CAMPAIGN_STATUSES, campaignState, campaignToday, campa
 import { IMAGE_ACCEPT } from "@/lib/upload-limits";
 
 export const metadata: Metadata = { title: "Annonces et publicités" };
-export default async function CampaignAdmin({ searchParams }: { searchParams: Promise<{ edit?: string; status?: string; q?: string }> }) {
+export default async function CampaignAdmin({ searchParams }: { searchParams: Promise<{ edit?: string | string[]; status?: string | string[]; q?: string | string[] }> }) {
   await requireAdmin();
-  const sp = await searchParams;
+  const raw = await searchParams;
+  const first = (v: string | string[] | undefined) => Array.isArray(v) ? v[0] : v;
+  const sp = { edit: first(raw.edit), status: first(raw.status), q: first(raw.q) };
   const rows = await db.select().from(schema.adCampaigns).orderBy(desc(schema.adCampaigns.id));
   const e = rows.find(r => String(r.id) === sp.edit);
   const m = schema.adCampaignMetrics;
@@ -52,7 +54,7 @@ export default async function CampaignAdmin({ searchParams }: { searchParams: Pr
           <button type="submit" className="rounded-lg border px-3 py-2 text-sm font-semibold">Filtrer</button>
         </form>
         <DataTable head={["Campagne","Diffusion","Vues / clics","Actions"]} empty="Aucune campagne créée.">
-          {visible.map(r => <tr key={r.id}><td><p className="font-medium break-words">{r.title}</p><p className="text-xs text-muted">{campaignState(r)}</p></td><td className="text-xs">{r.startsOn} – {r.endsOn ?? "Sans fin"}</td><td className="text-xs whitespace-nowrap">{stats.get(r.id)?.views ?? 0} / {stats.get(r.id)?.clicks ?? 0}</td><td><div className="flex flex-wrap gap-2"><Link href={"/admin/publicites?edit="+r.id} className="text-sm font-semibold text-primary">Modifier</Link>{campaignState(r)==="Active" ? <><Link href={"/annonces/"+r.id} className="text-sm text-primary">Voir</Link><form action={pauseCampaignAction.bind(null,r.id)}><button type="submit" className="text-sm font-semibold text-primary">Pause</button></form></> : null}</div></td></tr>)}
+          {visible.map(r => <tr key={r.id}><td><p className="font-medium break-words">{r.title}</p><p className="text-xs text-muted">{campaignState(r)}</p></td><td className="text-xs">{r.startsOn} – {r.endsOn ?? "Sans fin"}</td><td className="text-xs whitespace-nowrap">{stats.get(r.id)?.views ?? 0} / {stats.get(r.id)?.clicks ?? 0}</td><td><div className="flex flex-wrap gap-2"><Link href={"/admin/publicites?edit="+r.id} className="text-sm font-semibold text-primary">Modifier</Link>{campaignState(r)==="Active" ? <Link href={"/annonces/"+r.id} className="text-sm text-primary">Voir</Link> : null}{r.status==="published" && campaignState(r)!=="Terminée" ? <form action={pauseCampaignAction.bind(null,r.id)}><button type="submit" className="text-sm font-semibold text-primary">Pause</button></form> : null}</div></td></tr>)}
         </DataTable>
       </Panel>
     </div>

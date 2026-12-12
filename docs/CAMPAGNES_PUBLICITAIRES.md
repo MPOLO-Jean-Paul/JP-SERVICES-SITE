@@ -10,3 +10,5 @@
 - Liens UTM par canal et partage manuel sur WhatsApp, Telegram, Facebook et LinkedIn. Les régies restent externes ; aucune publication payante automatique.
 - Statistiques quotidiennes agrégées par canal : vues de la fiche et clics CTA (pas les impressions du bandeau, visiteurs uniques ou conversions). Consentement analytics requis côté client et cookie côté serveur. Aucun identifiant individuel dans les métriques. Limitation de débit existante, échec de mesure sans bloquer la navigation. Les chiffres peuvent être affectés par des bloqueurs, des visites répétées et du trafic automatisé ; non adaptés à la facturation.
 - Migration 0004 requise. Tests unitaires et recette Playwright du cycle brouillon/publication/pause.
+
+- La recette vérifie aussi le refus des événements cross-origin, l’absence de comptage sans consentement et après mise en pause. L’aperçu représente uniquement le dernier enregistrement.

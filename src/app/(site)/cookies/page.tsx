@@ -13,7 +13,7 @@ const ROWS = [
   ["jp_locale", "Mémorise la langue d’affichage choisie.", "6 mois", "Essentiel"],
   ["jp_consent", "Conserve votre choix concernant les cookies facultatifs.", "6 mois", "Essentiel"],
   ["jp-theme (stockage local)", "Retient votre préférence de thème clair, sombre ou système.", "Persistant", "Essentiel"],
-  ["Mesure d’audience", "Statistiques anonymes de fréquentation. Déposée uniquement avec votre accord.", "13 mois max", "Facultatif"],
+  ["Mesure d’audience", "Comptage agrégé des vues et clics des campagnes après accord, sans identifiant publicitaire.", "Selon votre accord (6 mois)", "Facultatif"],
 ];
 
 export default function CookiesPage() {

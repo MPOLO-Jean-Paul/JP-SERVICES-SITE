@@ -218,9 +218,25 @@ test("cycle d’une campagne : brouillon, publication, pause", async ({ page }) 
   expect(href).toMatch(/^\/annonces\/\d+$/);
   await page.goto(href!);
   await expect(page.getByRole("heading",{level:1,name:title})).toBeVisible();
+  const origin = new URL(page.url()).origin;
+  const id = href!.split("/").pop()!;
+  const endpoint = "/api/campaigns/event?id="+id+"&event=view&source=google";
+  // No real user data or external ad network: the CI database is ephemeral.
+  const forbidden = await page.request.post(endpoint,{headers:{origin:"https://example.invalid",cookie:"jp_consent=all"}});
+  expect(forbidden.status()).toBe(403);
+  const refused = await page.request.post(endpoint,{headers:{origin,cookie:"jp_consent=essential"}});
+  expect(refused.status()).toBe(204);
+  const accepted = await page.request.post(endpoint,{headers:{origin,cookie:"jp_consent=all"}});
+  expect(accepted.status()).toBe(204);
+  const click = await page.request.post(endpoint.replace("event=view","event=click"),{headers:{origin,cookie:"jp_consent=all"}});
+  expect(click.status()).toBe(204);
   await page.goto("/admin/publicites");
+  await expect(row.getByRole("cell",{name:"1 / 1",exact:true})).toBeVisible();
   await row.getByRole("button",{name:"Pause",exact:true}).click();
   await expect(row.getByText("En pause")).toBeVisible();
+  await page.request.post(endpoint,{headers:{origin,cookie:"jp_consent=all"}});
+  await page.reload();
+  await expect(row.getByRole("cell",{name:"1 / 1",exact:true})).toBeVisible();
   const response=await page.goto(href!);
   // A streamed Next.js response can carry a 200 status with a not-found UI.
   expect([200,404]).toContain(response?.status());

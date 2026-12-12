@@ -441,6 +441,8 @@ export type MembreEquipe = typeof equipe.$inferSelect;
 export const adCampaigns = pgTable("ad_campaigns", {
   id: id(),
   objective: varchar("objective", { length: 20 }).notNull().default("traffic"),
+  pushStatus: varchar("push_status", { length: 20 }).notNull().default("not_sent"),
+  pushProviderId: varchar("push_provider_id", { length: 80 }).notNull().default(""),
   plannedBudgetCents: integer("planned_budget_cents").notNull().default(0),
   budgetCurrency: varchar("budget_currency", { length: 3 }).notNull().default("USD"),
   targetCountries: varchar("target_countries", { length: 180 }).notNull().default(""),

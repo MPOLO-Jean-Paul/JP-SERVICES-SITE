@@ -43,6 +43,13 @@
       "when": 1797080000000,
       "tag": "0005_campaign_planning",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797081000000,
+      "tag": "0006_campaign_push",
+      "breakpoints": true
     }
   ]
 }

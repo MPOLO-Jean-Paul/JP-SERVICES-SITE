@@ -15,3 +15,6 @@
 
 ## Planification et conversions
 Budget total prévisionnel en USD, CDF ou EUR, objectif, pays (codes ISO à deux lettres) et villes. Le ciblage est un plan à reporter dans les régies, non une géorestriction. Conversion : demande de contact persistée, uniquement si le lien CTA mène à /contact, avec consentement, attribution déclarative non probante. Aucun suivi des ventes. Migration 0005 requise.
+
+## Web Push (opt-in)
+Migration 0006. Service désactivé par défaut. Configurer une application OneSignal dédiée aux annonces volontaires du domaine canonique HTTPS, sans prompt automatique ni import de contacts ; créer un segment exclusivement opt-in. Renseigner JP_PUSH_APP_ID, JP_PUSH_API_KEY (secret serveur) et JP_PUSH_OPTIN_SEGMENT, puis JP_PUSH_ENABLED=1 uniquement en recette. Vérifier désabonnement, permissions et coûts avant activation production. Le worker OneSignal est isolé sous /push/onesignal/. Envoi manuel unique d’une campagne active, confirmation explicite, verrou atomique ; toute réponse incertaine bloque le renvoi automatique. Vérifier le résultat dans le fournisseur. Sources: https://documentation.onesignal.com/docs/en/onesignal-service-worker et https://documentation.onesignal.com/reference/push-notification.

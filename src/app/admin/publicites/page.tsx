@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { desc, eq, sql } from "drizzle-orm";
 import Image from "next/image";
+import { pushConfig } from "@/server/services/campaign-push";
+import { dispatchCampaignPush } from "@/server/actions/admin/campaign-push";
 import { CampaignDistribution } from "@/components/admin/campaign-distribution";
 import { SITE_URL } from "@/lib/seo";
 import { mediaUrl } from "@/lib/utils";
@@ -70,6 +72,7 @@ export default async function CampaignAdmin({ searchParams }: { searchParams: Pr
       <Panel title="Diffusion et résultats" text="Les liens attribuent les visites consenties à un canal déclaré, sans suivi intersite.">
         <p className="mb-4 text-sm text-copy">Budget prévu : {(e.plannedBudgetCents/100).toLocaleString("fr-FR")} {e.budgetCurrency} · Pays : {e.targetCountries||"Tous"} · Zones : {e.targetCities||"Toutes"}</p>
         {campaignState(e)==="Active" ? <div className="space-y-4"><CampaignShare id={e.id} title={e.title} origin={SITE_URL}/><CampaignDistribution id={e.id} origin={SITE_URL}/></div> : <p className="text-sm text-copy">La campagne doit être active pour être partagée.</p>}
+        <div className="mt-5 space-y-3 border-t pt-4"><h3 className="font-semibold">Notifications Web Push</h3><p className="text-sm text-copy">État fournisseur : {e.pushStatus}. Envoi unique, réservé aux abonnés volontaires. Une pause de campagne ne retire pas les notifications déjà livrées.</p>{pushConfig().enabled && campaignState(e)==="Active" && e.pushStatus==="not_sent" ? <ResourceForm action={dispatchCampaignPush.bind(null,e.id)} submitLabel="Envoyer la notification" fields={[{name:"confirm",type:"checkbox",label:"Je confirme l’envoi aux abonnés publicitaires volontaires."}]}/> : <p className="text-xs text-muted">Envoi indisponible : configuration requise, campagne inactive ou tentative déjà enregistrée.</p>}</div>
         <div className="mt-5"><DataTable head={["Canal","Vues","Clics","Demandes","Clics / vues"]} empty="Aucun événement mesuré.">{channels.map(c=><tr key={c.source}><td>{c.source}</td><td>{c.views}</td><td>{c.clicks}</td><td>{c.conversions}</td><td>{campaignCtr(c.views,c.clicks)}</td></tr>)}</DataTable></div>
       </Panel>
     </div>}

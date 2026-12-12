@@ -547,10 +547,6 @@
 }
 #main-content .jp-action.jp-action-primary:hover { background: var(--color-brand-700); }
 
-.jp-admin-workspace .jp-admin-desktop-sidebar { border-color: var(--jp-rule); background: var(--jp-surface-tint); }
-.jp-admin-workspace .jp-admin-welcome { border-color: var(--jp-rule); }
-.jp-admin-workspace .jp-admin-panel { border-color: var(--jp-rule); }
-.jp-admin-workspace nav a[aria-current="page"] { box-shadow: inset 3px 0 var(--primary); color: var(--primary); }
 
 @media (prefers-reduced-motion: reduce) {
   #mobile-drawer.jp-mobile-panel[data-state] { animation: none; }

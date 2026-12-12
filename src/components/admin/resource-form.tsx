@@ -75,14 +75,13 @@ export function ResourceForm({ action, fields, submitLabel = "Enregistrer", chil
     <form action={formAction} className="jp-admin-resource-form min-w-0 space-y-5" key={version}>
       {state.status === "error" ? <Alert tone="danger">{state.message} {fields.some(f => f.type === "file") ? "Si nécessaire, sélectionnez de nouveau le fichier." : ""}</Alert> : null}
       {state.status === "success" ? <Alert tone="success">{state.message}</Alert> : null}
-      <div className="space-y-6">
+      {groups.length ? <div className="space-y-5">
         {groups.map(({ name, fields: groupFields }, index) => (
           <section key={name ?? `unfiled-${index}`}
             className={name ? "jp-admin-settings-group" : "min-w-0"}
             aria-labelledby={name ? `jp-settings-heading-${index}` : undefined}>
             {name ? (
               <header className="jp-admin-settings-group-header">
-                <span className="jp-admin-settings-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                 <h2 id={`jp-settings-heading-${index}`} className="text-base font-semibold text-ink">{name}</h2>
               </header>
             ) : null}
@@ -91,9 +90,9 @@ export function ResourceForm({ action, fields, submitLabel = "Enregistrer", chil
             </div>
           </section>
         ))}
-      </div>
+      </div> : null}
       {children}
-      <div className="jp-admin-form-actions flex flex-wrap justify-end border-t pt-5"><SubmitButton><Save /> {submitLabel}</SubmitButton></div>
+      <div className="jp-admin-form-actions"><SubmitButton><Save /> {submitLabel}</SubmitButton></div>
     </form>
   );
 }

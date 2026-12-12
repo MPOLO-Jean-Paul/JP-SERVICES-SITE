@@ -23,7 +23,7 @@ export default async function NewsletterAdminPage() {
   ]);
   return (
     <AdminPage title="Newsletter" text="Abonnés et thèmes choisis. Exportez la liste au format CSV pour votre outil d’envoi." actions={<a href="/admin/newsletter/export" className={buttonVariants({ variant: "outline" })}><Download /> Exporter en CSV</a>}>
-      <div className="grid gap-4 sm:grid-cols-2"><StatCard icon={Mail} label="Abonnés actifs" value={Number(actifs[0]?.c ?? 0)} tone="success" /><StatCard icon={UserMinus} label="Désinscrits" value={Number(desinscrits[0]?.c ?? 0)} /></div>
+      <div className="grid gap-4 sm:grid-cols-2"><StatCard icon={Mail} label="Abonnés actifs" value={Number(actifs[0]?.c ?? 0)} /><StatCard icon={UserMinus} label="Désinscrits" value={Number(desinscrits[0]?.c ?? 0)} /></div>
       <Panel>
         <DataTable head={["E-mail", "Thèmes", "Statut", "Inscription", ""]} empty="Aucun abonné.">
           {rows.map((r) => <tr key={r.id}><td className="font-medium">{r.email}</td><td className="text-xs text-copy">{r.themes.split(",").filter(Boolean).map((t) => NEWSLETTER_THEMES[t as keyof typeof NEWSLETTER_THEMES] ?? t).join(", ")}</td><td>{r.statut === "actif" ? <Badge tone="success">Actif</Badge> : <Badge>Désinscrit</Badge>}</td><td className="whitespace-nowrap text-xs text-muted">{formatDateTime(r.dateInscription)}</td><td className="text-right"><DeleteButton action={deleteSubscriberAction.bind(null, r.id)} label="" title={`Supprimer ${r.email} ?`} /></td></tr>)}

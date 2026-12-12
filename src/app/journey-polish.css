@@ -187,58 +187,9 @@ html[data-theme="dark"] {
   .jp-course-accordion summary strong { flex-basis: calc(100% - 40px); }
   .jp-course-enroll-facts { grid-template-columns: minmax(0, 1fr); }
 }
-/* Console : hiérarchie lisible, cartes cohérentes, menu accessible. */
-.jp-admin-desktop-sidebar, .jp-admin-page, .jp-admin-panel { min-width: 0; }
-.jp-admin-panel, .jp-admin-stat { border-color: var(--jp-journey-edge); box-shadow: var(--jp-journey-shadow); }
-.jp-admin-panel { border-radius: 19px; overflow: hidden; }
-.jp-admin-stat { border-radius: 16px; }
-.jp-admin-panel .table-jp th { white-space: nowrap; }
-.jp-admin-panel .table-jp td { overflow-wrap: anywhere; }
-.jp-admin-page .jp-admin-stat:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
-@media (max-width: 639px) { .jp-admin-panel { border-radius: 16px; } }
-@media (max-width: 359px) {
-  .jp-admin-page .jp-admin-stat { padding: 12px; }
-  .jp-admin-page .jp-admin-stat .icon-box { width: 35px; height: 35px; }
-}
 @media (prefers-reduced-motion: reduce) {
   .jp-course-tabs .jp-course-tab, .jp-course-accordion summary { transition: none !important; }
 }
-
-/* JP-Services : groupes de réglages et formulaire d'administration plus intuitifs. */
-.jp-admin-settings-panel .jp-admin-resource-form { max-width: 1120px; margin-inline: auto; }
-.jp-admin-settings-group {
-  min-width: 0;
-  padding: clamp(15px, 2.4vw, 24px);
-  border: 1px solid var(--jp-journey-edge);
-  border-radius: 18px;
-  background: var(--canvas-soft);
-}
-.jp-admin-settings-group-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-  padding-bottom: 13px;
-  border-bottom: 1px solid var(--line);
-}
-.jp-admin-settings-index {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 34px; height: 34px;
-  border-radius: 11px;
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-size: 12px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.jp-admin-settings-group .field { min-height: 44px; border-radius: 11px; }
-.jp-admin-settings-group .label { overflow-wrap: anywhere; }
-.jp-admin-form-actions { position: relative; }
-.jp-admin-search .field { border-radius: 11px; }
-.jp-admin-search :is(input, button):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 /* Public : formulaires nets, tap targets confortables, réponses explicites. */
 .jp-public-form-panel {
@@ -275,12 +226,10 @@ html[data-theme="dark"] {
 .jp-legal-section { min-width: 0; overflow-wrap: anywhere; }
 .jp-legal-section + .jp-legal-section { padding-top: 12px; border-top: 1px solid var(--line); }
 @media (max-width: 639px) {
-  .jp-admin-settings-group { padding: 15px; border-radius: 15px; }
   .jp-public-form-panel { border-radius: 16px; }
   .jp-public-form :is(button[type="submit"]) { min-height: 46px; }
   .jp-help-topic { padding-inline: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .jp-public-form .field, .jp-help-chevron, .jp-legal-anchor,
-  .jp-admin-search .field { transition: none !important; }
+  .jp-public-form .field, .jp-help-chevron, .jp-legal-anchor { transition: none !important; }
 }

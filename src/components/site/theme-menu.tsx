@@ -6,7 +6,7 @@ import { MaterialIcon } from "@/components/ui/material-symbol";
 import { Menu, MenuContent, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@/components/ui/dropdown";
 import { cn } from "@/lib/utils";
 
-export function ThemeMenu({ className }: { className?: string }) {
+export function ThemeMenu({ className, portalContainer }: { className?: string; portalContainer?: HTMLElement | null }) {
   const t = useTranslations("nav");
   const { theme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
@@ -22,7 +22,7 @@ export function ThemeMenu({ className }: { className?: string }) {
           <MaterialIcon name="contrast" size={21} />
         </button>
       </MenuTrigger>
-      <MenuContent>
+      <MenuContent portalContainer={portalContainer}>
         <MenuLabel>{t("theme")}</MenuLabel>
         <MenuRadioGroup value={mounted ? theme : undefined} onValueChange={setTheme}>
           {items.map(({ value, label, text, icon }) => (

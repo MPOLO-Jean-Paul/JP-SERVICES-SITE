@@ -7,9 +7,9 @@ export const MenuTrigger = Dropdown.Trigger;
 export const MenuSeparator = (props: React.ComponentProps<typeof Dropdown.Separator>) => <Dropdown.Separator className="my-1.5 h-px bg-line" {...props} />;
 export const MenuLabel = (props: React.ComponentProps<typeof Dropdown.Label>) => <Dropdown.Label className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted" {...props} />;
 
-export function MenuContent({ className, ...props }: React.ComponentProps<typeof Dropdown.Content>) {
+export function MenuContent({ className, portalContainer, ...props }: React.ComponentProps<typeof Dropdown.Content> & { portalContainer?: HTMLElement | null }) {
   return (
-    <Dropdown.Portal>
+    <Dropdown.Portal container={portalContainer}>
       <Dropdown.Content
         sideOffset={10}
         align="end"

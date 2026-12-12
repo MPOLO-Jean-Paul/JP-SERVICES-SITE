@@ -1,4 +1,6 @@
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
+import { CampaignBanner } from "@/components/site/campaign-banner";
 import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
 import { CookieConsent } from "@/components/site/cookie-consent";
@@ -19,6 +21,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         </div>
       )}
       <SiteHeader />
+      <Suspense fallback={null}><CampaignBanner /></Suspense>
       <SiteMotion />
       <main id="main-content" className="jp-public-main flex-1">
         {children}

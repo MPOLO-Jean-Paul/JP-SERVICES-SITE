@@ -1,0 +1,19 @@
+import { describe, expect, it } from "vitest";
+import { campaignHref, campaignState, campaignToday, validCampaignDate } from "@/lib/campaigns";
+describe("campagnes publicitaires", () => {
+  it("n’autorise que les chemins internes et les destinations HTTPS sûres", () => {
+    expect(campaignHref("/services?ref=ad")).toBe("/services?ref=ad");
+    expect(campaignHref("https://example.com/offre")).toBe("https://example.com/offre");
+    for (const href of ["javascript:alert(1)", "//example.com", "/\\example.com", "http://example.com", "https://user:pass@example.com", "data:text/html,abc"]) expect(campaignHref(href)).toBeNull();
+  });
+  it("respecte les dates inclusives et les états de publication", () => {
+    expect(campaignToday(new Date("2026-12-12T22:00:00Z"))).toBe("2026-12-13");
+    expect(validCampaignDate("2026-02-30")).toBe(false);
+    expect(validCampaignDate("2028-02-29")).toBe(true);
+    const c = {status:"published",startsOn:"2026-12-12",endsOn:"2026-12-15"};
+    expect(campaignState(c,"2026-12-11")).toBe("Programmée");
+    expect(campaignState(c,"2026-12-15")).toBe("Active");
+    expect(campaignState(c,"2026-12-16")).toBe("Terminée");
+    expect(campaignState({...c,status:"paused"},"2026-12-13")).toBe("En pause");
+  });
+});

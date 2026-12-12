@@ -22,6 +22,13 @@
       "when": 1797013136961,
       "tag": "0002_contact_notification_state",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797075600000,
+      "tag": "0003_ad_campaigns",
+      "breakpoints": true
     }
   ]
 }

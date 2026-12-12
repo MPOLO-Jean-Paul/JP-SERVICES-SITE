@@ -1,9 +1,10 @@
 import { db, schema } from "@/server/db";
 import { SITE_URL } from "@/lib/seo";
+import { listActiveCampaigns } from "@/server/services/campaigns";
 import { inArray } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
-const PUBLIC_PATHS = ["/","/services","/formations","/formations-en-ligne","/logiciels","/scolia","/projets","/forum","/actualites","/partenariat","/a-propos","/contact","/aide","/solution-digitale","/produits","/conditions","/confidentialite","/cookies"];
+const PUBLIC_PATHS = ["/","/services","/formations","/formations-en-ligne","/logiciels","/scolia","/projets","/forum","/actualites","/annonces","/partenariat","/a-propos","/contact","/aide","/solution-digitale","/produits","/conditions","/confidentialite","/cookies"];
 type Entry = { url: string };
 const escapeXml = (value: string) => value.replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[char]!);
 
@@ -20,15 +21,16 @@ export async function GET() {
   const entries: Entry[] = preview ? [] : PUBLIC_PATHS.map(path => ({ url: SITE_URL + path }));
   let complete = !preview;
   if (!preview) {
-    const [formations, actualites, posts, projets] = await Promise.all([
+    const [formations, actualites, posts, projets, campaigns] = await Promise.all([
       bounded(async () => await db.select({ id: schema.formations.id }).from(schema.formations)),
       bounded(async () => await db.select({ id: schema.actualites.id }).from(schema.actualites)),
       bounded(async () => await db.select({ id: schema.posts.id }).from(schema.posts)),
       bounded(async () => await db.select({ id: schema.projets.id }).from(schema.projets).where(inArray(schema.projets.statut, ["valide", "approuve"]))),
+      bounded(() => listActiveCampaigns(500)),
     ]);
-    complete = [formations, actualites, posts, projets].every(rows => rows !== null);
+    complete = [formations, actualites, posts, projets, campaigns].every(rows => rows !== null);
     // Creation/publication timestamps are not guaranteed to reflect subsequent edits.
-    for (const [prefix, rows] of [["formations", formations], ["actualites", actualites], ["forum", posts], ["projets", projets]] as const) {
+    for (const [prefix, rows] of [["formations", formations], ["actualites", actualites], ["forum", posts], ["projets", projets], ["annonces", campaigns]] as const) {
       for (const row of rows ?? []) entries.push({ url: SITE_URL + "/" + prefix + "/" + row.id });
     }
   }

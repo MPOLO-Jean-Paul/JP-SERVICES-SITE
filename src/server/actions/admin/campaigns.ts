@@ -1,0 +1,49 @@
+"use server";
+import { and, eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { db, schema } from "@/server/db";
+import { storeUpload, deleteUpload, UploadError } from "@/server/storage";
+import { CAMPAIGN_STATUSES, campaignHref, validCampaignDate } from "@/lib/campaigns";
+import type { FormState } from "@/server/actions/contact";
+import { audit, fail, fileOrNull, ok, requireAdminAction, str } from "./_helpers";
+
+export async function saveCampaignAction(id: number | null, _prev: FormState, fd: FormData): Promise<FormState> {
+  await requireAdminAction();
+  if (process.env.JP_PREVIEW_MODE === "1") return fail("Publication indisponible en démonstration.");
+  const title = str(fd, "title", 160), body = str(fd, "body", 4000), cta = str(fd, "cta", 60);
+  const destination = campaignHref(str(fd, "destination", 501));
+  const status = str(fd, "status", 20), startsOn = str(fd, "starts_on", 11), endsOn = str(fd, "ends_on", 11) || null;
+  if (title.length < 3 || body.length < 10 || !cta || !destination || destination.length > 500) return fail("Renseignez le titre, le texte, le bouton et un lien interne ou HTTPS valide.", fd);
+  if (!CAMPAIGN_STATUSES.some(s => s === status) || !validCampaignDate(startsOn) || (endsOn && (!validCampaignDate(endsOn) || endsOn < startsOn))) return fail("Vérifiez le statut et les dates de diffusion.", fd);
+  const c = schema.adCampaigns;
+  let uploaded: string | undefined;
+  let savedId: number;
+  try {
+    const current = id === null ? null : (await db.select().from(c).where(eq(c.id, id)).limit(1))[0];
+    if (id !== null && !current) return fail("Campagne introuvable.", fd);
+    const file = fileOrNull(fd, "image");
+    if (file) uploaded = await storeUpload(file, "image", "campagnes");
+    const image = uploaded ?? current?.image ?? "";
+    const data = { title, body, cta, destination, status, startsOn, endsOn, image, updatedAt: new Date() };
+    const [saved] = current ? await db.update(c).set(data).where(and(eq(c.id, current.id), eq(c.updatedAt, current.updatedAt))).returning({ id: c.id }) : await db.insert(c).values(data).returning({ id: c.id });
+    if (!saved) {
+      await deleteUpload(uploaded);
+      return fail("Campagne modifiée entre-temps. Rechargez la page.", fd);
+    }
+    savedId = saved.id;
+    if (current && current.image !== image) await deleteUpload(current.image);
+  } catch (error) {
+    if (uploaded) {
+      const referenced = await db.select({ id: c.id }).from(c).where(eq(c.image, uploaded)).limit(1).catch(() => null);
+      if (referenced?.length === 0) await deleteUpload(uploaded);
+    }
+    return fail(error instanceof UploadError ? error.message : "Enregistrement impossible. Réessayez.", fd);
+  }
+  await audit(id === null ? "campaign.create" : "campaign.update", "campaign:" + savedId, { status });
+  revalidatePath("/admin/publicites");
+  revalidatePath("/annonces");
+  revalidatePath("/annonces/" + savedId);
+  revalidatePath("/", "layout");
+  revalidatePath("/sitemap.xml");
+  return ok("Campagne enregistrée.");
+}

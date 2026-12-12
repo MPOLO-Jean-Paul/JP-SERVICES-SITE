@@ -7,6 +7,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: "/admin/abonnements", label: "Abonnements et notifications", icon: "bell", group: "Catalogue", description: "Alertes envoyées aux inscrits" },
   { href: "/admin/live", label: "Formations en ligne", icon: "video", group: "Catalogue", description: "Sessions de visioconférence" },
   { href: "/admin/logiciels", label: "Logiciels", icon: "download", group: "Contenus", description: "Médiathèque et catégories" },
+  { href: "/admin/publicites", label: "Annonces et publicités", icon: "newspaper", group: "Contenus", description: "Campagnes, programmation et diffusion" },
   { href: "/admin/actualites", label: "Actualités", icon: "newspaper", group: "Contenus", description: "Articles et médias" },
   { href: "/admin/produits", label: "Produits", icon: "boxes", group: "Contenus", description: "Inventaire et prestations" },
   { href: "/admin/projets", label: "Projets", icon: "folder-kanban", group: "Communauté", description: "Analyse des projets soumis" },

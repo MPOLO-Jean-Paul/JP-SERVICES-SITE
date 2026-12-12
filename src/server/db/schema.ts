@@ -437,3 +437,17 @@ export type Post = typeof posts.$inferSelect;
 export type Produit = typeof produits.$inferSelect;
 export type MembreEquipe = typeof equipe.$inferSelect;
 
+
+export const adCampaigns = pgTable("ad_campaigns", {
+  id: id(),
+  title: varchar("title", { length: 160 }).notNull(),
+  body: text("body").notNull(),
+  destination: varchar("destination", { length: 500 }).notNull(),
+  cta: varchar("cta", { length: 60 }).notNull(),
+  image: varchar("image", { length: 500 }).notNull().default(""),
+  status: varchar("status", { length: 20 }).notNull().default("draft"),
+  startsOn: date("starts_on", { mode: "string" }).notNull(),
+  endsOn: date("ends_on", { mode: "string" }),
+  createdAt: created("created_at"),
+  updatedAt: created("updated_at"),
+}, (t) => [index("idx_ad_campaigns_status_start").on(t.status, t.startsOn)]);

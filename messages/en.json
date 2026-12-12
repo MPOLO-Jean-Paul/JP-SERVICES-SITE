@@ -232,6 +232,25 @@
     "seeAllResults": "See all results"
   },
   "auth": {
+    "mfa": {
+      "verifyTitle": "Security verification",
+      "enrollTitle": "Set up two-factor authentication",
+      "authorizeIntro": "Enter the enrollment code provided by the person who manages your access.",
+      "enrollIntro": "In your authenticator app, add a JP Services account using the key below. Then enter the six-digit code it displays.",
+      "verifyIntro": "Enter your authenticator code or a backup code. If you lost both, contact the person who manages your access.",
+      "manualKey": "Setup key (time-based code)",
+      "backupTitle": "Backup codes",
+      "backupHint": "Keep these codes somewhere safe away from this device. Each code works once.",
+      "savedCodes": "I saved my backup codes",
+      "enrollmentCode": "Enrollment code",
+      "totpCode": "Six-digit code",
+      "factorCode": "Authenticator or backup code",
+      "continue": "Verify and continue",
+      "back": "Back to sign in",
+      "invalid": "The code is incorrect or the request expired. Check the code or sign in again.",
+      "unavailable": "Verification is temporarily unavailable.",
+      "expired": "Your verification expired. Sign in again to start a new request."
+    },
     "admin": {
       "loginTitle": "Administrator sign-in",
       "loginIntro": "Sign in to open the JP-Services console.",

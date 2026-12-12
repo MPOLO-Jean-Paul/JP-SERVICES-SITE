@@ -8,7 +8,7 @@ import { TooltipProvider } from "@radix-ui/react-tooltip";
 // Les notifications (sonner) se chargent quand le navigateur est disponible, hors du chemin critique.
 const Toaster = dynamic(() => import("sonner").then((m) => m.Toaster), { ssr: false });
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({ children, nonce }: { children: React.ReactNode; nonce?: string }) {
   const [idle, setIdle] = useState(false);
   const locale = useLocale();
   useEffect(() => { document.documentElement.lang = locale; }, [locale]);
@@ -18,7 +18,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     return () => (window.cancelIdleCallback ?? window.clearTimeout)(id as number);
   }, []);
   return (
-    <ThemeProvider attribute="data-theme" defaultTheme="system" enableSystem storageKey="jp-theme" disableTransitionOnChange>
+    <ThemeProvider nonce={nonce} attribute="data-theme" defaultTheme="system" enableSystem storageKey="jp-theme" disableTransitionOnChange>
       <TooltipProvider delayDuration={250}>{children}</TooltipProvider>
       {idle ? <Toaster position="bottom-right" richColors closeButton toastOptions={{ classNames: { toast: "font-sans" } }} /> : null}
     </ThemeProvider>

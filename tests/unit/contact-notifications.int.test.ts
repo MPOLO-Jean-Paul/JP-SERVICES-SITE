@@ -18,6 +18,7 @@ vi.mock("@/env", async (load) => {
 const fixture = { nom: "Contact fictif", email: "test@example.test", sujet: "Devis fictif", message: "Demande synthétique réservée au test." };
 const isolated = [
   "postgres://jp:jp_ci_password@127.0.0.1:5432/jpservices",
+  "postgres://jp:jp_ci_password@127.0.0.1:55432/jpservices_unit",
   "postgres://jp:jp_audit_local@127.0.0.1:5542/jp_audit",
   "postgres://jp:jp_audit_local@127.0.0.1:5542/jp_audit_unit",
 ].includes(process.env.DATABASE_URL ?? "");

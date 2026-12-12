@@ -63,3 +63,6 @@ export function campaignContactHref(href: string | null,id:number,source:Campaig
   url.searchParams.set("utm_source",source);
   return url.pathname + url.search + url.hash;
 }
+
+export const campaignImageUrl = (id: number) => `/api/campaigns/image/${id}`;
+export const campaignPreviewImageUrl = (id: number) => `/api/admin/campaigns/image/${id}`;

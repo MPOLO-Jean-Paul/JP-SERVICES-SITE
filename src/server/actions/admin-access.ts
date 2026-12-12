@@ -36,5 +36,5 @@ export async function adminAccessAction(_state: AuthState, formData: FormData): 
     console.error("admin-access: database operation failed");
     return { error: t("unavailable") };
   }
-  redirect("/admin/connexion?actif=1");
+  redirect("/connexion?actif=1");
 }

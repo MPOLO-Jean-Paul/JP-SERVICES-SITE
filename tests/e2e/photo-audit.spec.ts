@@ -1,10 +1,8 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import sharp from "sharp";
-import { acceptCookies, ADMIN, login } from "./helpers";
+import { acceptCookies, isolatedDatabases, loginTestAdmin } from "./helpers";
 
-const auditDatabase = "postgres://jp:jp_audit_local@127.0.0.1:5542/jp_audit";
-const ciDatabase = "postgres://jp:jp_ci_password@127.0.0.1:5432/jpservices";
 const database = process.env.DATABASE_URL ?? "";
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 const local = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(baseURL);
@@ -20,10 +18,10 @@ async function syntheticPng(width: number, height: number) {
 }
 
 test("photos d’actualité et d’équipe : plus de 1 Mio, refus et remplacement", async ({ page, request }, info) => {
-  test.skip(!local || ![auditDatabase, ciDatabase].includes(database), "PostgreSQL éphémère et navigateur local uniquement");
+  test.skip(!local || !isolatedDatabases.includes(database), "PostgreSQL éphémère et navigateur local uniquement");
   await page.setViewportSize({ width: 390, height: 844 });
   await acceptCookies(page);
-  await login(page, ADMIN.email, ADMIN.password, "/admin/connexion");
+  await loginTestAdmin(page);
   await expect(page).toHaveURL(/\/admin$/);
   const medium = await syntheticPng(800, 540);
   const large = await syntheticPng(1000, 700);
@@ -71,7 +69,7 @@ test("photos d’actualité et d’équipe : plus de 1 Mio, refus et remplacemen
         await details.fill("Échec SQL synthétique");
         await page.locator(file).setInputFiles({ name: "sql-refus.png", mimeType: "image/png", buffer: large });
         await submit("Enregistrer").click();
-        await expect(page.getByRole("alert").filter({ hasText: /Impossible d’enregistrer/ })).toBeVisible();
+        await expect(page.getByRole("alert").filter({ hasText: member ? /La base de données n’a pas confirmé l’enregistrement/ : /Impossible d’enregistrer/ })).toBeVisible();
         await expect(details).toHaveValue("Échec SQL synthétique");
         expect((await read())[0]?.key).toBe(original.key);
         expect((await request.get("/" + original.key)).ok()).toBe(true);

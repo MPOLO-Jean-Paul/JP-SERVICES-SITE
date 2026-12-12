@@ -31,7 +31,7 @@ function getTransporter(): Transporter {
   return transporter;
 }
 
-export type MailMessage = { to: string; subject: string; html: string; text: string; replyTo?: string };
+export type MailMessage = { to: string; subject: string; html: string; text: string; replyTo?: string; sensitive?: boolean };
 
 /**
  * Envoie un e-mail transactionnel. Sans messagerie configurée (développement), le message est
@@ -40,7 +40,7 @@ export type MailMessage = { to: string; subject: string; html: string; text: str
 export async function sendMail(message: MailMessage): Promise<boolean> {
   const delivery = configuredMailTransport();
   if (!delivery) {
-    if (env.NODE_ENV !== "production") {
+    if (env.NODE_ENV !== "production" && !message.sensitive) {
       console.info(`[mail:dev] → ${message.to}\nSujet : ${message.subject}\n${message.text}\n`);
     }
     return false;

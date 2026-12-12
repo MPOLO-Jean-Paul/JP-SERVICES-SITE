@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -28,9 +28,11 @@ function hashToken(token: string) {
   return createHash("sha256").update(token + env.APP_SECRET).digest("hex");
 }
 
-function adminCredential(passwordHash: string) {
-  return createHash("sha256").update(passwordHash).digest("hex");
+function adminCredential(passwordHash: string, totpSecret: string) {
+  return createHmac("sha256", env.APP_SECRET).update(JSON.stringify(["admin-mfa-v1", passwordHash, totpSecret])).digest("hex");
 }
+
+export type SessionTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 async function requestMeta() {
   const h = await headers();
@@ -39,24 +41,45 @@ async function requestMeta() {
   return { ip: ip.trim().slice(0, 45), userAgent: (h.get("user-agent") ?? "").slice(0, 255) };
 }
 
-/**
- * Crée une session serveur et dépose le cookie HttpOnly.
- * `persistent: false` (« Rester connecté » décoché) : cookie de session effacé à la fermeture
- * du navigateur, et session serveur limitée à 12 heures.
- */
+/** La ligne utilisateur est verrouillée pendant l’émission d’une session. */
 export async function createSession(
   userId: number,
-  { persistent = true, adminPasswordHash }: { persistent?: boolean; adminPasswordHash?: string } = {},
+  options: { persistent?: boolean; passwordHash: string } | { googleId: string },
 ) {
+  const user = schema.users;
+  const remember = "persistent" in options ? options.persistent ?? true : true;
+  const session = await db.transaction(async (tx) => {
+    const [row] = await tx.select().from(user).where(eq(user.id, userId)).for("update");
+    if (!row || row.isActive !== 1 || row.role === "admin") return null;
+    if ("passwordHash" in options ? options.passwordHash !== row.motDePasse : options.googleId !== row.googleId) return null;
+    return insertSession(tx, userId, remember, null);
+  });
+  if (!session) return false;
+  await setSessionCookie(session);
+  return true;
+}
+
+export async function insertVerifiedAdminSession(
+  tx: SessionTransaction,
+  userId: number,
+  passwordHash: string,
+  totpSecret: string,
+) {
+  return insertSession(tx, userId, false, adminCredential(passwordHash, totpSecret));
+}
+
+async function insertSession(tx: SessionTransaction, userId: number, remember: boolean, credential: string | null) {
   const token = randomBytes(32).toString("base64url");
   const meta = await requestMeta();
-  const remember = persistent && !adminPasswordHash;
-  const ttl = adminPasswordHash ? ADMIN_TTL_MS : remember ? SESSION_TTL_MS : 12 * 60 * 60 * 1000;
+  const ttl = credential ? ADMIN_TTL_MS : remember ? SESSION_TTL_MS : 12 * 60 * 60 * 1000;
   const expiresAt = new Date(Date.now() + ttl);
-  const credential = adminPasswordHash ? adminCredential(adminPasswordHash) : null;
-  await db.insert(schema.sessions).values({
+  await tx.insert(schema.sessions).values({
     id: hashToken(token), userId, userAgent: meta.userAgent, ipAddress: meta.ip, expiresAt, adminCredential: credential,
   });
+  return { token, expiresAt, remember };
+}
+
+export async function setSessionCookie({ token, expiresAt, remember }: Awaited<ReturnType<typeof insertSession>>) {
   const jar = await cookies();
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
@@ -65,7 +88,6 @@ export async function createSession(
     path: "/",
     ...(remember ? { expires: expiresAt } : {}),
   });
-  // Nettoyage opportuniste des sessions expirées.
   if (Math.random() < 0.05) await db.delete(schema.sessions).where(lt(schema.sessions.expiresAt, new Date())).catch(() => {});
 }
 
@@ -90,6 +112,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
     .select({
       adminCredential: schema.sessions.adminCredential,
       adminPasswordHash: sql<string | null>`CASE WHEN ${schema.users.role} = 'admin' THEN ${schema.users.motDePasse} END`,
+      adminTotpSecret: schema.users.adminTotpSecret,
       createdAt: schema.sessions.createdAt,
       lastSeenAt: schema.sessions.lastSeenAt,
       user: {
@@ -112,9 +135,9 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const isAdmin = row.user.role === "admin";
   if (isAdmin) {
     const credential = row.adminCredential;
-    if (!row.adminPasswordHash || !credential || !/^[a-f0-9]{64}$/.test(credential)
+    if (!row.adminPasswordHash || !row.adminTotpSecret || !env.ADMIN_MFA_KEY || !credential || !/^[a-f0-9]{64}$/.test(credential)
       || Date.now() - row.createdAt.getTime() >= ADMIN_TTL_MS
-      || !timingSafeEqual(Buffer.from(credential), Buffer.from(adminCredential(row.adminPasswordHash)))) return null;
+      || !timingSafeEqual(Buffer.from(credential), Buffer.from(adminCredential(row.adminPasswordHash, row.adminTotpSecret)))) return null;
   } else if (row.adminCredential) {
     return null;
   }
@@ -141,7 +164,7 @@ export async function requireUser(returnTo?: string): Promise<SessionUser> {
 
 export async function requireAdmin(): Promise<SessionUser> {
   const user = await getCurrentUser();
-  if (!user) redirect("/admin/connexion");
+  if (!user) redirect("/connexion");
   if (!user.isAdmin) redirect("/?acces=refuse");
   return user;
 }

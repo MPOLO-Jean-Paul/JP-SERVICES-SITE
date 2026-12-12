@@ -1,3 +1,4 @@
+import { campaignPreviewImageUrl } from "@/lib/campaigns";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { desc, eq, sql } from "drizzle-orm";
@@ -9,7 +10,6 @@ import { pushConfig } from "@/server/services/campaign-push";
 import { dispatchCampaignPush } from "@/server/actions/admin/campaign-push";
 import { CampaignDistribution } from "@/components/admin/campaign-distribution";
 import { SITE_URL } from "@/lib/seo";
-import { mediaUrl } from "@/lib/utils";
 import { AdminPage, DataTable, Panel } from "@/components/admin/ui";
 import { ResourceForm } from "@/components/admin/resource-form";
 import { CampaignShare } from "@/components/site/campaign-share";
@@ -47,7 +47,7 @@ export default async function CampaignAdmin({ searchParams }: { searchParams: Pr
         <ResourceForm key={e?.id ?? "new"} action={saveCampaignAction.bind(null, e?.id ?? null)} resetOnSuccess={!e} fields={[
           { name:"title", label:"Titre", required:true, value:e?.title },
           { name:"body", label:"Message publicitaire", type:"textarea", rows:5, required:true, value:e?.body },
-          { name:"image", label:"Visuel", type:"file", accept:IMAGE_ACCEPT, hint:"Facultatif. Les fichiers téléversés sont des médias publics ; ne joignez aucun document confidentiel." },
+          { name:"image", label:"Visuel", type:"file", accept:IMAGE_ACCEPT, hint:"Facultatif. Seuls les administrateurs peuvent prévisualiser le visuel hors diffusion." },
           { name:"destination", label:"Lien de destination", required:true, value:e?.destination, placeholder:"/services ou https://…" },
           { name:"cta", label:"Texte du bouton", required:true, value:e?.cta ?? "En savoir plus" },
           { name:"objective", label:"Objectif", type:"select", value:e?.objective??"traffic", options:CAMPAIGN_OBJECTIVES.map(value=>({value,label:value==="traffic"?"Trafic":value==="awareness"?"Notoriété":"Demandes de contact"})) },
@@ -75,7 +75,7 @@ export default async function CampaignAdmin({ searchParams }: { searchParams: Pr
     </div>
     {e && <div className="grid gap-5 xl:grid-cols-2">
       <Panel title="Aperçu du dernier enregistrement" text="Cet aperçu est réservé à l’administration. Le lien de destination est désactivé ici.">
-        <article className="card overflow-hidden">{e.image && <Image src={mediaUrl(e.image)} alt="" width={800} height={450} className="aspect-video w-full object-contain" sizes="(min-width: 1024px) 50vw, 100vw"/>}<div className="space-y-3 p-5"><p className="text-xs text-muted">Publicité · JP Services</p><h2 className="h3 break-words">{e.title}</h2><p className="whitespace-pre-wrap break-words text-copy">{e.body}</p><span className="inline-flex rounded-lg bg-primary px-4 py-2 text-white">{e.cta}</span></div></article>
+        <article className="card overflow-hidden">{e.image && <Image unoptimized src={campaignPreviewImageUrl(e.id)} alt="" width={800} height={450} className="aspect-video w-full object-contain" sizes="(min-width: 1024px) 50vw, 100vw"/>}<div className="space-y-3 p-5"><p className="text-xs text-muted">Publicité · JP Services</p><h2 className="h3 break-words">{e.title}</h2><p className="whitespace-pre-wrap break-words text-copy">{e.body}</p><span className="inline-flex rounded-lg bg-primary px-4 py-2 text-white">{e.cta}</span></div></article>
       </Panel>
       <Panel title="Diffusion et résultats" text="Les liens attribuent les visites consenties à un canal déclaré, sans suivi intersite.">
         <Link href={"/admin/publicites/rapports?id="+e.id} className="mb-3 mr-2 inline-flex rounded-lg border px-3 py-2 text-sm font-semibold">Rapport des régies payantes</Link>

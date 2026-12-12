@@ -25,6 +25,8 @@ export const users = pgTable(
     role: varchar("role", { length: 20 }).notNull().default("utilisateur"),
     isActive: smallint("is_active").notNull().default(1),
     photoProfil: varchar("photo_profil", { length: 500 }).notNull().default("images/default-avatar.svg"),
+    adminTotpSecret: text("admin_totp_secret"),
+    adminTotpCounter: fk("admin_totp_counter"),
     resetToken: char("reset_token", { length: 64 }),
     resetExpire: ts("reset_expire"),
     dateInscription: created("date_inscription"),
@@ -391,6 +393,19 @@ export const adminAccessCodes = pgTable("admin_access_codes", {
   fingerprint: char("fingerprint", { length: 64 }).primaryKey(),
   usedAt: created("used_at"),
 });
+
+export const adminMfaChallenges = pgTable("admin_mfa_challenges", {
+  id: char("id", { length: 64 }).primaryKey(),
+  userId: fk("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+  passwordFingerprint: char("password_fingerprint", { length: 64 }).notNull(),
+  enrollment: text("enrollment"),
+  expiresAt: ts("expires_at").notNull(),
+});
+
+export const adminRecoveryCodes = pgTable("admin_recovery_codes", {
+  userId: fk("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  fingerprint: char("fingerprint", { length: 64 }).notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.fingerprint] })]);
 
 /* ───────────── Limitation de débit persistante ───────────── */
 export const rateLimits = pgTable("rate_limits", {

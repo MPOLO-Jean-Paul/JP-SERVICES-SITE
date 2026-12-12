@@ -19,22 +19,6 @@ const securityHeaders = [
   },
 ];
 
-const reportOnlyCsp = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/ https://meet.jit.si",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/",
-  "font-src 'self' https://fonts.gstatic.com",
-  "img-src 'self' data: blob: https:",
-  "media-src 'self' blob: https:",
-  "connect-src 'self' https://accounts.google.com/gsi/ https://meet.jit.si",
-  "frame-src https://accounts.google.com/gsi/ https://meet.jit.si",
-  "worker-src 'self' blob:",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'self'",
-].join("; ");
-
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   experimental: { serverActions: { bodySizeLimit: "8mb" } },
@@ -46,6 +30,7 @@ const nextConfig: NextConfig = {
     unoptimized: process.env.CLOUDFLARE_BUILD === "1",
     formats: ["image/avif", "image/webp"],
     qualities: [75, 90],
+    localPatterns: ["/uploads/**", "/images/**", "/brand/**", "/icons/**", "/illustrations/**", "/_next/static/media/**"].map(pathname => ({ pathname })),
     remotePatterns: [
       { protocol: "https", hostname: "**.r2.dev" },
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
@@ -55,9 +40,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/(.*)",
-        headers: process.env.JP_PREVIEW_MODE === "1" && process.env.JP_CSP_REPORT_ONLY === "1"
-          ? [...securityHeaders, { key: "Content-Security-Policy-Report-Only", value: reportOnlyCsp }]
-          : securityHeaders,
+        headers: securityHeaders,
       },
       ...["services", "learn", "resources", "explore"].flatMap(id => [400, 800].map(width => ({
         source: "/brand/mobile-menu/" + id + "-v2-" + width + ".webp",
@@ -68,6 +51,13 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "Cache-Control", value: "private, no-store" },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+      {
+        source: "/connexion/verification",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "Referrer-Policy", value: "no-referrer" },
         ],
       },
       {

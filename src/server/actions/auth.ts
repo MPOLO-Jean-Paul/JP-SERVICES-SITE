@@ -13,12 +13,13 @@ import { rateLimit } from "@/server/security/rate-limit";
 import { layoutEmail, sendMail, mailDeliveryConfigured } from "@/server/mail/mailer";
 import { safeLocalRedirect } from "@/lib/utils";
 import { env } from "@/env";
+import { memberCodeFingerprint } from "@/lib/member-code";
+import { beginAdminMfa } from "@/server/auth/admin-mfa";
 
 export type AuthState = { error?: string; success?: string; values?: Record<string, string> };
 
 const emailSchema = z.string().trim().toLowerCase().email().max(254);
 const PENDING_COOKIE = "jp_pending_email";
-const sha = (v: string) => createHash("sha256").update(v).digest("hex");
 const sixDigits = () => String(randomInt(0, 1_000_000)).padStart(6, "0");
 
 /**
@@ -40,20 +41,12 @@ function e2eEmailBypass(): boolean {
 async function landingFor(role: string, requested?: string | null) {
   if (role === "admin") return "/admin";
   const safe = safeLocalRedirect(requested, "");
-  if (safe && !safe.startsWith("/connexion") && !safe.startsWith("/inscription")) return safe;
+  if (safe && !/^\/admin(?:[/?#]|$)/.test(safe) && !safe.startsWith("/connexion") && !safe.startsWith("/inscription")) return safe;
   return "/profil";
 }
 
 /* ───────────── Connexion ───────────── */
 export async function loginAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
-  return passwordLogin(formData, false);
-}
-
-export async function adminLoginAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
-  return passwordLogin(formData, true);
-}
-
-async function passwordLogin(formData: FormData, adminOnly: boolean): Promise<AuthState> {
   const t = await getTranslations("auth.errors");
   const email = emailSchema.safeParse(formData.get("email"));
   const password = String(formData.get("mot_de_passe") ?? "");
@@ -70,7 +63,7 @@ async function passwordLogin(formData: FormData, adminOnly: boolean): Promise<Au
   // Le coût de vérification reste comparable pour une adresse inconnue.
   const dummyHash = "$2b$12$P1eTEjRQBU7kAGyKwg7yQuh7JCEVpjJd5IkXK2XjZWt0pJZnrr.D6";
   const ok = await verifyPassword(password, user?.motDePasse ?? dummyHash);
-  if (!user || !ok || user.isActive !== 1 || (adminOnly && user.role !== "admin")) {
+  if (!user || !ok || user.isActive !== 1) {
     return { error: t("invalid"), values: { email: email.data } };
   }
 
@@ -83,10 +76,13 @@ async function passwordLogin(formData: FormData, adminOnly: boolean): Promise<Au
     if (!updated) return { error: t("invalid"), values: { email: email.data } };
     passwordHash = upgraded;
   }
-  await createSession(user.id, {
-    persistent: formData.get("remember") === "on",
-    adminPasswordHash: user.role === "admin" ? passwordHash : undefined,
-  });
+  if (user.role === "admin") {
+    if (!await beginAdminMfa(user.id, passwordHash)) return { error: t("invalid"), values: { email: email.data } };
+    redirect("/connexion/verification");
+  }
+  if (!await createSession(user.id, { persistent: formData.get("remember") === "on", passwordHash })) {
+    return { error: t("invalid"), values: { email: email.data } };
+  }
   redirect(await landingFor(user.role, redirectTo));
 }
 
@@ -128,7 +124,7 @@ export async function googleLoginAction(idToken: string, redirectTo?: string): P
     }
   }
   if (user.role === "admin" || user.isActive !== 1) return { error: t("google") };
-  await createSession(user.id);
+  if (!await createSession(user.id, { googleId: identity.sub })) return { error: t("google") };
   return { redirect: await landingFor(user.role, redirectTo) };
 }
 
@@ -150,11 +146,9 @@ export async function registerAction(_prev: AuthState, formData: FormData): Prom
   const policy = passwordPolicyError(password);
   if (policy) return { error: t(policy), values };
   if (password !== confirm) return { error: t("mismatch"), values };
-  // En production, l'inscription nécessite un transport mail fonctionnel ;
-  // en développement, l'affichage du code dans les journaux reste possible.
   // Uniquement dans la CI GitHub: les tests d'inscription activent les codes
   // directement dans la base éphémère, sans expédier de véritables e-mails.
-  if (env.NODE_ENV === "production" && !mailDeliveryConfigured() && !e2eEmailBypass()) {
+  if (!env.MEMBER_CODE_KEY || (env.NODE_ENV === "production" && !mailDeliveryConfigured() && !e2eEmailBypass())) {
     return { error: t("mailUnavailable"), values };
   }
   const ip = await clientIp();
@@ -167,17 +161,16 @@ export async function registerAction(_prev: AuthState, formData: FormData): Prom
   await db.delete(schema.tempUsers).where(and(eq(schema.tempUsers.email, email.data), lt(schema.tempUsers.dateDemande, cutoff)));
 
   const code = sixDigits();
-  await db.insert(schema.tempUsers).values({ nom, prenom, email: email.data, motDePasse: await hashPassword(password), token: sha(code) });
+  await db.insert(schema.tempUsers).values({ nom, prenom, email: email.data, motDePasse: await hashPassword(password), token: memberCodeFingerprint(env.MEMBER_CODE_KEY, "activation", email.data, code) });
   const jar = await cookies();
   jar.set(PENDING_COOKIE, email.data, { httpOnly: true, sameSite: "lax", secure: env.NODE_ENV === "production", path: "/", maxAge: 1800 });
   let sent = false;
   try {
     const mail = layoutEmail({ title: "Activez votre compte JP-Services", intro: `Bonjour${prenom ? " " + prenom : ""}, voici votre code d'activation. Il expire dans 30 minutes.`, code, ctaLabel: "Activer mon compte", ctaUrl: `${env.APP_URL}/activation?email=${encodeURIComponent(email.data)}` });
-    sent = await sendMail({ to: email.data, subject: "Votre code d'activation JP-Services", ...mail });
-  } catch (error) {
-    console.error("activation mail", error);
+    sent = await sendMail({ sensitive: true, to: email.data, subject: "Votre code d'activation JP-Services", ...mail });
+  } catch {
+    console.error("Échec de l’envoi du code d’activation.");
   }
-  if (env.NODE_ENV !== "production" && !sent) console.info(`[dev] code d'activation pour ${email.data} : ${code}`);
   redirect(`/activation?email=${encodeURIComponent(email.data)}${sent ? "" : "&envoi=0"}`);
 }
 
@@ -188,18 +181,27 @@ export async function activateAction(_prev: AuthState, formData: FormData): Prom
   if (!email.success || code.length !== 6) return { error: t("codeInvalid") };
   if (previewEmailForbidden(email.data)) return { error: t("previewRestricted") };
   const ip = await clientIp();
-  if (!(await rateLimit(`activate:${email.data}:${ip}`, 8, 900))) return { error: (await getTranslations("common"))("tooManyRequests") };
+  if (!(await rateLimit(`activate:${email.data}:${ip}`, 8, 900))
+    || !(await rateLimit(`activate:account:${email.data}`, 12, 900))) {
+    return { error: (await getTranslations("common"))("tooManyRequests") };
+  }
+  if (!env.MEMBER_CODE_KEY) return { error: t("mailUnavailable") };
+  const fingerprint = memberCodeFingerprint(env.MEMBER_CODE_KEY, "activation", email.data, code);
   const cutoff = new Date(Date.now() - 30 * 60_000);
-  const pending = (await db.select().from(schema.tempUsers).where(and(eq(schema.tempUsers.email, email.data), eq(schema.tempUsers.token, sha(code)), gt(schema.tempUsers.dateDemande, cutoff))).limit(1))[0];
-  if (!pending) return { error: t("codeInvalid") };
-  await db.transaction(async (tx) => {
-    await tx.insert(schema.users).values({ nom: pending.nom, prenom: pending.prenom, email: pending.email, motDePasse: pending.motDePasse, photoProfil: pending.photoProfil, isActive: 1, authProvider: "local" });
-    await tx.delete(schema.tempUsers).where(eq(schema.tempUsers.id, pending.id));
+  const user = await db.transaction(async (tx) => {
+    const [pending] = await tx.delete(schema.tempUsers).where(and(
+      eq(schema.tempUsers.email, email.data), eq(schema.tempUsers.token, fingerprint), gt(schema.tempUsers.dateDemande, cutoff),
+    )).returning();
+    if (!pending) return null;
+    const [created] = await tx.insert(schema.users).values({
+      nom: pending.nom, prenom: pending.prenom, email: pending.email, motDePasse: pending.motDePasse,
+      photoProfil: pending.photoProfil, isActive: 1, authProvider: "local",
+    }).onConflictDoNothing().returning({ id: schema.users.id, passwordHash: schema.users.motDePasse });
+    return created ?? null;
   });
+  if (!user) return { error: t("codeInvalid") };
   (await cookies()).delete(PENDING_COOKIE);
-  const user = (await db.select({ id: schema.users.id }).from(schema.users)
-    .where(and(eq(schema.users.email, email.data), ne(schema.users.role, "admin"))).limit(1))[0];
-  if (user) await createSession(user.id);
+  await createSession(user.id, { passwordHash: user.passwordHash });
   redirect("/profil?bienvenue=1");
 }
 
@@ -209,7 +211,7 @@ export async function resendActivationAction(_prev: AuthState, formData: FormDat
   const email = emailSchema.safeParse(formData.get("email"));
   if (!email.success) return { error: errors("emailInvalid") };
   if (previewEmailForbidden(email.data)) return { error: errors("previewRestricted") };
-  if (env.NODE_ENV === "production" && !mailDeliveryConfigured() && !e2eEmailBypass()) {
+  if (!env.MEMBER_CODE_KEY || (env.NODE_ENV === "production" && !mailDeliveryConfigured() && !e2eEmailBypass())) {
     return { error: errors("mailUnavailable") };
   }
   const ip = await clientIp();
@@ -217,22 +219,20 @@ export async function resendActivationAction(_prev: AuthState, formData: FormDat
   const pending = (await db.select().from(schema.tempUsers).where(eq(schema.tempUsers.email, email.data)).limit(1))[0];
   if (pending) {
     const code = sixDigits();
-    await db.update(schema.tempUsers).set({ token: sha(code), dateDemande: new Date() }).where(eq(schema.tempUsers.id, pending.id));
+    await db.update(schema.tempUsers).set({ token: memberCodeFingerprint(env.MEMBER_CODE_KEY, "activation", email.data, code), dateDemande: new Date() }).where(eq(schema.tempUsers.id, pending.id));
     const mail = layoutEmail({ title: "Votre nouveau code d'activation", intro: "Voici votre nouveau code d'activation JP-Services. Il expire dans 30 minutes.", code });
-    const sent = await sendMail({ to: email.data, subject: "Nouveau code d'activation JP-Services", ...mail }).catch(() => false);
-    if (env.NODE_ENV !== "production" && !sent) console.info(`[dev] code d'activation pour ${email.data} : ${code}`);
+    await sendMail({ sensitive: true, to: email.data, subject: "Nouveau code d'activation JP-Services", ...mail }).catch(() => false);
   }
   return { success: ts("activationSent") };
 }
 
 /* ───────────── Mot de passe oublié ───────────── */
 export async function forgotPasswordAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
-  const ts = await getTranslations("auth.success");
   const errors = await getTranslations("auth.errors");
   const email = emailSchema.safeParse(formData.get("email"));
   if (!email.success) return { error: errors("emailInvalid") };
   if (previewEmailForbidden(email.data)) return { error: errors("previewRestricted") };
-  if (env.NODE_ENV === "production" && !mailDeliveryConfigured() && !e2eEmailBypass()) {
+  if (!env.MEMBER_CODE_KEY || (env.NODE_ENV === "production" && !mailDeliveryConfigured() && !e2eEmailBypass())) {
     return { error: errors("mailUnavailable") };
   }
   const ip = await clientIp();
@@ -241,16 +241,14 @@ export async function forgotPasswordAction(_prev: AuthState, formData: FormData)
   if (user) {
     const code = sixDigits();
     const [stored] = await db.update(schema.users)
-      .set({ resetToken: sha(code + email.data), resetExpire: new Date(Date.now() + 20 * 60_000) })
+      .set({ resetToken: memberCodeFingerprint(env.MEMBER_CODE_KEY, "reset", user.id, code), resetExpire: new Date(Date.now() + 20 * 60_000) })
       .where(and(eq(schema.users.id, user.id), eq(schema.users.email, email.data), eq(schema.users.isActive, 1), ne(schema.users.role, "admin")))
       .returning({ id: schema.users.id });
     if (!stored) redirect(`/mot-de-passe/reinitialiser?email=${encodeURIComponent(email.data)}&envoye=1`);
     const mail = layoutEmail({ title: "Réinitialisation de votre mot de passe", intro: `Bonjour${user.prenom ? " " + user.prenom : ""}, utilisez ce code pour définir un nouveau mot de passe. Il expire dans 20 minutes.`, code, ctaLabel: "Choisir un nouveau mot de passe", ctaUrl: `${env.APP_URL}/mot-de-passe/reinitialiser?email=${encodeURIComponent(email.data)}` });
-    const sent = await sendMail({ to: email.data, subject: "Code de réinitialisation JP-Services", ...mail }).catch(() => false);
-    if (env.NODE_ENV !== "production" && !sent) console.info(`[dev] code de réinitialisation pour ${email.data} : ${code}`);
+    await sendMail({ sensitive: true, to: email.data, subject: "Code de réinitialisation JP-Services", ...mail }).catch(() => false);
   }
   redirect(`/mot-de-passe/reinitialiser?email=${encodeURIComponent(email.data)}&envoye=1`);
-  return { success: ts("codeSent") };
 }
 
 export async function resetPasswordAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
@@ -267,11 +265,16 @@ export async function resetPasswordAction(_prev: AuthState, formData: FormData):
   const ip = await clientIp();
   if (!(await rateLimit(`reset:${email.data}:${ip}`, 6, 900))) return { error: (await getTranslations("common"))("tooManyRequests") };
   if (!(await rateLimit(`reset:account:${email.data}`, 10, 900))) return { error: (await getTranslations("common"))("tooManyRequests") };
+  if (!env.MEMBER_CODE_KEY) return { error: t("mailUnavailable") };
+  const [account] = await db.select({ id: schema.users.id }).from(schema.users)
+    .where(and(eq(schema.users.email, email.data), ne(schema.users.role, "admin"), eq(schema.users.isActive, 1))).limit(1);
+  if (!account) return { error: t("codeInvalid") };
+  const fingerprint = memberCodeFingerprint(env.MEMBER_CODE_KEY, "reset", account.id, code);
   const motDePasse = await hashPassword(password);
   const updated = await db.transaction(async (tx) => {
     const [user] = await tx.update(schema.users).set({ motDePasse, resetToken: null, resetExpire: null })
       .where(and(eq(schema.users.email, email.data), ne(schema.users.role, "admin"), eq(schema.users.isActive, 1),
-        eq(schema.users.resetToken, sha(code + email.data)), gt(schema.users.resetExpire, new Date())))
+        eq(schema.users.id, account.id), eq(schema.users.resetToken, fingerprint), gt(schema.users.resetExpire, new Date())))
       .returning({ id: schema.users.id });
     if (!user) return false;
     await tx.delete(schema.sessions).where(eq(schema.sessions.userId, user.id));

@@ -232,6 +232,25 @@
     "seeAllResults": "Voir tous les résultats"
   },
   "auth": {
+    "mfa": {
+      "verifyTitle": "Vérification de sécurité",
+      "enrollTitle": "Configurer la double authentification",
+      "authorizeIntro": "Saisissez le code d’enrôlement remis par la personne responsable de votre accès.",
+      "enrollIntro": "Dans votre application d’authentification, ajoutez un compte JP Services avec la clé ci-dessous. Saisissez ensuite le code à six chiffres affiché.",
+      "verifyIntro": "Saisissez le code de votre application d’authentification ou un code de secours. Si vous avez perdu les deux, contactez la personne responsable de votre accès.",
+      "manualKey": "Clé de configuration (code basé sur l’heure)",
+      "backupTitle": "Codes de secours",
+      "backupHint": "Conservez ces codes hors de cet appareil, dans un endroit sûr. Chaque code ne fonctionne qu’une fois.",
+      "savedCodes": "J’ai conservé mes codes de secours",
+      "enrollmentCode": "Code d’enrôlement",
+      "totpCode": "Code à six chiffres",
+      "factorCode": "Code d’authentification ou de secours",
+      "continue": "Vérifier et continuer",
+      "back": "Revenir à la connexion",
+      "invalid": "Code incorrect ou vérification expirée. Vérifiez le code ou recommencez la connexion.",
+      "unavailable": "La vérification est momentanément indisponible.",
+      "expired": "La vérification a expiré. Reconnectez-vous pour obtenir une nouvelle demande."
+    },
     "admin": {
       "loginTitle": "Connexion administrateur",
       "loginIntro": "Identifiez-vous pour ouvrir la console JP-Services.",

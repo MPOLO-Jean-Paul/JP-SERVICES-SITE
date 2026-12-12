@@ -14,6 +14,18 @@ const SOFTWARE_EXT = new Set(["zip", "apk", "exe", "msi", "dmg", "pkg", "deb", "
 /** Dossier des fichiers téléversés en mode local (hors de public/, servi par la route /uploads). */
 export const UPLOAD_DIR = process.env.UPLOAD_DIR ?? path.join(process.cwd(), "uploads");
 const localPath = (key: string) => path.join(UPLOAD_DIR, key.replace(/^uploads\//, ""));
+const CAMPAIGN_PREFIX = "private/campaigns/";
+export const LEGACY_CAMPAIGN_PREFIX = "uploads/campagnes/";
+
+function campaignBucket() {
+  const bucket = env.CAMPAIGN_PRIVATE_BUCKET;
+  if (!bucket || bucket === env.S3_BUCKET) throw new UploadError("Configurez un compartiment privé distinct pour les campagnes.");
+  return bucket;
+}
+
+function privateCampaignKey(key: string) {
+  return /^private\/campaigns\/[a-f0-9]{24}\.(?:jpg|png|webp|gif|avif)$/.test(key);
+}
 
 export { UPLOAD_LIMITS } from "@/lib/upload-limits";
 
@@ -34,6 +46,13 @@ export class UploadError extends Error {}
  * Retourne le chemin relatif persisté en base (ex. « uploads/formations/abcd.webp »).
  */
 export async function storeUpload(file: File, kind: UploadKind, folder: string): Promise<string> {
+  const safeFolder = folder.replace(/[^a-z0-9/_-]/gi, "").replace(/^\/+|\/+$/g, "");
+  return storeFile(file, kind, `uploads/${safeFolder}/`);
+}
+
+export const storeCampaignImage = (file: File) => storeFile(file, "image", CAMPAIGN_PREFIX);
+
+async function storeFile(file: File, kind: UploadKind, prefix: string): Promise<string> {
   const limit = UPLOAD_LIMITS[kind];
   if (file.size <= 0) throw new UploadError("Fichier vide.");
   if (file.size > limit) throw new UploadError(`Le fichier dépasse la taille autorisée (${Math.round(limit / 1024 / 1024)} Mo).`);
@@ -50,15 +69,14 @@ export async function storeUpload(file: File, kind: UploadKind, folder: string):
     if (!SOFTWARE_EXT.has(ext)) throw new UploadError("Format de fichier non autorisé (zip, apk, exe, msi, dmg, pkg, deb, rar, 7z, pdf).");
     contentType = "application/octet-stream";
   }
-  const safeFolder = folder.replace(/[^a-z0-9/_-]/gi, "").replace(/^\/+|\/+$/g, "");
-  const name = `${randomBytes(12).toString("hex")}.${ext}`;
-  const key = `uploads/${safeFolder}/${name}`;
+  const key = `${prefix}${randomBytes(12).toString("hex")}.${ext}`;
+  const privateImage = prefix === CAMPAIGN_PREFIX;
   if (env.STORAGE_DRIVER === "s3") {
-    await s3Put(key, buffer, contentType);
+    await s3Put(key, buffer, contentType, privateImage ? campaignBucket() : env.S3_BUCKET, privateImage);
   } else {
     const dest = localPath(key);
     await mkdir(path.dirname(dest), { recursive: true });
-    await writeFile(dest, buffer, { mode: 0o644 });
+    await writeFile(dest, buffer, { mode: privateImage ? 0o600 : 0o644 });
   }
   return key;
 }
@@ -95,9 +113,32 @@ export function canonicalUploadKey(key: string): string | null {
 export async function readUpload(key: string, prefix = "uploads/"): Promise<{ body: ReadableStream; size: number } | null> {
   const normalized = canonicalUploadKey(key);
   if (!normalized?.startsWith(prefix)) return null;
-  if (env.STORAGE_DRIVER === "s3") return s3Get(normalized).catch(() => null);
+  if (env.STORAGE_DRIVER === "s3") return s3Get(normalized, env.S3_BUCKET).catch(() => null);
+  return readLocalFile(normalized);
+}
+
+export function readCampaignImage(key: string) {
+  if (privateCampaignKey(key)) {
+    if (env.STORAGE_DRIVER === "s3") return s3Get(key, campaignBucket()).catch(() => null);
+    return readLocalFile(key);
+  }
+  // Les anciennes clés locales ou R2 sont lues par le serveur pendant la migration.
+  return readUpload(key, LEGACY_CAMPAIGN_PREFIX);
+}
+
+export async function deleteCampaignImage(key?: string) {
+  if (!key || !privateCampaignKey(key)) return;
   try {
-    const full = localPath(normalized);
+    if (env.STORAGE_DRIVER === "s3") await s3Delete(key, campaignBucket());
+    else await unlink(localPath(key));
+  } catch {
+    // Une suppression différée peut nettoyer les objets privés orphelins.
+  }
+}
+
+async function readLocalFile(key: string): Promise<{ body: ReadableStream; size: number } | null> {
+  try {
+    const full = localPath(key);
     const info = await stat(full);
     if (!info.isFile()) return null;
     const { createReadStream } = await import("node:fs");
@@ -114,7 +155,7 @@ export const readUploadStream = (key: string) => readUpload(key, "uploads/logici
 /* ───────── S3 / Cloudflare R2 ───────── */
 async function s3Client() {
   const { S3Client } = await import("@aws-sdk/client-s3");
-  if (!env.S3_BUCKET || !env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY) throw new UploadError("Stockage S3 incomplet : vérifiez S3_BUCKET et les clés d'accès.");
+  if (!env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY) throw new UploadError("Stockage S3 incomplet : vérifiez S3_BUCKET et les clés d'accès.");
   const r2 = isR2Endpoint(env.S3_ENDPOINT);
   return new S3Client({
     region: r2 ? "auto" : env.S3_REGION,
@@ -125,17 +166,18 @@ async function s3Client() {
     credentials: { accessKeyId: env.S3_ACCESS_KEY_ID, secretAccessKey: env.S3_SECRET_ACCESS_KEY },
   });
 }
-async function s3Put(key: string, body: Buffer, contentType: string) {
+async function s3Put(key: string, body: Buffer, contentType: string, bucket: string | undefined, privateImage: boolean) {
+  if (!bucket) throw new UploadError("Compartiment S3 manquant.");
   const { PutObjectCommand } = await import("@aws-sdk/client-s3");
-  await (await s3Client()).send(new PutObjectCommand({ Bucket: env.S3_BUCKET, Key: key, Body: body, ContentLength: body.byteLength, ...(isR2Endpoint(env.S3_ENDPOINT) ? { ContentMD5: createHash("md5").update(body).digest("base64") } : {}), ContentType: contentType, CacheControl: "public, max-age=31536000, immutable" }));
+  await (await s3Client()).send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentLength: body.byteLength, ...(isR2Endpoint(env.S3_ENDPOINT) ? { ContentMD5: createHash("md5").update(body).digest("base64") } : {}), ContentType: contentType, CacheControl: privateImage ? "private, no-store" : "public, max-age=31536000, immutable" }));
 }
-async function s3Delete(key: string) {
+async function s3Delete(key: string, bucket = env.S3_BUCKET) {
   const { DeleteObjectCommand } = await import("@aws-sdk/client-s3");
-  await (await s3Client()).send(new DeleteObjectCommand({ Bucket: env.S3_BUCKET, Key: key }));
+  await (await s3Client()).send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
 }
-async function s3Get(key: string) {
+async function s3Get(key: string, bucket: string | undefined) {
   const { GetObjectCommand } = await import("@aws-sdk/client-s3");
-  const res = await (await s3Client()).send(new GetObjectCommand({ Bucket: env.S3_BUCKET, Key: key }));
+  const res = await (await s3Client()).send(new GetObjectCommand({ Bucket: bucket, Key: key }));
   if (!res.Body) return null;
   return { body: res.Body.transformToWebStream() as ReadableStream, size: Number(res.ContentLength ?? 0) };
 }

@@ -22,10 +22,12 @@ export default async function CampaignAdmin({ searchParams }: { searchParams: Pr
   const raw = await searchParams;
   const first = (v: string | string[] | undefined) => Array.isArray(v) ? v[0] : v;
   const sp = { edit: first(raw.edit), status: first(raw.status), q: first(raw.q) };
-  const rows = await db.select().from(schema.adCampaigns).orderBy(desc(schema.adCampaigns.id));
-  const e = rows.find(r => String(r.id) === sp.edit);
   const m = schema.adCampaignMetrics;
-  const totals = await db.select({id:m.campaignId,views:sql<number>`coalesce(sum(${m.views}),0)`.mapWith(Number),clicks:sql<number>`coalesce(sum(${m.clicks}),0)`.mapWith(Number),conversions:sql<number>`coalesce(sum(${m.conversions}),0)`.mapWith(Number)}).from(m).groupBy(m.campaignId);
+  const [rows,totals] = await Promise.all([
+    db.select().from(schema.adCampaigns).orderBy(desc(schema.adCampaigns.id)),
+    db.select({id:m.campaignId,views:sql<number>`coalesce(sum(${m.views}),0)`.mapWith(Number),clicks:sql<number>`coalesce(sum(${m.clicks}),0)`.mapWith(Number),conversions:sql<number>`coalesce(sum(${m.conversions}),0)`.mapWith(Number)}).from(m).groupBy(m.campaignId),
+  ]);
+  const e = rows.find(r => String(r.id) === sp.edit);
   const stats = new Map(totals.map(t=>[t.id,t]));
   const channels = e ? await db.select({source:m.source,views:sql<number>`sum(${m.views})`.mapWith(Number),clicks:sql<number>`sum(${m.clicks})`.mapWith(Number),conversions:sql<number>`sum(${m.conversions})`.mapWith(Number)}).from(m).where(eq(m.campaignId,e.id)).groupBy(m.source) : [];
   const q = (sp.q ?? "").slice(0,160).toLocaleLowerCase("fr");
@@ -70,6 +72,7 @@ export default async function CampaignAdmin({ searchParams }: { searchParams: Pr
         <article className="card overflow-hidden">{e.image && <Image src={mediaUrl(e.image)} alt="" width={800} height={450} className="aspect-video w-full object-contain" sizes="(min-width: 1024px) 50vw, 100vw"/>}<div className="space-y-3 p-5"><p className="text-xs text-muted">Publicité · JP Services</p><h2 className="h3 break-words">{e.title}</h2><p className="whitespace-pre-wrap break-words text-copy">{e.body}</p><span className="inline-flex rounded-lg bg-primary px-4 py-2 text-white">{e.cta}</span></div></article>
       </Panel>
       <Panel title="Diffusion et résultats" text="Les liens attribuent les visites consenties à un canal déclaré, sans suivi intersite.">
+        <a href={"/admin/publicites/export?id="+e.id} download className="mb-3 inline-flex rounded-lg border px-3 py-2 text-sm font-semibold">Exporter le dossier de campagne (JSON)</a>
         <p className="mb-4 text-sm text-copy">Budget prévu : {(e.plannedBudgetCents/100).toLocaleString("fr-FR")} {e.budgetCurrency} · Pays : {e.targetCountries||"Tous"} · Zones : {e.targetCities||"Toutes"}</p>
         {campaignState(e)==="Active" ? <div className="space-y-4"><CampaignShare id={e.id} title={e.title} origin={SITE_URL}/><CampaignDistribution id={e.id} origin={SITE_URL}/></div> : <p className="text-sm text-copy">La campagne doit être active pour être partagée.</p>}
         <div className="mt-5 space-y-3 border-t pt-4"><h3 className="font-semibold">Notifications Web Push</h3><p className="text-sm text-copy">État fournisseur : {e.pushStatus}. Envoi unique, réservé aux abonnés volontaires. Une pause de campagne ne retire pas les notifications déjà livrées.</p>{pushConfig().enabled && campaignState(e)==="Active" && e.pushStatus==="not_sent" ? <ResourceForm action={dispatchCampaignPush.bind(null,e.id)} submitLabel="Envoyer la notification" fields={[{name:"confirm",type:"checkbox",label:"Je confirme l’envoi aux abonnés publicitaires volontaires."}]}/> : <p className="text-xs text-muted">Envoi indisponible : configuration requise, campagne inactive ou tentative déjà enregistrée.</p>}</div>

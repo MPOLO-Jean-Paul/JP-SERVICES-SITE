@@ -116,7 +116,7 @@ export default async function AProposPage() {
             <div className={`mx-auto mt-8 grid w-full gap-4 sm:mt-10 sm:gap-6 ${membres.length === 1 ? "max-w-sm" : membres.length === 2 ? "max-w-3xl sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
               {membres.map((m) => (
                 <article key={m.id} className="card card-hover reveal flex min-w-0 flex-col items-center px-5 py-7 text-center sm:px-7 sm:py-8">
-                  <Avatar name={m.nom} src={teamPhoto(m.photo)} size={120} className="max-w-full ring-1 ring-line" />
+                  <Avatar name={m.nom} src={teamPhoto(m.photo)} size={120} highResolution className="max-w-full ring-1 ring-line" />
                   <div className="mt-5 w-full min-w-0">
                     <h3 className="h3 break-words leading-snug">{m.nom}</h3>
                     <p className="mt-2 break-words text-sm font-medium text-muted">{m.role}</p>

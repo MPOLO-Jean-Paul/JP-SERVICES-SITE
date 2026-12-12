@@ -72,6 +72,11 @@ test("enrôlement réel, clavier, code de secours à usage unique et expiration 
     await phone.screenshot({ path: info.outputPath("04-secours-utilise.png") });
     expect((await mobile.cookies()).some((cookie) => cookie.name === "jp_session")).toBe(false);
 
+    // Repartir d’une demande neuve : une ancienne alerte ne doit pas valider ce scénario.
+    await login(phone, email, password);
+    await expect(factor).toBeVisible();
+    await expect(phone.locator("main").getByRole("alert")).toHaveCount(0);
+
     // Faire expirer uniquement la demande du compte fictif, sans attendre cinq minutes.
     const expired = await sql`
       UPDATE admin_mfa_challenges SET expires_at = NOW() - INTERVAL '1 second'

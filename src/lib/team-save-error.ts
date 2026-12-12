@@ -13,6 +13,7 @@ export function teamErrorCode(error: unknown): string {
 export function teamErrorMessage(stage: TeamSaveStage, code: string): string {
   if (stage === "photo") {
     if (["AccessDenied","InvalidAccessKeyId","SignatureDoesNotMatch","NoSuchBucket","Forbidden"].includes(code)) return "Le stockage refuse le téléversement de la photo. Vérifiez les droits et la configuration S3/R2 dans Santé du système. Vous pouvez enregistrer le membre sans photo.";
+    if (["NotImplemented","InvalidRequest","InvalidDigest","BadDigest","MissingContentLength"].includes(code)) return "Le stockage a refusé le format de la requête d’envoi. Lancez le test du stockage dans Santé du système ou enregistrez sans photo.";
     return "Le stockage de la photo est indisponible. Réessayez ou enregistrez le membre sans photo pour l’ajouter plus tard.";
   }
   if (code === "23505") return "Un conflit d’enregistrement a été détecté. Rechargez la liste avant de réessayer.";

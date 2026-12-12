@@ -1,8 +1,9 @@
 import "server-only";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdir, unlink, writeFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { env } from "@/env";
+import { isR2Endpoint } from "@/lib/r2-storage";
 import { UPLOAD_LIMITS } from "@/lib/upload-limits";
 
 export type UploadKind = "image" | "software" | "logo";
@@ -114,8 +115,11 @@ export const readUploadStream = (key: string) => readUpload(key, "uploads/logici
 async function s3Client() {
   const { S3Client } = await import("@aws-sdk/client-s3");
   if (!env.S3_BUCKET || !env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY) throw new UploadError("Stockage S3 incomplet : vérifiez S3_BUCKET et les clés d'accès.");
+  const r2 = isR2Endpoint(env.S3_ENDPOINT);
   return new S3Client({
-    region: env.S3_REGION,
+    region: r2 ? "auto" : env.S3_REGION,
+    // R2 does not support all AWS SDK automatic full-object checksum modes.
+    ...(r2 ? { requestChecksumCalculation: "WHEN_REQUIRED" as const, responseChecksumValidation: "WHEN_REQUIRED" as const } : {}),
     endpoint: env.S3_ENDPOINT,
     forcePathStyle: Boolean(env.S3_ENDPOINT),
     credentials: { accessKeyId: env.S3_ACCESS_KEY_ID, secretAccessKey: env.S3_SECRET_ACCESS_KEY },
@@ -123,7 +127,7 @@ async function s3Client() {
 }
 async function s3Put(key: string, body: Buffer, contentType: string) {
   const { PutObjectCommand } = await import("@aws-sdk/client-s3");
-  await (await s3Client()).send(new PutObjectCommand({ Bucket: env.S3_BUCKET, Key: key, Body: body, ContentType: contentType, CacheControl: "public, max-age=31536000, immutable" }));
+  await (await s3Client()).send(new PutObjectCommand({ Bucket: env.S3_BUCKET, Key: key, Body: body, ContentLength: body.byteLength, ...(isR2Endpoint(env.S3_ENDPOINT) ? { ContentMD5: createHash("md5").update(body).digest("base64") } : {}), ContentType: contentType, CacheControl: "public, max-age=31536000, immutable" }));
 }
 async function s3Delete(key: string) {
   const { DeleteObjectCommand } = await import("@aws-sdk/client-s3");

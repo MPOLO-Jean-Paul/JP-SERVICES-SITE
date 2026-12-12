@@ -32,18 +32,16 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
       url: SITE_URL + "/contact",
       mainEntity: { "@type": "Organization", name: "JP-Services", email, ...(phone ? { telephone: phone } : {}), ...(location ? { address: location } : {}) },
     })} />
-    <PageHeader locale={locale} illustration="/illustrations/contact-conseillere.svg" tone="red" title={tr("Parlons de votre projet.", "Let's discuss your project.")} text={tr("Une question sur une formation, une solution numérique ou un partenariat ? Présentez-nous votre besoin.", "Have a question about training, a digital solution or a partnership? Tell us what you need.")}
-      meta={<a className={buttonVariants({ variant: "dark" })} href="#formulaire-contact">{tr("Accéder au formulaire", "Go to the contact form")} <ArrowDown aria-hidden /></a>} />
+    <PageHeader locale={locale} title={tr("Parlons de votre projet.", "Let's discuss your project.")} text={tr("Une question sur une formation, une solution numérique ou un partenariat ? Présentez-nous votre besoin.", "Have a question about training, a digital solution or a partnership? Tell us what you need.")}
+      actions={<a className={buttonVariants({ size: "lg", className: "jp-wrap-button" })} href="#formulaire-contact">{tr("Accéder au formulaire", "Go to the contact form")} <ArrowDown aria-hidden /></a>} />
     <section className="jp-contact-section">
       <div className="shell jp-contact-layout">
         <div className="jp-contact-main" id="formulaire-contact">
-          <p className="jp-overline">{tr("Votre demande", "Your request")}</p>
           <h2>{tr("Écrivez-nous.", "Write to us.")}</h2>
-          <p>{tr("Indiquez votre sujet et les informations utiles pour que nous puissions comprendre votre demande.", "Provide your subject and useful details so we can understand your request.")}</p>
+          <p>{tr("Indiquez le sujet, le résultat recherché et les détails utiles à votre demande.", "Include the subject, your desired outcome and any relevant details.")}</p>
           <div className="jp-contact-form"><ContactForm initialSubject={subject}/></div>
         </div>
         <aside className="jp-contact-aside" aria-labelledby="contact-coordinates">
-          <p className="jp-overline">{tr("Nous joindre", "Get in touch")}</p>
           <h2 id="contact-coordinates">{tr("Les coordonnées.", "Contact details.")}</h2>
           <p>{tr("JP-SERVICES est basé à Lubumbashi, en République démocratique du Congo.", "JP-SERVICES is based in Lubumbashi, Democratic Republic of the Congo.")}</p>
           <div className="jp-contact-lines">
@@ -67,11 +65,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
               <span><small>{tr("Localisation", "Location")}</small><strong>{location || tr("Lubumbashi, RDC", "Lubumbashi, DRC")}</strong></span>
             </div>
           </div>
-          <div className="jp-contact-note">
-            <span>{tr("Une demande bien préparée", "A well-prepared request")}</span>
-            <p>{tr("Précisez le contexte, le résultat recherché et les contraintes importantes. Cela facilite un échange concret.", "Describe the context, desired result and important constraints. This helps us discuss your needs.")}</p>
-            <Link href="/a-propos" className="jp-hit">{tr("Découvrir JP-Services", "Explore JP-Services")} <ArrowUpRight size={16}/></Link>
-          </div>
+          <Link href="/a-propos" className="jp-inline-link mt-5">{tr("Découvrir JP-Services", "Explore JP-Services")} <ArrowUpRight size={16} aria-hidden /></Link>
         </aside>
       </div>
     </section>

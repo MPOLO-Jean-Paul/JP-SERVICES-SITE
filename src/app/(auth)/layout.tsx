@@ -22,14 +22,14 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
     <>
     <FormAssist />
     <div className="jp-auth-workspace grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
-      <aside className="jp-auth-aside relative hidden overflow-hidden bg-brand-950 text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
+      <aside className="jp-auth-aside relative hidden overflow-hidden text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
         <Link href="/" className="relative z-10 flex items-center gap-3 text-[12px] font-semibold tracking-[.12em]" aria-label="JP-Services — Accueil">
           <LogoMark className="size-10" />
         </Link>
         <AuthAside badge={s.auth_showcase_badge || undefined} title={s.auth_showcase_title || undefined} />
         <p className="relative z-10 text-[11px] font-medium text-white/50">© {new Date().getFullYear()} JP-Services · Lubumbashi</p>
       </aside>
-      <div className="jp-auth-pane flex min-w-0 flex-col">
+      <div className="jp-auth-pane flex flex-col">
         <header className="jp-auth-topbar flex flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-10 sm:py-4">
           <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-full pr-2 text-sm font-medium text-copy transition hover:text-ink" aria-label={tc("backHome")}>
             <ArrowLeft className="size-4" />

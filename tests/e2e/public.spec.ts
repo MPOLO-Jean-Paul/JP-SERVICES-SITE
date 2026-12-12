@@ -540,15 +540,16 @@ test("accueil : titres resserrés et lecture facile sur téléphone",async ({pag
 test("les animations de l'accueil respectent la préférence de mouvement réduit", async ({page}) => {
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("/");
-  await expect(page.locator(".jp-hero-chip").first()).toBeVisible();
-  const duration=await page.locator(".jp-hero-chip").first().evaluate(el=>getComputedStyle(el).animationDuration);
-  expect(parseFloat(duration), "Le mouvement réduit doit supprimer les animations visibles").toBeLessThanOrEqual(0.001);
+  const illustration = page.locator(".jp-method-illustration").first();
+  await expect(illustration).toBeVisible();
+  const duration = await illustration.evaluate(el => parseFloat(getComputedStyle(el).transitionDuration));
+  expect(duration).toBeLessThanOrEqual(0.001);
 });
 
 test("l'accueil présente l'illustration JP-Services et les accès directs", async ({page}) => {
   await page.goto("/");
   await expect(page.locator(".jp-hero-art img")).toHaveAttribute("src", /\/illustrations\/hero-apprenante\.svg/);
-  await expect(page.locator(".jp-hero-chip")).toHaveCount(3);
+  await expect(page.locator(".jp-hero-art")).not.toContainText(/progression|exercice validé|exemple de session/i);
   const start = page.getByRole("navigation", { name: "Votre point de départ" });
   await expect(start.getByRole("link")).toHaveCount(4);
   await expect(start.locator('a[href="/scolia"]')).toBeVisible();
@@ -568,12 +569,12 @@ test("Material 3 : le guide interactif oriente vers des pages existantes", async
   await expect(finder.locator('a[href="/logiciels"]')).toBeVisible();
 });
 
-test("Flutter motion : les mouvements désactivés respectent les préférences système", async ({page}) => {
+test("la barre de progression de lecture respecte le mouvement réduit", async ({page}) => {
   await page.emulateMedia({reducedMotion: "reduce"});
   await page.goto("/");
   await expect(page.locator(".jp-scroll-progress")).toBeAttached();
-  const animation = await page.locator(".jp-hero-chip").first().evaluate(el => getComputedStyle(el).animationDuration);
-  expect(parseFloat(animation)).toBeLessThanOrEqual(.001);
+  const duration = await page.locator(".jp-scroll-progress > span").evaluate(el => parseFloat(getComputedStyle(el).transitionDuration));
+  expect(duration).toBeLessThanOrEqual(0.001);
 });
 
 test("les illustrations sont vectorielles, nettes et sans filtre flou", async ({page}) => {

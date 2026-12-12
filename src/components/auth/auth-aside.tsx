@@ -5,7 +5,7 @@ import { useLocale } from "next-intl";
 import { Check, ShieldCheck } from "lucide-react";
 
 /** Panneau gauche des pages de compte : un message et une illustration adaptés à chaque étape. */
-type Aside = { kicker: string; title: string; text: string; image: string; points?: string[]; steps?: string[]; avatars?: boolean; note?: string };
+type Aside = { kicker: string; title: string; text: string; image: string; points?: string[]; steps?: string[]; note?: string };
 
 const CONTENT: Record<"login" | "signup" | "recovery", Aside> = {
   login: {
@@ -21,7 +21,6 @@ const CONTENT: Record<"login" | "signup" | "recovery", Aside> = {
     text: "Un seul compte pour apprendre, suivre vos inscriptions et échanger avec d’autres passionnés du numérique.",
     image: "/illustrations/a-propos-equipe.svg",
     points: ["Inscription aux formations et suivi du planning", "Alertes dès l’ouverture de nouvelles sessions", "Accès au forum d’entraide et aux projets"],
-    avatars: true,
   },
   recovery: {
     kicker: "Sécurité du compte",
@@ -65,7 +64,7 @@ export function AuthAside({ badge, title }: { badge?: string; title?: string }) 
   const c = en ? { ...base, ...EN[page] }
     : page === "login" ? { ...base, kicker: badge || base.kicker, title: title || base.title } : base;
   return (
-    <div key={c.title} className="jp-auth-aside-body relative z-10 max-w-md">
+    <div className="max-w-md">
       <p className="jp-auth-kicker">{c.kicker}</p>
       <h2 className="mt-5 text-[clamp(32px,3vw,46px)] font-semibold leading-[1.12] tracking-[-.045em] text-white">{c.title}</h2>
       <p className="mt-5 max-w-sm text-[15px] leading-7 text-[#c1cce0]">{c.text}</p>
@@ -83,17 +82,7 @@ export function AuthAside({ badge, title }: { badge?: string; title?: string }) 
           ))}
         </ol>
       ) : null}
-      {c.avatars ? (
-        <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3">
-          <div className="flex shrink-0 -space-x-3" aria-hidden>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <Image key={n} src={`/illustrations/avatar-${n}.svg`} width={44} height={44} alt="" unoptimized className="size-11 rounded-full ring-[3px] ring-[#0b1935]" />
-            ))}
-          </div>
-          <p className="min-w-0 flex-1 text-[13px] leading-5 text-white/65">{en ? "Learners, trainers and project teams in Lubumbashi and online." : "Apprenants, formateurs et porteurs de projets, à Lubumbashi et à distance."}</p>
-        </div>
-      ) : null}
-      <Image src={c.image} width={400} height={400} alt="" priority unoptimized className="jp-auth-illustration mt-9 h-auto w-[min(100%,240px)]" />
+      <Image src={c.image} width={400} height={400} alt="" unoptimized className="mt-7 h-auto w-[min(100%,188px)]" />
       {c.note ? <p className="mt-6 flex max-w-sm items-start gap-2 text-[12.5px] leading-5 text-white/55"><ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />{c.note}</p> : null}
     </div>
   );

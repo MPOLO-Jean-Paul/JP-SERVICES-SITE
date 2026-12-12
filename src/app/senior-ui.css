@@ -196,8 +196,6 @@
 .jp-page-heading h1{font-size:clamp(35px,4vw,58px);font-weight:650;letter-spacing:-.055em;line-height:1.16;margin:21px 0 0}
 .jp-page-heading-lead{font-size:clamp(13px,1.4vw,17px);line-height:1.8;color:var(--copy);max-width:760px;margin:20px 0 0}
 .jp-page-heading-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:none}
-.jp-auth-aside{isolation:isolate}
-.jp-auth-aside:after{content:"";position:absolute;bottom:100px;left:48px;right:48px;height:1px;background:#ffffff24}
 .jp-preview-notice{background:var(--canvas-soft);color:var(--copy);border-color:var(--line-strong);letter-spacing:.006em}
 .jp-site-footer{margin-top:0}
 .jp-site-footer .bg-grid{display:none}
@@ -274,30 +272,50 @@
 @media(prefers-reduced-motion:reduce){.jp-catalogue-action svg{transition:none}}
 
 
-/* Contact : vraie information, sans simulation d'interface ni promesse de délai. */
-.jp-contact-section{background:var(--canvas);padding:clamp(60px,7.5vw,108px) 0 clamp(76px,9vw,128px)}
-.jp-contact-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(310px,.72fr);gap:clamp(48px,8vw,125px);align-items:start}
-#formulaire-contact{scroll-margin-top:calc(var(--jp-masthead-height, 64px) + 24px)}
-.jp-contact-main{min-width:0}
-.jp-contact-main h2,.jp-contact-aside h2{font-size:clamp(29px,3vw,42px);font-weight:640;letter-spacing:-.055em;line-height:1.16;margin:20px 0 14px}
-.jp-contact-main>p:not(.jp-overline),.jp-contact-aside>p:not(.jp-overline){font-size:13px;line-height:1.85;color:var(--copy);max-width:610px}
-.jp-contact-form{margin-top:34px;border-top:1px solid var(--line-strong);padding-top:31px}
-.jp-contact-form .field,.jp-contact-form textarea{border-radius:4px}
-.jp-contact-aside{min-width:0;position:sticky;top:115px}
-.jp-contact-lines{margin-top:27px;border-top:1px solid var(--line-strong)}
-.jp-contact-line{display:grid;grid-template-columns:22px minmax(0,1fr) 17px;align-items:center;gap:13px;border-bottom:1px solid var(--line);padding:20px 0;min-height:78px;transition:padding-left .2s,color .2s}
-.jp-contact-line>svg:first-child{color:var(--primary)}
-.jp-contact-line>svg:last-child{color:var(--muted)}
-a.jp-contact-line:hover{color:var(--primary);padding-left:5px}
-.jp-contact-line span{min-width:0}
-.jp-contact-line small{display:block;color:var(--muted);font:700 10px/1.5 var(--font-geist-mono),monospace;letter-spacing:.09em;margin-bottom:6px}
-.jp-contact-line strong{display:block;font-size:13px;font-weight:630;overflow-wrap:anywhere}
-.jp-contact-address{grid-template-columns:22px minmax(0,1fr)}
-.jp-contact-note{margin-top:38px;background:var(--canvas-soft);border-top:2px solid var(--ink);padding:27px}
-.jp-contact-note>span{font:700 10px var(--font-geist-mono),monospace;color:var(--primary);letter-spacing:.1em}
-.jp-contact-note p{color:var(--copy);font-size:12px;line-height:1.85;margin:17px 0}
-.jp-contact-note a{display:inline-flex;gap:9px;align-items:center;font-size:12px;font-weight:700;border-bottom:1px solid var(--line-strong);padding-bottom:7px}
-.jp-contact-note a:hover{color:var(--primary)}
+/* Formulaire et coordonnées de contact. */
+.jp-contact-section { padding-block: clamp(2rem, 4.5vw, 4.25rem); }
+.jp-contact-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(min(16rem, 35%), .85fr);
+  align-items: start;
+  gap: clamp(1.75rem, 4vw, 3.75rem);
+}
+#formulaire-contact { scroll-margin-top: calc(var(--jp-masthead-height, 64px) + 24px); }
+.jp-contact-main, .jp-contact-aside { min-width: 0; }
+.jp-contact-main h2, .jp-contact-aside h2 {
+  margin-bottom: .65rem;
+  font-size: var(--jp-type-section);
+  font-weight: 640;
+  letter-spacing: -.037em;
+  line-height: 1.23;
+}
+.jp-contact-main > p, .jp-contact-aside > p { max-width: 58ch; color: var(--copy); font-size: .9375rem; line-height: 1.6; }
+.jp-contact-form { margin-top: 1.5rem; border-top: 1px solid var(--jp-rule); padding-top: 1.25rem; }
+.jp-contact-form :is(.field, textarea) { border-radius: 8px; }
+.jp-contact-aside {
+  position: sticky;
+  top: calc(var(--jp-masthead-height) + 20px);
+  border: 1px solid var(--jp-rule);
+  border-radius: var(--jp-interior-radius);
+  padding: clamp(1rem, 2.3vw, 1.75rem);
+  background: var(--panel);
+}
+.jp-contact-lines { margin-top: 1.25rem; border-top: 1px solid var(--jp-rule); }
+.jp-contact-line {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 17px;
+  align-items: center;
+  gap: 13px;
+  min-height: 60px;
+  padding-block: .8rem;
+  border-bottom: 1px solid var(--jp-rule);
+}
+.jp-contact-line > svg:first-child { color: var(--primary); }
+.jp-contact-line > svg:last-child { color: var(--muted); }
+a.jp-contact-line:hover { color: var(--primary); }
+.jp-contact-line small { display: block; margin-bottom: .2rem; color: var(--muted); font-size: .75rem; line-height: 1.45; }
+.jp-contact-line strong { display: block; font-size: .875rem; font-weight: 630; overflow-wrap: anywhere; }
+.jp-contact-address { grid-template-columns: 22px minmax(0, 1fr); }
 .jp-project-form-section{border:1px solid var(--line);border-radius:4px;background:var(--panel)}
 /* SCOLIA Pro — fiche d'éditeur, pas une maquette de tableau de bord imaginaire. */
 .jp-product-hero{background:#101c2e;color:#f8faff;border-bottom:1px solid #ffffff30;overflow:hidden}
@@ -323,29 +341,24 @@ a.jp-contact-line:hover{color:var(--primary);padding-left:5px}
 .jp-product-module h3{font-size:20px;font-weight:620;letter-spacing:-.04em;margin-top:21px}
 .jp-product-module p{font-size:12px;line-height:1.85;color:var(--copy);margin-top:10px}
 @media(max-width:1000px){
- .jp-contact-layout{gap:42px}
  .jp-product-hero-layout{gap:45px}
  .jp-product-hero h1{font-size:clamp(40px,6vw,61px)}
 }
 @media(max-width:800px){
- .jp-contact-layout,.jp-product-hero-layout{grid-template-columns:1fr}
+ .jp-contact-layout{grid-template-columns:minmax(0,1fr)}
+ .jp-product-hero-layout{grid-template-columns:1fr}
  .jp-contact-aside{position:static}
- .jp-contact-layout{gap:64px}
  .jp-product-aside{max-width:580px}
  .jp-product-module:nth-child(3n+2){border-left:0;border-right:0}
  .jp-product-module:nth-child(odd){border-right:1px solid var(--line)}
 }
 @media(max-width:620px){
- .jp-contact-section{padding-top:51px;padding-bottom:77px}
- .jp-contact-layout{gap:52px}
- .jp-contact-note{padding:21px}
  .jp-product-hero-layout{padding-top:70px;padding-bottom:72px;gap:55px}
  .jp-product-hero h1{font-size:clamp(39px,11vw,55px)}
  .jp-product-hero-lead{font-size:14px}
  .jp-product-module:nth-child(odd){border-right:0}
  .jp-product-module{padding:23px 0}
 }
-@media(prefers-reduced-motion:reduce){.jp-contact-line{transition:none}}
 
 
 /* Les guides éditoriaux restent accessibles en petit écran (pas les faux aperçus). */

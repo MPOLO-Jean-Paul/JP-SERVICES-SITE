@@ -5,38 +5,12 @@
  */
 :root {
   --jp-glow:rgba(43,78,240,.085);
-  --jp-glow-soft:rgba(147,176,255,.09);
   --jp-ease-spring:cubic-bezier(.18,.86,.24,1);
   --jp-outline:rgba(43,78,240,.3);
 }
 html[data-theme="dark"] {
   --jp-glow:rgba(122,150,255,.115);
-  --jp-glow-soft:rgba(60,92,195,.09);
   --jp-outline:rgba(155,179,255,.34);
-}
-.jp-hero {
-  position:relative;
-  isolation:isolate;
-}
-.jp-hero::before {
-  content:"";
-  position:absolute;
-  inset:0;
-  z-index:0;
-  pointer-events:none;
-  background:
-    radial-gradient(ellipse 60% 68% at 85% 19%,var(--jp-glow),transparent 74%),
-    radial-gradient(ellipse 32% 42% at 9% 79%,var(--jp-glow-soft),transparent 85%);
-}
-.jp-hero > .shell {position:relative;z-index:1;}
-.jp-hero-main h1 span {
-  background:linear-gradient(105deg,var(--primary) 4%,#6988fa 55%,var(--primary) 100%);
-  background-clip:text;
-  -webkit-background-clip:text;
-  -webkit-text-fill-color:transparent;
-}
-html[data-theme="dark"] .jp-hero-main h1 span{
-  background-image:linear-gradient(110deg,#93abff,#c0ceff 62%,#93abff);
 }
 .jp-path-finder,.jp-area-link,.jp-learning-empty {
   box-shadow:0 0 0 0 transparent;
@@ -182,31 +156,19 @@ html[data-theme="dark"] {
 .jp-sticky-intro h2,
 .jp-finale h2 { text-wrap: balance; }
 
-/* Auth : espace ouvert plutôt qu'une carte artificielle. */
-.jp-auth-workspace {
-  background: var(--canvas);
-  min-width: 0;
-}
-.jp-auth-aside {
-  background-image:
-    radial-gradient(ellipse 80% 65% at 15% 20%, rgba(86, 119, 244, .2), transparent 75%),
-    linear-gradient(145deg, #0b1539, #090f25 68%, #101a36);
-}
-.jp-auth-aside::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: .27;
-  background-image: linear-gradient(90deg, rgba(255,255,255,.085) 1px, transparent 1px),
-    linear-gradient(0deg, rgba(255,255,255,.085) 1px, transparent 1px);
-  background-size: 72px 72px;
-  mask-image: linear-gradient(120deg, transparent 15%, black 80%);
-}
-.jp-auth-pane { min-width: 0; background: var(--canvas); }
+/* Pages de compte. */
+.jp-auth-workspace, .jp-auth-pane { min-width: 0; background: var(--canvas); }
+.jp-auth-aside { background: var(--jp-deep); }
+.jp-auth-topbar { border-bottom: 1px solid var(--jp-rule); background: var(--panel); }
 .jp-auth-main { min-width: 0; }
-.jp-auth-content { width: 100%; max-width: 440px; }
-.jp-auth-card { min-width: 0; }
+.jp-auth-content { width: 100%; max-width: 500px; }
+.jp-auth-card {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--jp-rule);
+  border-radius: var(--jp-interior-radius);
+  background: var(--panel);
+}
 .jp-auth-legal {
   display: flex;
   flex-wrap: wrap;
@@ -226,10 +188,8 @@ html[data-theme="dark"] {
   text-underline-offset: .2em;
 }
 .jp-auth-pane, .jp-auth-card { overflow-wrap: anywhere; }
-.jp-auth-topline { display: flex; align-items: center; gap: 7px; margin-bottom: 21px; }
-.jp-auth-topline > span:first-child { height: 3px; width: 31px; border-radius: 999px; background: var(--primary); }
-.jp-auth-topline > span:last-child { height: 3px; width: 8px; border-radius: 999px; background: var(--line-strong); }
 .jp-auth-card > .h1 {
+  color: var(--jp-content-ink);
   font-size: clamp(1.85rem, 1.45rem + 1.4vw, 2.45rem);
   line-height: 1.13;
   letter-spacing: -.04em;
@@ -261,7 +221,12 @@ html[data-theme="dark"] {
   box-shadow: 0 0 0 3px var(--jp-glow);
 }
 .jp-auth-content .hint { margin-top: 7px; line-height: 1.5; }
-.jp-auth-content .jp-md3-button { min-height: 46px; }
+.jp-auth-fields :is(button, a).jp-md3-button {
+  height: auto;
+  min-height: 46px;
+  white-space: normal;
+  text-align: center;
+}
 .jp-auth-content .jp-password-visibility {
   height: 40px;
   width: 40px;
@@ -308,8 +273,8 @@ html[data-theme="dark"] {
   .jp-member-nav > a { width: 100%; min-width: 0; white-space: normal; }
 }
 @media (max-width: 639px) {
-  .jp-auth-main { padding-top: 26px; padding-bottom: max(28px, env(safe-area-inset-bottom)); }
-  .jp-auth-card > .jp-auth-fields { margin-top: 25px; }
+  .jp-auth-main { padding-inline: 1rem; padding-top: 26px; padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+  .jp-auth-card > .jp-auth-footer { margin-top: 1.25rem; padding-top: .875rem; }
   .jp-member-nav { margin-inline: -20px; padding-inline: 20px; }
   .jp-member-nav > a { min-height: 49px; }
 }

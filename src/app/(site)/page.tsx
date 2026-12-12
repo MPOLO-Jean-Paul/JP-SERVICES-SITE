@@ -96,13 +96,6 @@ export default async function HomePage() {
           </div>
           <figure className="jp-hero-art" aria-hidden="true">
             <Image src="/illustrations/hero-apprenante.svg" width={600} height={520} alt="" priority unoptimized className="jp-hero-art-image" />
-            <div className="jp-hero-chip jp-hero-chip-progress">
-              <strong>Module 3 / 5</strong>
-              <span className="jp-hero-chip-bar"><span /></span>
-              <small>{tr("Votre progression", "Your progress")}</small>
-            </div>
-            <div className="jp-hero-chip jp-hero-chip-live"><span className="jp-hero-chip-dot" />{tr("Exemple de session", "Example session")}</div>
-            <div className="jp-hero-chip jp-hero-chip-check"><MaterialIcon name="check" size={18} />{tr("Exercice validé", "Exercise completed")}</div>
           </figure>
         </div>
         <nav className="shell jp-hero-start" aria-label={tr("Votre point de départ", "Your starting point")}>
@@ -111,9 +104,9 @@ export default async function HomePage() {
             ["/logiciels", tr("Découvrir un outil", "Discover a tool")],
             ["/scolia", tr("Explorer SCOLIA Pro", "Explore SCOLIA Pro")],
             ["/contact", tr("Parler d’un projet", "Discuss a project")],
-          ] as const).map(([href, label], index) => (
+          ] as const).map(([href, label]) => (
             <Link key={href} href={href} className="jp-hero-start-link">
-              <span>{String(index + 1).padStart(2, "0")}</span><strong>{label}</strong><MaterialIcon name="north_east" size={18} />
+              <strong>{label}</strong><MaterialIcon name="north_east" size={18} />
             </Link>
           ))}
         </nav>
@@ -147,10 +140,9 @@ export default async function HomePage() {
             <Link href={servicesHref("home")} className="jp-inline-link">{tr("Tous nos services ", "All our services ")}<MaterialIcon name="north_east" size={18} /></Link>
           </div>
           <AutoScrollRow className="jp-hsvc-grid" label={tr("Nos services", "Our services")}>
-            {SERVICES.map((service, index) => (
+            {SERVICES.map((service) => (
               <Link key={service.slug} href={servicesHref("home", service.slug)} className="jp-hsvc" data-tone={service.tone} role="listitem">
                 <span className="jp-hsvc-visual" aria-hidden="true">
-                  <span className="jp-hsvc-num">{String(index + 1).padStart(2, "0")}</span>
                   <Image src={service.avatar} width={240} height={240} alt="" unoptimized loading="lazy" className="jp-hsvc-avatar" />
                   <span className="jp-hsvc-icon"><service.Icon /></span>
                 </span>
@@ -161,7 +153,7 @@ export default async function HomePage() {
                 </span>
               </Link>
             ))}
-            <Link href="/contact?sujet=Demande%20de%20devis" className="jp-hsvc jp-hsvc-quote" role="listitem">
+            <Link href={"/contact?sujet=" + encodeURIComponent(tr("Demande de devis", "Quote request"))} className="jp-hsvc jp-hsvc-quote" role="listitem">
               <span className="jp-hsvc-quote-art" aria-hidden="true">
                 {SERVICES.slice(0, 4).map((s) => <Image key={s.slug} src={s.avatar} width={240} height={240} alt="" unoptimized loading="lazy" />)}
               </span>

@@ -1,5 +1,6 @@
 import { FormAssist } from "@/components/site/form-assist";
 import { AuthAside } from "@/components/auth/auth-aside";
+import { AuthLegal } from "@/components/auth/auth-legal";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft } from "lucide-react";
@@ -12,12 +13,6 @@ import { CookieConsent } from "@/components/site/cookie-consent";
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   const [tc, s, locale] = await Promise.all([getTranslations("common"), getSettings(), getLocale()]);
   const en = locale === "en";
-  const links = [
-    ["/conditions", en ? "Terms of use" : "Conditions d’utilisation"],
-    ["/confidentialite", en ? "Privacy policy" : "Politique de confidentialité"],
-    ["/cookies", en ? "Cookies" : "Cookies"],
-    ["/aide", en ? "Help centre" : "Centre d’aide"],
-  ] as const;
   return (
     <>
     <FormAssist />
@@ -44,9 +39,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         <main id="main-content" className="jp-auth-main flex flex-1 items-center justify-center px-6 py-10 sm:px-10">
           <div className="jp-auth-content">
             {children}
-            <nav aria-label={en ? "Account policies and help" : "Informations et aide sur le compte"} className="jp-auth-legal">
-              {links.map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}
-            </nav>
+            <AuthLegal en={en} />
           </div>
         </main>
       </div>

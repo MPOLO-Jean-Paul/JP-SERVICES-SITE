@@ -141,7 +141,7 @@ export async function requireUser(returnTo?: string): Promise<SessionUser> {
 
 export async function requireAdmin(): Promise<SessionUser> {
   const user = await getCurrentUser();
-  if (!user) redirect("/admin/connexion");
+  if (!user) redirect("/connexion");
   if (!user.isAdmin) redirect("/?acces=refuse");
   return user;
 }

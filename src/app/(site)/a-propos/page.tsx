@@ -113,16 +113,20 @@ export default async function AProposPage() {
         <div className="shell">
           <SectionHeading align="center" kicker="L’équipe" title="Les visages derrière le code." text="Formateurs, développeurs et accompagnateurs : une équipe engagée pour votre progression." />
           {membres.length ? (
-            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className={`mx-auto mt-8 grid w-full gap-4 sm:mt-10 sm:gap-6 ${membres.length === 1 ? "max-w-sm" : membres.length === 2 ? "max-w-3xl sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
               {membres.map((m) => (
-                <article key={m.id} className="card card-hover reveal flex flex-col items-start p-7">
-                  <Avatar name={m.nom} src={teamPhoto(m.photo)} size={88} className="ring-1 ring-line" />
-                  <h3 className="h3 mt-5">{m.nom}</h3>
-                  <p className="mt-1 text-[11px] text-muted font-medium">{m.role}</p>
-                  <div className="mt-4 flex gap-2">
-                    {m.linkedin ? <a href={m.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`LinkedIn de ${m.nom}`} className="inline-flex size-9 items-center justify-center rounded-full border text-copy hover:border-primary hover:text-primary"><Linkedin className="size-4" /></a> : null}
-                    {m.email ? <a href={`mailto:${m.email}`} aria-label={`Écrire à ${m.nom}`} className="inline-flex size-9 items-center justify-center rounded-full border text-copy hover:border-primary hover:text-primary"><Mail className="size-4" /></a> : null}
+                <article key={m.id} className="card card-hover reveal flex min-w-0 flex-col items-center px-5 py-7 text-center sm:px-7 sm:py-8">
+                  <Avatar name={m.nom} src={teamPhoto(m.photo)} size={120} className="max-w-full ring-1 ring-line" />
+                  <div className="mt-5 w-full min-w-0">
+                    <h3 className="h3 break-words leading-snug">{m.nom}</h3>
+                    <p className="mt-2 break-words text-sm font-medium text-muted">{m.role}</p>
                   </div>
+                  {m.linkedin || m.email ? (
+                    <div className="mt-auto flex flex-wrap justify-center gap-2.5 pt-5">
+                      {m.linkedin ? <a href={m.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`LinkedIn de ${m.nom}`} className="inline-flex size-11 items-center justify-center rounded-full border text-copy transition-colors hover:border-primary hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"><Linkedin className="size-4" /></a> : null}
+                      {m.email ? <a href={`mailto:${m.email}`} aria-label={`Écrire à ${m.nom}`} className="inline-flex size-11 items-center justify-center rounded-full border text-copy transition-colors hover:border-primary hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"><Mail className="size-4" /></a> : null}
+                    </div>
+                  ) : null}
                 </article>
               ))}
             </div>

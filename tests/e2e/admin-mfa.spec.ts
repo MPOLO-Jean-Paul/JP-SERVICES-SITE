@@ -4,7 +4,10 @@ import { TOTP } from "otpauth";
 import bcrypt from "bcryptjs";
 import { acceptCookies, login, testDatabase } from "./helpers";
 
-test("enrôlement réel, connexion au clavier et code de secours à usage unique sur mobile", async ({ page, browser }, info) => {
+test("enrôlement réel, clavier, code de secours à usage unique et expiration MFA sur mobile", async ({ page, browser, baseURL }, info) => {
+  if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(baseURL ?? "")) {
+    throw new Error("Application locale de recette requise pour les tests MFA.");
+  }
   const email = "mfa-admin@jp-services.test";
   const password = "Admin-Fictif-Recette-2026";
   const grant = process.env.JP_TEST_MFA_ENROLL_CODE;
@@ -32,7 +35,10 @@ test("enrôlement réel, connexion au clavier et code de secours à usage unique
 
     const secret = await page.locator("main code").textContent();
     const backup = await page.locator("main ul.font-mono li").first().textContent();
+    const unusedBackup = await page.locator("main ul.font-mono li").nth(1).textContent();
     expect(backup).toMatch(/^[a-f0-9]{20}$/);
+    expect(unusedBackup).toMatch(/^[a-f0-9]{20}$/);
+    expect(unusedBackup).not.toBe(backup);
     const token = new TOTP({ secret: secret! }).generate();
     await input.fill(token);
     await input.press("Tab");
@@ -65,6 +71,30 @@ test("enrôlement réel, connexion au clavier et code de secours à usage unique
     await expect(phone.locator("main").getByRole("alert")).toContainText("Code incorrect");
     await phone.screenshot({ path: info.outputPath("04-secours-utilise.png") });
     expect((await mobile.cookies()).some((cookie) => cookie.name === "jp_session")).toBe(false);
+
+    // Faire expirer uniquement la demande du compte fictif, sans attendre cinq minutes.
+    const expired = await sql`
+      UPDATE admin_mfa_challenges SET expires_at = NOW() - INTERVAL '1 second'
+      WHERE user_id = (SELECT id FROM users WHERE email = ${email})
+      RETURNING user_id
+    `;
+    expect(expired).toHaveLength(1);
+    await factor.fill(unusedBackup!);
+    await phone.getByRole("button", { name: "Vérifier et continuer" }).click();
+    await expect.poll(async () => {
+      if (new URL(phone.url()).searchParams.get("verification") === "expiree") return true;
+      return (await phone.locator("main").getByRole("alert").allTextContents()).some((message) => message.includes("Code incorrect"));
+    }).toBe(true);
+    expect((await mobile.cookies()).some((cookie) => cookie.name === "jp_session")).toBe(false);
+    expect((await phone.request.get("/admin/newsletter/export")).status()).toBe(403);
+    await phone.goto("/connexion/verification");
+    await expect(phone).toHaveURL(/\/connexion\?verification=expiree/);
+
+    // Le refus pour expiration ne doit pas consommer un code de secours valide.
+    await login(phone, email, password);
+    await factor.fill(unusedBackup!);
+    await phone.getByRole("button", { name: "Vérifier et continuer" }).click();
+    await expect(phone).toHaveURL(/\/admin$/);
   } finally {
     await mobile.close();
     await sql`DELETE FROM users WHERE email = ${email}`;

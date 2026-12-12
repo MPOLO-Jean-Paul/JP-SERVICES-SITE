@@ -36,6 +36,8 @@ jobs:
       APP_SECRET: ci-only-secret-0123456789abcdefghijklmnopqrstuvwxyz
       DATABASE_URL: postgres://jp:jp_ci_password@127.0.0.1:5432/jpservices
       STORAGE_DRIVER: local
+      JP_CSP_REPORT_ONLY: "1"
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: jp-services-ci.apps.googleusercontent.com
       NEXT_TELEMETRY_DISABLED: "1"
       SKIP_ENV_VALIDATION: "1"
     steps:
@@ -51,6 +53,22 @@ jobs:
         run: pnpm lint
       - name: Types
         run: pnpm typecheck
+      - name: Préparer les clés et le code d’enrôlement fictifs
+        run: |
+          test_code="$(openssl rand -hex 24)"
+          member_key="$(openssl rand -hex 32)"
+          admin_key="$(openssl rand -hex 32)"
+          echo "::add-mask::$test_code"
+          echo "::add-mask::$member_key"
+          echo "::add-mask::$admin_key"
+          {
+            echo "MEMBER_CODE_KEY=$member_key"
+            echo "ADMIN_MFA_KEY=$admin_key"
+            echo "JP_ADMIN_MFA_ENROLL_EMAIL=mfa-admin@jp-services.test"
+            echo "JP_TEST_MFA_ENROLL_CODE=$test_code"
+            echo "JP_ADMIN_MFA_ENROLL_CODE_HASH=$(printf '%s' "$test_code" | sha256sum | cut -d' ' -f1)"
+            echo "JP_ADMIN_MFA_ENROLL_EXPIRES_AT=$(date -u -d '+2 hours' +%FT%TZ)"
+          } >> "$GITHUB_ENV"
       - name: Migrer la base PostgreSQL éphémère
         run: pnpm db:migrate
       - name: Tests Worker SEO sans réseau

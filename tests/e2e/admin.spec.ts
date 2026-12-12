@@ -1,8 +1,7 @@
 import path from "node:path";
 import { mkdir, writeFile } from "node:fs/promises";
 import { expect, test as base, type Page } from "@playwright/test";
-import postgres from "postgres";
-import { ADMIN, acceptCookies, login } from "./helpers";
+import { acceptCookies, isolatedDatabases, loginTestAdmin, testDatabase } from "./helpers";
 
 /** Une seule connexion administrateur pour toute la suite (la connexion est limitée à 8 essais / 15 min). */
 let shared: Page;
@@ -11,8 +10,7 @@ test.describe.configure({ mode: "serial" });
 base.beforeAll(async ({ browser }) => {
   shared = await (await browser.newContext({ locale: "fr-FR" })).newPage();
   await acceptCookies(shared);
-  await login(shared, ADMIN.email, ADMIN.password, "/admin/connexion");
-  await shared.waitForURL(/\/admin$/);
+  await loginTestAdmin(shared);
 });
 base.afterAll(async () => shared?.context().close());
 
@@ -142,12 +140,8 @@ test("le menu administrateur mobile est accessible et se ferme au clavier", asyn
 
 test("sur téléphone, la boîte de réception ouvre un message et permet de revenir à la liste", async ({ page, baseURL }) => {
   const database = process.env.DATABASE_URL;
-  const localDatabases = [
-    "postgres://jp:jp_ci_password@127.0.0.1:5432/jpservices",
-    "postgres://jp:jp_audit_local@127.0.0.1:5542/jp_audit",
-  ];
-  test.skip(!database || !localDatabases.includes(database) || !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(baseURL ?? ""), "Base et application locales uniquement");
-  const sql = postgres(database!, { max: 1 });
+  test.skip(!database || !isolatedDatabases.includes(database) || !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(baseURL ?? ""), "Base et application locales uniquement");
+  const sql = testDatabase();
   const subject = `Demande fictive ${Date.now()}`;
   try {
     await sql`INSERT INTO messages (nom, email, sujet, message, notification_state) VALUES ('Personne fictive', 'boite-test@example.test', ${subject}, 'Message de démonstration.', 'failed')`;
@@ -188,32 +182,20 @@ test("ajouter un membre sans photo puis modifier sa photo", async ({ page }, inf
   const row = page.getByRole("row").filter({hasText:name});
   await expect(row).toBeVisible();
   await row.getByRole("link",{name:"Modifier"}).click();
+  await expect(page.getByRole("heading", { name: `Modifier « ${name} »` })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Conserver la photo actuelle" })).not.toBeChecked();
   await page.locator("#f-photo").setInputFiles(png);
   await page.getByRole("button",{name:"Enregistrer",exact:true}).click();
   await expect(page.getByText("Membre enregistré.")).toBeVisible();
   await expect(row.locator('img[src*="equipe"]')).toBeVisible();
 });
 
-test("le bouton sous le profil ferme la session de la console", async ({ page }) => {
-  await page.goto("/admin");
-  const sidebar = page.getByRole("complementary", { name: "Navigation de la console" });
-  const profile = await sidebar.getByTestId("admin-sidebar-profile").boundingBox();
-  const logout = sidebar.getByRole("button", { name: "Se déconnecter" });
-  const action = await logout.boundingBox();
-  expect(action!.y).toBeGreaterThanOrEqual(profile!.y + profile!.height);
-  await logout.click();
-  await expect(page).toHaveURL(/\?deconnecte=1$/);
-  await page.goto("/admin");
-  await expect(page).toHaveURL(/\/admin\/connexion$/);
-});
-
-
 base("les pages privées exigent une connexion et l’initialisation est accessible", async ({ page, request }) => {
   await acceptCookies(page);
   await page.goto("/admin/messages");
-  await expect(page).toHaveURL(/\/admin\/connexion$/);
-  await expect(page.getByRole("heading", { name: "Connexion administrateur" })).toBeVisible();
-  await page.getByRole("link", { name: "Activer ou récupérer mon accès avec un code" }).click();
+  await expect(page).toHaveURL(/\/connexion$/);
+  await expect(page.getByRole("heading", { name: "Se connecter" })).toBeVisible();
+  await page.getByRole("link", { name: "Activer ou récupérer un accès administrateur" }).click();
   await expect(page.getByRole("heading", { name: "Activer ou récupérer l’accès" })).toBeVisible();
   const res = await request.get("/admin/newsletter/export");
   expect(res.status()).toBe(403);
@@ -226,6 +208,10 @@ test("cycle d’une campagne : brouillon, publication, pause", async ({ page }) 
   await page.locator("#f-body").fill("Une offre de test destinée uniquement à la recette.");
   await page.locator("#f-destination").fill("/services");
   await page.locator("#f-status").selectOption("draft");
+  await page.locator("#f-image").setInputFiles({
+    name: "campagne.png", mimeType: "image/png",
+    buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgyNvyHwADtgIivj2ESQAAAABJRU5ErkJggg==", "base64"),
+  });
   await page.getByRole("button",{name:"Enregistrer",exact:true}).click();
   await expect(page.getByText("Campagne enregistrée.")).toBeVisible();
   const row = page.getByRole("row").filter({hasText:title});
@@ -233,6 +219,30 @@ test("cycle d’une campagne : brouillon, publication, pause", async ({ page }) 
   await expect(row.getByRole("link",{name:"Voir",exact:true})).toHaveCount(0);
   await row.getByRole("link",{name:"Modifier",exact:true}).click();
   await expect(page.getByRole("heading",{name:"Aperçu du dernier enregistrement"})).toBeVisible();
+  const preview = page.locator('img[src^="/api/admin/campaigns/image/"]');
+  const previewUrl = (await preview.getAttribute("src"))!;
+  const id = previewUrl.split("/").pop()!;
+  const imageUrl = "/api/campaigns/image/" + id;
+  const anonymous = await page.context().browser()!.newContext();
+  try {
+    const privateResponse = await page.request.get(previewUrl);
+    expect(privateResponse.status()).toBe(200);
+    expect(privateResponse.headers()["cache-control"]).toContain("no-store");
+    expect(privateResponse.headers()["cdn-cache-control"]).toBe("no-store");
+    expect((await anonymous.request.get(previewUrl)).status()).toBe(404);
+    expect((await anonymous.request.get(imageUrl)).status()).toBe(404);
+    const sql = testDatabase();
+    try {
+      const [stored] = await sql`SELECT image FROM ad_campaigns WHERE id = ${id}`;
+      if (!stored) throw new Error("Campagne fictive introuvable.");
+      expect(stored.image).toMatch(/^private\/campaigns\//);
+      expect((await anonymous.request.get("/uploads/" + stored.image)).status()).toBe(404);
+    } finally {
+      await sql.end();
+    }
+  } finally {
+    await anonymous.close();
+  }
   await page.getByRole("link",{name:"Rapport des régies payantes"}).click();
   await expect(page.getByRole("heading",{name:"Rapport des régies payantes",exact:true})).toBeVisible();
   await page.getByRole("combobox",{name:"Période"}).selectOption("7");
@@ -248,7 +258,16 @@ test("cycle d’une campagne : brouillon, publication, pause", async ({ page }) 
   await page.goto(href!);
   await expect(page.getByRole("heading",{level:1,name:title})).toBeVisible();
   const origin = new URL(page.url()).origin;
-  const id = href!.split("/").pop()!;
+  const publicContext = await page.context().browser()!.newContext();
+  try {
+    const published = await publicContext.request.get(imageUrl);
+    expect(published.status()).toBe(200);
+    expect(published.headers()["cache-control"]).toContain("no-store");
+    expect(published.headers()["cloudflare-cdn-cache-control"]).toBe("no-store");
+  } finally {
+    await publicContext.close();
+  }
+  expect((await page.request.get("/_next/image?url=" + encodeURIComponent(imageUrl) + "&w=640&q=75")).status()).toBe(404);
   const endpoint = "/api/campaigns/event?id="+id+"&event=view&source=google";
   // No real user data or external ad network: the CI database is ephemeral.
   const forbidden = await page.request.post(endpoint,{headers:{origin:"https://example.invalid",cookie:"jp_consent=all"}});
@@ -263,6 +282,21 @@ test("cycle d’une campagne : brouillon, publication, pause", async ({ page }) 
   await expect(row.getByRole("cell",{name:"1 / 1",exact:true})).toBeVisible();
   await row.getByRole("button",{name:"Pause",exact:true}).click();
   await expect(row.getByText("En pause")).toBeVisible();
+  const visitor = await page.context().browser()!.newContext();
+  try {
+    expect((await visitor.request.get(imageUrl)).status()).toBe(404);
+    const sql = testDatabase();
+    try {
+      await sql`UPDATE ad_campaigns SET status = 'published', starts_on = current_date - 2, ends_on = current_date - 1 WHERE id = ${id}`;
+      expect((await visitor.request.get(imageUrl)).status()).toBe(404);
+      expect((await page.request.get(previewUrl)).status()).toBe(200);
+      await sql`UPDATE ad_campaigns SET status = 'paused' WHERE id = ${id}`;
+    } finally {
+      await sql.end();
+    }
+  } finally {
+    await visitor.close();
+  }
   await page.request.post(endpoint,{headers:{origin,cookie:"jp_consent=all"}});
   await page.reload();
   await expect(row.getByRole("cell",{name:"1 / 1",exact:true})).toBeVisible();
@@ -270,4 +304,17 @@ test("cycle d’une campagne : brouillon, publication, pause", async ({ page }) 
   // A streamed Next.js response can carry a 200 status with a not-found UI.
   expect([200,404]).toContain(response?.status());
   await expect(page.getByRole("heading",{level:1,name:title})).toHaveCount(0);
+});
+
+test("le bouton sous le profil ferme la session de la console", async ({ page }) => {
+  await page.goto("/admin");
+  const sidebar = page.getByRole("complementary", { name: "Navigation de la console" });
+  const profile = await sidebar.getByTestId("admin-sidebar-profile").boundingBox();
+  const logout = sidebar.getByRole("button", { name: "Se déconnecter" });
+  const action = await logout.boundingBox();
+  expect(action!.y).toBeGreaterThanOrEqual(profile!.y + profile!.height);
+  await logout.click();
+  await expect(page).toHaveURL(/\?deconnecte=1$/);
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/connexion$/);
 });

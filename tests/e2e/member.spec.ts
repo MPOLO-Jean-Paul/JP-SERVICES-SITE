@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { acceptCookies, forceActivationCode, forceResetCode, login } from "./helpers";
+import { acceptCookies, forceActivationCode, forceResetCode, login, testDatabase } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 const email = `membre.${Date.now()}@exemple.test`;
@@ -150,6 +150,17 @@ test("réinitialisation du mot de passe : code incorrect refusé, ancien mot de 
   await page.locator("#confirmer_mot_de_passe").fill("Nouveau-Membre-Test-2026");
   await page.getByRole("button", { name: /Enregistrer le mot de passe/ }).click();
   await page.waitForURL(/\/connexion\?reinitialise=1/);
+  const sql = testDatabase();
+  try {
+    const [account] = await sql`
+      SELECT u.reset_token, count(s.id)::int AS sessions
+      FROM users u LEFT JOIN sessions s ON s.user_id = u.id
+      WHERE u.email = ${email} GROUP BY u.id
+    `;
+    expect(account).toMatchObject({ reset_token: null, sessions: 0 });
+  } finally {
+    await sql.end();
+  }
   await login(page, email, password);
   await expect(page.getByText("Identifiant ou mot de passe incorrect.")).toBeVisible();
   await login(page, email, "Nouveau-Membre-Test-2026");

@@ -1,12 +1,13 @@
 "use client";
 import Script from "next/script";
 import { preconnect, preload } from "react-dom";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useContext, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { googleLoginAction } from "@/server/actions/auth";
 import { Alert } from "@/components/ui/alert";
+import { CspNonceContext } from "@/components/providers";
 
 const GOOGLE_SCRIPT = "https://accounts.google.com/gsi/client";
 
@@ -22,6 +23,7 @@ export function GoogleButton({ clientId, redirectTo }: { clientId: string; redir
   preconnect("https://accounts.google.com");
   preload(GOOGLE_SCRIPT, { as: "script" });
 
+  const nonce = useContext(CspNonceContext);
   const t = useTranslations("auth");
   const locale = useLocale();
   const router = useRouter();
@@ -98,7 +100,7 @@ export function GoogleButton({ clientId, redirectTo }: { clientId: string; redir
 
   return (
     <div className="space-y-3">
-      <Script src={GOOGLE_SCRIPT} strategy="afterInteractive" onReady={() => { if (window.google?.accounts.id) setReady(true); else setUnavailable(true); }} onError={() => setUnavailable(true)} />
+      <Script src={GOOGLE_SCRIPT} nonce={nonce} strategy="afterInteractive" onReady={() => { if (window.google?.accounts.id) setReady(true); else setUnavailable(true); }} onError={() => setUnavailable(true)} />
       <div className="relative flex items-center gap-3 text-xs uppercase tracking-wider text-muted">
         <span className="h-px flex-1 bg-line" /> {t("or")} <span className="h-px flex-1 bg-line" />
       </div>

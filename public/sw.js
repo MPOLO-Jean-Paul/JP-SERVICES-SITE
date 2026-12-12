@@ -1,5 +1,5 @@
 /* Service worker JP-Services : cache des ressources statiques + page hors connexion. */
-const VERSION = "jp-v4-2026-11";
+const VERSION = "jp-v5-2026-12";
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png"];
 
@@ -16,7 +16,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/push/onesignal/") || url.pathname.startsWith("/api/") || url.pathname.startsWith("/admin") || url.pathname.startsWith("/_next/data")) return;
+  if (url.pathname.startsWith("/push/onesignal/") || url.pathname.startsWith("/api/") || url.pathname.startsWith("/uploads/campagnes/") || url.pathname.startsWith("/admin") || url.pathname.startsWith("/_next/data")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).catch(() => caches.match(OFFLINE_URL)));
@@ -28,7 +28,7 @@ self.addEventListener("fetch", (event) => {
         (cached) =>
           cached ||
           fetch(request).then((response) => {
-            if (response.ok) {
+            if (response.ok && !/\b(?:private|no-store)\b/i.test(response.headers.get("Cache-Control") ?? "")) {
               const copy = response.clone();
               caches.open(VERSION).then((cache) => cache.put(request, copy));
             }

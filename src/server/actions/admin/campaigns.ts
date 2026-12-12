@@ -2,7 +2,7 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db, schema } from "@/server/db";
-import { storeUpload, deleteUpload, UploadError } from "@/server/storage";
+import { storeCampaignImage, deleteCampaignImage, UploadError } from "@/server/storage";
 import { paidId } from "@/lib/campaign-paid";
 import { CAMPAIGN_STATUSES, campaignHref, validCampaignDate, CAMPAIGN_OBJECTIVES, CAMPAIGN_CURRENCIES, campaignBudgetCents } from "@/lib/campaigns";
 import type { FormState } from "@/server/actions/contact";
@@ -31,20 +31,20 @@ export async function saveCampaignAction(id: number | null, _prev: FormState, fd
     const current = id === null ? null : (await db.select().from(c).where(eq(c.id, id)).limit(1))[0];
     if (id !== null && !current) return fail("Campagne introuvable.", fd);
     const file = fileOrNull(fd, "image");
-    if (file) uploaded = await storeUpload(file, "image", "campagnes");
+    if (file) uploaded = await storeCampaignImage(file);
     const image = uploaded ?? current?.image ?? "";
     const data = { googleCampaignId, metaCampaignId, title, body, cta, destination, status, startsOn, endsOn, image, objective, budgetCurrency, plannedBudgetCents, targetCountries:[...new Set(targetCountries)].join(","), targetCities, updatedAt: new Date() };
     const [saved] = current ? await db.update(c).set(data).where(and(eq(c.id, current.id), eq(c.updatedAt, current.updatedAt))).returning({ id: c.id }) : await db.insert(c).values(data).returning({ id: c.id });
     if (!saved) {
-      await deleteUpload(uploaded);
+      await deleteCampaignImage(uploaded);
       return fail("Campagne modifiée entre-temps. Rechargez la page.", fd);
     }
     savedId = saved.id;
-    if (current && current.image !== image) await deleteUpload(current.image);
+    if (current && current.image !== image) await deleteCampaignImage(current.image);
   } catch (error) {
     if (uploaded) {
       const referenced = await db.select({ id: c.id }).from(c).where(eq(c.image, uploaded)).limit(1).catch(() => null);
-      if (referenced?.length === 0) await deleteUpload(uploaded);
+      if (referenced?.length === 0) await deleteCampaignImage(uploaded);
     }
     return fail(error instanceof UploadError ? error.message : "Enregistrement impossible. Réessayez.", fd);
   }

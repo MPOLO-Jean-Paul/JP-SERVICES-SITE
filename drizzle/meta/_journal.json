@@ -64,6 +64,13 @@
       "when": 1797086000000,
       "tag": "0008_campaign_paid_reporting",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797096816138,
+      "tag": "0009_admin_mfa",
+      "breakpoints": true
     }
   ]
 }

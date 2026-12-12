@@ -30,7 +30,7 @@ export function campaignState(c: { status: string; startsOn: string; endsOn: str
   return "Active";
 }
 
-export const CAMPAIGN_SOURCES = ["direct", "site", "whatsapp", "telegram", "facebook", "instagram", "linkedin", "google", "microsoft", "newsletter", "other"] as const;
+export const CAMPAIGN_SOURCES = ["direct", "site", "whatsapp", "telegram", "facebook", "instagram", "linkedin", "google", "microsoft", "newsletter", "push", "other"] as const;
 export type CampaignSource = typeof CAMPAIGN_SOURCES[number];
 export function campaignSource(raw: string | null | undefined): CampaignSource {
   const v = (raw ?? "").toLowerCase();
@@ -45,4 +45,21 @@ export function campaignShareUrl(origin: string, id: number, source: CampaignSou
 }
 export function campaignCtr(views: number, clicks: number): string {
   return views > 0 ? (100 * clicks / views).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " %" : "—";
+}
+
+export const CAMPAIGN_OBJECTIVES = ["traffic","awareness","contact"] as const;
+export const CAMPAIGN_CURRENCIES = ["USD","CDF","EUR"] as const;
+export function campaignBudgetCents(raw: string): number | null {
+  if (!raw) return 0;
+  if (!/^\d{1,7}(?:[.,]\d{1,2})?$/.test(raw)) return null;
+  const [whole, fraction = ""] = raw.replace(",",".").split(".");
+  return Number(whole)*100 + Number(fraction.padEnd(2,"0"));
+}
+export function campaignContactHref(href: string | null,id:number,source:CampaignSource): string | null {
+  if (!href || !href.startsWith("/")) return href;
+  const url = new URL(href,"https://jp-services.org");
+  if (url.pathname !== "/contact" && url.pathname !== "/contact/") return href;
+  url.searchParams.set("jp_campaign",String(id));
+  url.searchParams.set("utm_source",source);
+  return url.pathname + url.search + url.hash;
 }

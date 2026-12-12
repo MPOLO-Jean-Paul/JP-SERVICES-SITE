@@ -12,3 +12,6 @@
 - Migration 0004 requise. Tests unitaires et recette Playwright du cycle brouillon/publication/pause.
 
 - La recette vérifie aussi le refus des événements cross-origin, l’absence de comptage sans consentement et après mise en pause. L’aperçu représente uniquement le dernier enregistrement.
+
+## Planification et conversions
+Budget total prévisionnel en USD, CDF ou EUR, objectif, pays (codes ISO à deux lettres) et villes. Le ciblage est un plan à reporter dans les régies, non une géorestriction. Conversion : demande de contact persistée, uniquement si le lien CTA mène à /contact, avec consentement, attribution déclarative non probante. Aucun suivi des ventes. Migration 0005 requise.

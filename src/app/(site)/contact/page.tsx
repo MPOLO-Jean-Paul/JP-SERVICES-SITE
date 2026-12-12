@@ -16,7 +16,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/contact",
 });
 
-export default async function ContactPage({ searchParams }: { searchParams: Promise<{ sujet?: string }> }) {
+export default async function ContactPage({ searchParams }: { searchParams: Promise<{ sujet?: string; jp_campaign?: string; utm_source?: string }>  }) {
   const locale = await getLocale();
   const tr = (fr: string, en: string) => locale === "en" ? en : fr;
   const [s, params] = await Promise.all([getSettings(), searchParams]);
@@ -39,7 +39,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
         <div className="jp-contact-main" id="formulaire-contact">
           <h2>{tr("Écrivez-nous.", "Write to us.")}</h2>
           <p>{tr("Indiquez le sujet, le résultat recherché et les détails utiles à votre demande.", "Include the subject, your desired outcome and any relevant details.")}</p>
-          <div className="jp-contact-form"><ContactForm initialSubject={subject}/></div>
+          <div className="jp-contact-form"><ContactForm initialSubject={subject} campaign={typeof params.jp_campaign==="string"?params.jp_campaign.slice(0,15):""} source={typeof params.utm_source==="string"?params.utm_source.slice(0,24):""}/></div>
         </div>
         <aside className="jp-contact-aside" aria-labelledby="contact-coordinates">
           <h2 id="contact-coordinates">{tr("Les coordonnées.", "Contact details.")}</h2>

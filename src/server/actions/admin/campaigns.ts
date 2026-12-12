@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db, schema } from "@/server/db";
 import { storeUpload, deleteUpload, UploadError } from "@/server/storage";
-import { CAMPAIGN_STATUSES, campaignHref, validCampaignDate } from "@/lib/campaigns";
+import { CAMPAIGN_STATUSES, campaignHref, validCampaignDate, CAMPAIGN_OBJECTIVES, CAMPAIGN_CURRENCIES, campaignBudgetCents } from "@/lib/campaigns";
 import type { FormState } from "@/server/actions/contact";
 import { audit, fail, fileOrNull, ok, requireAdminAction, str } from "./_helpers";
 
@@ -15,6 +15,12 @@ export async function saveCampaignAction(id: number | null, _prev: FormState, fd
   const status = str(fd, "status", 20), startsOn = str(fd, "starts_on", 11), endsOn = str(fd, "ends_on", 11) || null;
   if (title.length < 3 || body.length < 10 || !cta || !destination || destination.length > 500) return fail("Renseignez le titre, le texte, le bouton et un lien interne ou HTTPS valide.", fd);
   if (!CAMPAIGN_STATUSES.some(s => s === status) || !validCampaignDate(startsOn) || (endsOn && (!validCampaignDate(endsOn) || endsOn < startsOn))) return fail("Vérifiez le statut et les dates de diffusion.", fd);
+  const objective = str(fd,"objective",30) || "traffic";
+  const budgetCurrency = str(fd,"budget_currency",8) || "USD";
+  const plannedBudgetCents = campaignBudgetCents(str(fd,"planned_budget",30));
+  const targetCountries = str(fd,"target_countries",180).toUpperCase().split(",").map(v=>v.trim()).filter(Boolean);
+  const targetCities = str(fd,"target_cities",300);
+  if (!CAMPAIGN_OBJECTIVES.some(v=>v===objective) || !CAMPAIGN_CURRENCIES.some(v=>v===budgetCurrency) || plannedBudgetCents===null || targetCountries.some(v=>!(/^[A-Z]{2}$/).test(v))) return fail("Vérifiez le budget, l’objectif et les codes pays (CD, ZM, FR…).",fd);
   const c = schema.adCampaigns;
   let uploaded: string | undefined;
   let savedId: number;
@@ -24,7 +30,7 @@ export async function saveCampaignAction(id: number | null, _prev: FormState, fd
     const file = fileOrNull(fd, "image");
     if (file) uploaded = await storeUpload(file, "image", "campagnes");
     const image = uploaded ?? current?.image ?? "";
-    const data = { title, body, cta, destination, status, startsOn, endsOn, image, updatedAt: new Date() };
+    const data = { title, body, cta, destination, status, startsOn, endsOn, image, objective, budgetCurrency, plannedBudgetCents, targetCountries:[...new Set(targetCountries)].join(","), targetCities, updatedAt: new Date() };
     const [saved] = current ? await db.update(c).set(data).where(and(eq(c.id, current.id), eq(c.updatedAt, current.updatedAt))).returning({ id: c.id }) : await db.insert(c).values(data).returning({ id: c.id });
     if (!saved) {
       await deleteUpload(uploaded);

@@ -440,6 +440,11 @@ export type MembreEquipe = typeof equipe.$inferSelect;
 
 export const adCampaigns = pgTable("ad_campaigns", {
   id: id(),
+  objective: varchar("objective", { length: 20 }).notNull().default("traffic"),
+  plannedBudgetCents: integer("planned_budget_cents").notNull().default(0),
+  budgetCurrency: varchar("budget_currency", { length: 3 }).notNull().default("USD"),
+  targetCountries: varchar("target_countries", { length: 180 }).notNull().default(""),
+  targetCities: varchar("target_cities", { length: 300 }).notNull().default(""),
   title: varchar("title", { length: 160 }).notNull(),
   body: text("body").notNull(),
   destination: varchar("destination", { length: 500 }).notNull(),
@@ -458,4 +463,5 @@ export const adCampaignMetrics = pgTable("ad_campaign_metrics", {
   source: varchar("source", { length: 24 }).notNull(),
   views: integer("views").notNull().default(0),
   clicks: integer("clicks").notNull().default(0),
+  conversions: integer("conversions").notNull().default(0),
 }, (t) => [uniqueIndex("uq_ad_campaign_metrics_day_source").on(t.campaignId, t.day, t.source)]);

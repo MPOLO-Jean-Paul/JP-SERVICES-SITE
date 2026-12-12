@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { campaignHref, campaignState, campaignToday, validCampaignDate, campaignSource, campaignShareUrl, campaignCtr } from "@/lib/campaigns";
+import { campaignHref, campaignState, campaignToday, validCampaignDate, campaignSource, campaignShareUrl, campaignCtr, campaignBudgetCents, campaignContactHref } from "@/lib/campaigns";
 describe("campagnes publicitaires", () => {
   it("n’autorise que les chemins internes et les destinations HTTPS sûres", () => {
     expect(campaignHref("/services?ref=ad")).toBe("/services?ref=ad");
@@ -15,6 +15,13 @@ describe("campagnes publicitaires", () => {
     expect(url.searchParams.get("utm_medium")).toBe("cpc");
     expect(campaignCtr(0,0)).toBe("—");
     expect(campaignCtr(100,12)).toBe("12 %");
+  });
+  it("valide les budgets et attribue seulement les destinations contact internes",()=>{
+    expect(campaignBudgetCents("12,50")).toBe(1250);
+    expect(campaignBudgetCents("-1")).toBeNull();
+    expect(campaignBudgetCents("1.001")).toBeNull();
+    expect(campaignContactHref("/contact?sujet=Devis",42,"google")).toBe("/contact?sujet=Devis&jp_campaign=42&utm_source=google");
+    expect(campaignContactHref("https://example.com/contact",42,"google")).toBe("https://example.com/contact");
   });
   it("respecte les dates inclusives et les états de publication", () => {
     expect(campaignToday(new Date("2026-12-12T22:00:00Z"))).toBe("2026-12-13");

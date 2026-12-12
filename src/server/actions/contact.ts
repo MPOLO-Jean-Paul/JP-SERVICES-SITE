@@ -4,6 +4,7 @@ import { getLocale } from "next-intl/server";
 import { db, schema } from "@/server/db";
 import { rateLimit, rateLimitResult } from "@/server/security/rate-limit";
 import { clientIp } from "@/server/auth/session";
+import { recordContactConversion } from "@/server/services/campaign-conversions";
 import { saveContactMessage } from "@/server/services/contact-notifications";
 
 export type FormState = { status: "idle" | "success" | "error"; message?: string; values?: Record<string, string> };
@@ -28,6 +29,7 @@ export async function contactAction(_prev: FormState, formData: FormData): Promi
   try {
     if (rate === "unavailable") throw new Error("Limite de débit indisponible");
     const { email } = await saveContactMessage(parsed.data);
+    await recordContactConversion(formData).catch(() => {});
     const notification = email === "sent"
       ? tr("Une notification par e-mail a été envoyée à notre équipe.", "An email notification was sent to our team.")
       : tr("Votre demande est disponible dans la boîte de réception de notre équipe. L’envoi de la notification e-mail n’a pas été confirmé.", "Your request is in our team's inbox. The email notification could not be confirmed.");

@@ -11,7 +11,7 @@ import { CampaignShare } from "@/components/site/campaign-share";
 import { db, schema } from "@/server/db";
 import { requireAdmin } from "@/server/auth/session";
 import { pauseCampaignAction, saveCampaignAction } from "@/server/actions/admin/campaigns";
-import { CAMPAIGN_LABELS, CAMPAIGN_STATUSES, campaignState, campaignToday, campaignCtr } from "@/lib/campaigns";
+import { CAMPAIGN_LABELS, CAMPAIGN_STATUSES, campaignState, campaignToday, campaignCtr, CAMPAIGN_OBJECTIVES, CAMPAIGN_CURRENCIES } from "@/lib/campaigns";
 import { IMAGE_ACCEPT } from "@/lib/upload-limits";
 
 export const metadata: Metadata = { title: "Annonces et publicités" };
@@ -23,17 +23,17 @@ export default async function CampaignAdmin({ searchParams }: { searchParams: Pr
   const rows = await db.select().from(schema.adCampaigns).orderBy(desc(schema.adCampaigns.id));
   const e = rows.find(r => String(r.id) === sp.edit);
   const m = schema.adCampaignMetrics;
-  const totals = await db.select({id:m.campaignId,views:sql<number>`coalesce(sum(${m.views}),0)`.mapWith(Number),clicks:sql<number>`coalesce(sum(${m.clicks}),0)`.mapWith(Number)}).from(m).groupBy(m.campaignId);
+  const totals = await db.select({id:m.campaignId,views:sql<number>`coalesce(sum(${m.views}),0)`.mapWith(Number),clicks:sql<number>`coalesce(sum(${m.clicks}),0)`.mapWith(Number),conversions:sql<number>`coalesce(sum(${m.conversions}),0)`.mapWith(Number)}).from(m).groupBy(m.campaignId);
   const stats = new Map(totals.map(t=>[t.id,t]));
-  const channels = e ? await db.select({source:m.source,views:sql<number>`sum(${m.views})`.mapWith(Number),clicks:sql<number>`sum(${m.clicks})`.mapWith(Number)}).from(m).where(eq(m.campaignId,e.id)).groupBy(m.source) : [];
+  const channels = e ? await db.select({source:m.source,views:sql<number>`sum(${m.views})`.mapWith(Number),clicks:sql<number>`sum(${m.clicks})`.mapWith(Number),conversions:sql<number>`sum(${m.conversions})`.mapWith(Number)}).from(m).where(eq(m.campaignId,e.id)).groupBy(m.source) : [];
   const q = (sp.q ?? "").slice(0,160).toLocaleLowerCase("fr");
   const visible = rows.filter(r=>(!sp.status || r.status===sp.status) && (!q || r.title.toLocaleLowerCase("fr").includes(q)));
-  const views = totals.reduce((sum,t)=>sum+t.views,0), clicks=totals.reduce((sum,t)=>sum+t.clicks,0);
+  const views = totals.reduce((sum,t)=>sum+t.views,0), clicks=totals.reduce((sum,t)=>sum+t.clicks,0), conversions=totals.reduce((sum,t)=>sum+t.conversions,0);
   return <AdminPage title="Annonces et publicités" text="Créez, programmez, mettez en pause et partagez vos campagnes. La diffusion externe payante n’est pas activée." actions={<Link className="text-sm font-semibold text-primary" href="/annonces">Voir les annonces publiques</Link>}>
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-      {[[rows.length, "Campagnes"], [rows.filter(r => campaignState(r) === "Active").length, "Actives"], [rows.filter(r => campaignState(r) === "Programmée").length, "Programmées"], [views, "Vues mesurées"], [clicks, "Clics CTA"]].map(([n, label]) => <div key={label} className="jp-admin-stat"><p className="jp-admin-stat-value">{n}</p><p className="text-sm text-copy">{label}</p></div>)}
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
+      {[[rows.length, "Campagnes"], [rows.filter(r => campaignState(r) === "Active").length, "Actives"], [rows.filter(r => campaignState(r) === "Programmée").length, "Programmées"], [views, "Vues mesurées"], [clicks, "Clics CTA"], [conversions,"Demandes reçues"]].map(([n, label]) => <div key={label} className="jp-admin-stat"><p className="jp-admin-stat-value">{n}</p><p className="text-sm text-copy">{label}</p></div>)}
     </div>
-    <p className="text-xs text-muted">Mesure interne avec consentement uniquement. Les vues de fiches et clics sur le bouton ne représentent ni une audience unique, ni les impressions externes. Taux clics/vues : {campaignCtr(views,clicks)}.</p>
+    <p className="text-xs text-muted">Mesure interne avec consentement uniquement. Les vues de fiches et clics sur le bouton ne représentent ni une audience unique, ni les impressions externes. Taux clics/vues : {campaignCtr(views,clicks)}. Conversions : formulaires de contact enregistrés avec attribution consentie, pas des ventes.</p>
     <div className="grid gap-6 xl:grid-cols-[1fr_1.25fr]">
       <Panel title={e ? "Modifier la campagne" : "Nouvelle campagne"} actions={e ? <Link href="/admin/publicites" className="text-sm text-primary">Nouvelle campagne</Link> : null}>
         <ResourceForm key={e?.id ?? "new"} action={saveCampaignAction.bind(null, e?.id ?? null)} resetOnSuccess={!e} fields={[
@@ -42,6 +42,11 @@ export default async function CampaignAdmin({ searchParams }: { searchParams: Pr
           { name:"image", label:"Visuel", type:"file", accept:IMAGE_ACCEPT, hint:"Facultatif. Les fichiers téléversés sont des médias publics ; ne joignez aucun document confidentiel." },
           { name:"destination", label:"Lien de destination", required:true, value:e?.destination, placeholder:"/services ou https://…" },
           { name:"cta", label:"Texte du bouton", required:true, value:e?.cta ?? "En savoir plus" },
+          { name:"objective", label:"Objectif", type:"select", value:e?.objective??"traffic", options:CAMPAIGN_OBJECTIVES.map(value=>({value,label:value==="traffic"?"Trafic":value==="awareness"?"Notoriété":"Demandes de contact"})) },
+          { name:"planned_budget", label:"Budget total prévu", value:e ? (e.plannedBudgetCents/100).toFixed(2) : "0", half:true, hint:"Planification uniquement : aucun débit." },
+          { name:"budget_currency", label:"Devise", type:"select", half:true, value:e?.budgetCurrency??"USD", options:CAMPAIGN_CURRENCIES.map(value=>({value,label:value})) },
+          { name:"target_countries", label:"Pays visés (codes ISO)", value:e?.targetCountries, placeholder:"CD, ZM", hint:"Ciblage à reporter dans la régie, pas une restriction des pages publiques." },
+          { name:"target_cities", label:"Villes et régions visées", value:e?.targetCities, placeholder:"Lubumbashi, Kinshasa" },
           { name:"starts_on", label:"Début (heure de Lubumbashi)", type:"date", required:true, half:true, value:e?.startsOn ?? campaignToday() },
           { name:"ends_on", label:"Fin incluse", type:"date", half:true, value:e?.endsOn },
           { name:"status", label:"Statut", type:"select", required:true, value:e?.status ?? "draft", options:CAMPAIGN_STATUSES.map(value=>({value,label:CAMPAIGN_LABELS[value]})) },
@@ -63,8 +68,9 @@ export default async function CampaignAdmin({ searchParams }: { searchParams: Pr
         <article className="card overflow-hidden">{e.image && <Image src={mediaUrl(e.image)} alt="" width={800} height={450} className="aspect-video w-full object-contain" sizes="(min-width: 1024px) 50vw, 100vw"/>}<div className="space-y-3 p-5"><p className="text-xs text-muted">Publicité · JP Services</p><h2 className="h3 break-words">{e.title}</h2><p className="whitespace-pre-wrap break-words text-copy">{e.body}</p><span className="inline-flex rounded-lg bg-primary px-4 py-2 text-white">{e.cta}</span></div></article>
       </Panel>
       <Panel title="Diffusion et résultats" text="Les liens attribuent les visites consenties à un canal déclaré, sans suivi intersite.">
+        <p className="mb-4 text-sm text-copy">Budget prévu : {(e.plannedBudgetCents/100).toLocaleString("fr-FR")} {e.budgetCurrency} · Pays : {e.targetCountries||"Tous"} · Zones : {e.targetCities||"Toutes"}</p>
         {campaignState(e)==="Active" ? <div className="space-y-4"><CampaignShare id={e.id} title={e.title} origin={SITE_URL}/><CampaignDistribution id={e.id} origin={SITE_URL}/></div> : <p className="text-sm text-copy">La campagne doit être active pour être partagée.</p>}
-        <div className="mt-5"><DataTable head={["Canal","Vues","Clics","Clics / vues"]} empty="Aucun événement mesuré.">{channels.map(c=><tr key={c.source}><td>{c.source}</td><td>{c.views}</td><td>{c.clicks}</td><td>{campaignCtr(c.views,c.clicks)}</td></tr>)}</DataTable></div>
+        <div className="mt-5"><DataTable head={["Canal","Vues","Clics","Demandes","Clics / vues"]} empty="Aucun événement mesuré.">{channels.map(c=><tr key={c.source}><td>{c.source}</td><td>{c.views}</td><td>{c.clicks}</td><td>{c.conversions}</td><td>{campaignCtr(c.views,c.clicks)}</td></tr>)}</DataTable></div>
       </Panel>
     </div>}
   </AdminPage>;

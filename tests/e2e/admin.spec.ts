@@ -17,7 +17,7 @@ base.beforeAll(async ({ browser }) => {
 base.afterAll(async () => shared?.context().close());
 
 test("toutes les rubriques de la console s’ouvrent", async ({ page }) => {
-  for (const r of ["/admin", "/admin/utilisateurs", "/admin/formations", "/admin/horaires", "/admin/abonnements", "/admin/live", "/admin/logiciels", "/admin/actualites", "/admin/produits", "/admin/projets", "/admin/forum", "/admin/partenariats", "/admin/messages", "/admin/support", "/admin/newsletter", "/admin/equipe", "/admin/parametres", "/admin/sante", "/admin/journal"]) {
+  for (const r of ["/admin", "/admin/utilisateurs", "/admin/formations", "/admin/horaires", "/admin/abonnements", "/admin/live", "/admin/logiciels", "/admin/actualites", "/admin/publicites", "/admin/produits", "/admin/projets", "/admin/forum", "/admin/partenariats", "/admin/messages", "/admin/support", "/admin/newsletter", "/admin/equipe", "/admin/parametres", "/admin/sante", "/admin/journal"]) {
     const res = await page.goto(r);
     expect(res?.status(), r).toBe(200);
   }
@@ -194,4 +194,57 @@ base("les pages privées exigent une connexion et l’initialisation est accessi
   await expect(page.getByRole("heading", { name: "Activer ou récupérer l’accès" })).toBeVisible();
   const res = await request.get("/admin/newsletter/export");
   expect(res.status()).toBe(403);
+});
+
+test("cycle d’une campagne : brouillon, publication, pause", async ({ page }) => {
+  const title = "Campagne test " + Date.now();
+  await page.goto("/admin/publicites");
+  await page.locator("#f-title").fill(title);
+  await page.locator("#f-body").fill("Une offre de test destinée uniquement à la recette.");
+  await page.locator("#f-destination").fill("/services");
+  await page.locator("#f-status").selectOption("draft");
+  await page.getByRole("button",{name:"Enregistrer",exact:true}).click();
+  await expect(page.getByText("Campagne enregistrée.")).toBeVisible();
+  const row = page.getByRole("row").filter({hasText:title});
+  await expect(row.getByText("Brouillon")).toBeVisible();
+  await expect(row.getByRole("link",{name:"Voir",exact:true})).toHaveCount(0);
+  await row.getByRole("link",{name:"Modifier",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"Aperçu du dernier enregistrement"})).toBeVisible();
+  await page.getByRole("link",{name:"Rapport des régies payantes"}).click();
+  await expect(page.getByRole("heading",{name:"Rapport des régies payantes",exact:true})).toBeVisible();
+  await page.getByRole("combobox",{name:"Période"}).selectOption("7");
+  await page.getByRole("button",{name:"Actualiser les rapports"}).click();
+  await expect(page.getByText("Aucune régie configurée. Aucun appel externe effectué.")).toBeVisible();
+  await page.getByRole("link",{name:"Retour à la campagne"}).click();
+  await page.locator("#f-status").selectOption("published");
+  await page.getByRole("button",{name:"Enregistrer",exact:true}).click();
+  await expect(page.getByText("Campagne enregistrée.")).toBeVisible();
+  await expect(row.getByText("Active")).toBeVisible();
+  const href = await row.getByRole("link",{name:"Voir",exact:true}).getAttribute("href");
+  expect(href).toMatch(/^\/annonces\/\d+$/);
+  await page.goto(href!);
+  await expect(page.getByRole("heading",{level:1,name:title})).toBeVisible();
+  const origin = new URL(page.url()).origin;
+  const id = href!.split("/").pop()!;
+  const endpoint = "/api/campaigns/event?id="+id+"&event=view&source=google";
+  // No real user data or external ad network: the CI database is ephemeral.
+  const forbidden = await page.request.post(endpoint,{headers:{origin:"https://example.invalid",cookie:"jp_consent=all"}});
+  expect(forbidden.status()).toBe(403);
+  const refused = await page.request.post(endpoint,{headers:{origin,cookie:"jp_consent=essential"}});
+  expect(refused.status()).toBe(204);
+  const accepted = await page.request.post(endpoint,{headers:{origin,cookie:"jp_consent=all"}});
+  expect(accepted.status()).toBe(204);
+  const click = await page.request.post(endpoint.replace("event=view","event=click"),{headers:{origin,cookie:"jp_consent=all"}});
+  expect(click.status()).toBe(204);
+  await page.goto("/admin/publicites");
+  await expect(row.getByRole("cell",{name:"1 / 1",exact:true})).toBeVisible();
+  await row.getByRole("button",{name:"Pause",exact:true}).click();
+  await expect(row.getByText("En pause")).toBeVisible();
+  await page.request.post(endpoint,{headers:{origin,cookie:"jp_consent=all"}});
+  await page.reload();
+  await expect(row.getByRole("cell",{name:"1 / 1",exact:true})).toBeVisible();
+  const response=await page.goto(href!);
+  // A streamed Next.js response can carry a 200 status with a not-found UI.
+  expect([200,404]).toContain(response?.status());
+  await expect(page.getByRole("heading",{level:1,name:title})).toHaveCount(0);
 });

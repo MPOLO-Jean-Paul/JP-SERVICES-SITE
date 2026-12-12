@@ -437,3 +437,43 @@ export type Post = typeof posts.$inferSelect;
 export type Produit = typeof produits.$inferSelect;
 export type MembreEquipe = typeof equipe.$inferSelect;
 
+
+export const adCampaigns = pgTable("ad_campaigns", {
+  id: id(),
+  objective: varchar("objective", { length: 20 }).notNull().default("traffic"),
+  googleCampaignId: varchar("google_campaign_id", { length: 30 }).notNull().default(""),
+  metaCampaignId: varchar("meta_campaign_id", { length: 30 }).notNull().default(""),
+  pushStatus: varchar("push_status", { length: 20 }).notNull().default("not_sent"),
+  pushProviderId: varchar("push_provider_id", { length: 80 }).notNull().default(""),
+  plannedBudgetCents: integer("planned_budget_cents").notNull().default(0),
+  budgetCurrency: varchar("budget_currency", { length: 3 }).notNull().default("USD"),
+  targetCountries: varchar("target_countries", { length: 180 }).notNull().default(""),
+  targetCities: varchar("target_cities", { length: 300 }).notNull().default(""),
+  title: varchar("title", { length: 160 }).notNull(),
+  body: text("body").notNull(),
+  destination: varchar("destination", { length: 500 }).notNull(),
+  cta: varchar("cta", { length: 60 }).notNull(),
+  image: varchar("image", { length: 500 }).notNull().default(""),
+  status: varchar("status", { length: 20 }).notNull().default("draft"),
+  startsOn: date("starts_on", { mode: "string" }).notNull(),
+  endsOn: date("ends_on", { mode: "string" }),
+  createdAt: created("created_at"),
+  updatedAt: created("updated_at"),
+}, (t) => [index("idx_ad_campaigns_status_start").on(t.status, t.startsOn)]);
+
+export const adCampaignMetrics = pgTable("ad_campaign_metrics", {
+  campaignId: fk("campaign_id").notNull().references(() => adCampaigns.id, { onDelete: "cascade" }),
+  day: date("day", { mode: "string" }).notNull(),
+  source: varchar("source", { length: 24 }).notNull(),
+  views: integer("views").notNull().default(0),
+  clicks: integer("clicks").notNull().default(0),
+  conversions: integer("conversions").notNull().default(0),
+}, (t) => [uniqueIndex("uq_ad_campaign_metrics_day_source").on(t.campaignId, t.day, t.source)]);
+
+export const adCampaignSocial = pgTable("ad_campaign_social", {
+  campaignId: fk("campaign_id").notNull().references(() => adCampaigns.id, { onDelete: "cascade" }),
+  channel: varchar("channel", { length: 20 }).notNull(),
+  status: varchar("status", { length: 20 }).notNull(),
+  providerId: varchar("provider_id", { length: 100 }).notNull().default(""),
+  requestedAt: created("requested_at"),
+}, (t) => [uniqueIndex("uq_ad_campaign_social_channel").on(t.campaignId,t.channel)]);

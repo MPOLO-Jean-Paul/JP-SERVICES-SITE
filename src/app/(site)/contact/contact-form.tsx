@@ -7,7 +7,7 @@ import { Field, Input, Textarea } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Alert } from "@/components/ui/alert";
 
-export function ContactForm({ initialSubject = "" }: { initialSubject?: string }) {
+export function ContactForm({ initialSubject = "", campaign = "", source = "" }: { initialSubject?: string; campaign?: string; source?: string }) {
   const locale = useLocale();
   const tr = (fr: string, en: string) => locale === "en" ? en : fr;
   const [state, action] = useActionState<FormState, FormData>(contactAction, { status: "idle" });
@@ -30,6 +30,7 @@ export function ContactForm({ initialSubject = "" }: { initialSubject?: string }
       <Field label="Message" htmlFor="message" hint={tr("Entre 20 et 10 000 caractères.", "Between 20 and 10,000 characters.")}>
         <Textarea id="message" name="message" rows={7} required minLength={20} maxLength={10000} defaultValue={v.message} />
       </Field>
+      {campaign && <><input type="hidden" name="jp_campaign" value={campaign}/><input type="hidden" name="utm_source" value={source}/></>}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       <div className="flex justify-end">
         <SubmitButton variant="dark" size="lg">

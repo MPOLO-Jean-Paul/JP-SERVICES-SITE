@@ -22,6 +22,48 @@
       "when": 1797013136961,
       "tag": "0002_contact_notification_state",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797075600000,
+      "tag": "0003_ad_campaigns",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797077100000,
+      "tag": "0004_ad_campaign_metrics",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797080000000,
+      "tag": "0005_campaign_planning",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797081000000,
+      "tag": "0006_campaign_push",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797084000000,
+      "tag": "0007_campaign_social",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797086000000,
+      "tag": "0008_campaign_paid_reporting",
+      "breakpoints": true
     }
   ]
 }

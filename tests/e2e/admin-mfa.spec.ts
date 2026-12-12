@@ -19,7 +19,6 @@ test("enrôlement réel, connexion au clavier et code de secours à usage unique
     await acceptCookies(page);
     await page.goto("/connexion");
     await expect(page.getByRole("button", { name: "Se connecter" })).toBeVisible();
-    await page.screenshot({ path: info.outputPath("01-connexion.png") });
     await login(page, email, password, "/admin/connexion");
     await expect(page.getByLabel("Code d’enrôlement")).toBeVisible();
     await page.screenshot({ path: info.outputPath("02-enrolement.png") });

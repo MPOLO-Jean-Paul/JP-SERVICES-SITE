@@ -195,7 +195,7 @@ base("les pages privées exigent une connexion et l’initialisation est accessi
   await page.goto("/admin/messages");
   await expect(page).toHaveURL(/\/connexion$/);
   await expect(page.getByRole("heading", { name: "Se connecter" })).toBeVisible();
-  await page.getByRole("link", { name: "Activer ou récupérer mon accès avec un code" }).click();
+  await page.getByRole("link", { name: "Activer ou récupérer un accès administrateur" }).click();
   await expect(page.getByRole("heading", { name: "Activer ou récupérer l’accès" })).toBeVisible();
   const res = await request.get("/admin/newsletter/export");
   expect(res.status()).toBe(403);

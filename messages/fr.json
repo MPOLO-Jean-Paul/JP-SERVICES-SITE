@@ -254,7 +254,7 @@
     "admin": {
       "loginTitle": "Connexion administrateur",
       "loginIntro": "Identifiez-vous pour ouvrir la console JP-Services.",
-      "setupLink": "Activer ou récupérer mon accès avec un code",
+      "setupLink": "Activer ou récupérer un accès administrateur",
       "activated": "Votre mot de passe est enregistré. Connectez-vous pour ouvrir la console.",
       "setupTitle": "Activer ou récupérer l’accès",
       "setupIntro": "Saisissez le code temporaire remis par le responsable de l’hébergement.",

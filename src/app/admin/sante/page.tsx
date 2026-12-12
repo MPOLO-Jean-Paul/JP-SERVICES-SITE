@@ -9,6 +9,7 @@ import { ResourceForm } from "@/components/admin/resource-form";
 import { db } from "@/server/db";
 import { UPLOAD_DIR } from "@/server/storage";
 import { mailDeliveryProvider } from "@/server/mail/mailer";
+import { testTeamStorageAction } from "@/server/actions/admin/storage-diagnostic";
 import { testMailAction } from "@/server/actions/admin/content";
 import { env } from "@/env";
 import { googleIsConfigured } from "@/server/auth/google";
@@ -42,7 +43,7 @@ async function runChecks(): Promise<Check[]> {
   const google = googleIsConfigured();
   checks.push({ label: "Connexion Google", status: google ? "ok" : "warn", detail: google ? "ID client configuré." : "Option désactivée. Pour l’activer, renseignez NEXT_PUBLIC_GOOGLE_CLIENT_ID." });
   if (env.STORAGE_DRIVER === "s3") {
-    checks.push({ label: "Stockage des fichiers", status: env.S3_BUCKET && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY ? "ok" : "error", detail: env.S3_BUCKET ? `Bucket « ${env.S3_BUCKET} »${env.S3_ENDPOINT ? ` sur ${new URL(env.S3_ENDPOINT).host}` : ""}` : "S3_BUCKET ou les clés d’accès sont manquants." });
+    checks.push({ label: "Stockage des fichiers", status: env.S3_BUCKET && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY ? "ok" : "error", detail: env.S3_BUCKET && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY ? "Configuration présente ; l’accès réel n’est pas encore vérifié. Utilisez le test ci-dessous." : "S3_BUCKET ou les clés d’accès sont manquants." });
   } else {
     try {
       const dir = UPLOAD_DIR;
@@ -70,6 +71,9 @@ export default async function SantePage() {
     <AdminPage title="Santé du système" text="Diagnostic de la configuration de production. Aucune donnée sensible n’est affichée.">
       <Panel>
         <ul className="divide-y">{checks.map((c) => <li key={c.label} className="flex items-start gap-4 py-4 first:pt-0 last:pb-0">{ICON[c.status]}<div><p className="font-medium">{c.label}</p><p className="text-sm text-muted">{c.detail}</p></div></li>)}</ul>
+      </Panel>
+      <Panel title="Tester le stockage des photos" text="Vérifie l’écriture et la lecture d’une petite image synthétique dans le dossier de l’équipe. Aucun membre ni fichier existant n’est modifié. Le nettoyage de l’image de test est demandé après le contrôle.">
+        <ResourceForm action={testTeamStorageAction} submitLabel="Tester le stockage" fields={[{name:"confirm_storage",type:"checkbox",label:"Je confirme le test technique du stockage."}]} />
       </Panel>
       <Panel title="Tester l’envoi d’e-mails" text="Envoie un message de test avec le service de messagerie configuré.">
         <ResourceForm action={testMailAction} submitLabel="Envoyer un e-mail de test" fields={[{ name: "to", label: "Destinataire (vide = votre adresse)", type: "email" }]} />

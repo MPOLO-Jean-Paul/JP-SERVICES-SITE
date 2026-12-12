@@ -23,13 +23,14 @@ export default async function EquipeAdminPage({ searchParams }: { searchParams: 
     <AdminPage title="Équipe JP-Services" text="Membres présentés sur la page À propos.">
       <div className="grid gap-6 xl:grid-cols-[1fr_1.3fr]">
         <Panel title={e ? `Modifier « ${e.nom} »` : "Ajouter un membre"} actions={e ? <Link href="/admin/equipe" className="text-sm text-muted hover:text-ink">Annuler</Link> : null}>
-          <ResourceForm key={e?.id ?? "new"} action={saveMembreAction.bind(null, e?.id ?? null)} resetOnSuccess={!e} fields={[
+          <ResourceForm key={e?.id ?? "new"} action={saveMembreAction.bind(null, e?.id ?? null)} resetOnSuccess={!e} omitPhotoOnRequest fields={[
             { name: "nom", label: "Nom complet", required: true, half: true, value: e?.nom },
             { name: "role", label: "Rôle / poste", required: true, half: true, value: e?.role },
             { name: "email", label: "E-mail professionnel", type: "email", half: true, value: e?.email },
             { name: "linkedin", label: "Profil LinkedIn", type: "url", half: true, value: e?.linkedin ?? "" },
             { name: "ordre", label: "Ordre d’affichage", type: "number", min: 0, step: "1", half: true, value: e?.ordre ?? rows.length + 1 },
-            { name: "photo", label: "Photo", type: "file", accept: IMAGE_ACCEPT, hint: e?.photo.startsWith("uploads/") ? "Laissez vide pour conserver la photo actuelle." : "Facultatif.", half: true },
+            { name: "photo", label: "Photo", type: "file", accept: IMAGE_ACCEPT, hint: e?.photo.startsWith("uploads/") ? "Laissez vide pour conserver la photo actuelle." : "Facultatif : vous pouvez l’ajouter plus tard.", half: true },
+            { name: "sans_photo", label: e ? "Conserver la photo actuelle" : "Enregistrer sans photo", type: "checkbox", hint: "Ignore le fichier sélectionné pour cet enregistrement, notamment si le stockage est indisponible." },
           ]} />
         </Panel>
         <Panel title={`${rows.length} membre(s)`}>

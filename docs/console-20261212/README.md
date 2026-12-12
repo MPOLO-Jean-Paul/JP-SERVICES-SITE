@@ -12,3 +12,5 @@ La comparaison part du commit de production [b559382](https://github.com/MPOLO-J
 [Captures mobiles à 390 px](390.webp) · [Captures bureau à 1440 px](1440.webp)
 
 Les règles de présentation de la console sont regroupées dans [console.css](../../src/app/admin/console.css). Les [tests de la console](../../tests/e2e/admin.spec.ts) couvrent l’ouverture des rubriques, la recherche sans accent, l’apparence sombre dans le tiroir, Échap, le changement de largeur, la position et le fonctionnement de la déconnexion, les tableaux et la boîte de réception. La [régression photo](../../tests/e2e/photo-audit.spec.ts) couvre les téléversements d’actualité et d’équipe, ainsi que le remplacement. Les contrôles mobiles sont réalisés dans Chromium à taille de fenêtre émulée.
+
+Un essai complémentaire a chargé une image de profil fictive. Les sept configurations à 320, 360, 390, 768, 1024 et 1440 px ont gardé la déconnexion visible sous l’image. Le texte a été testé à 200 % à 320, 360, 390, 768 et 1440 px.

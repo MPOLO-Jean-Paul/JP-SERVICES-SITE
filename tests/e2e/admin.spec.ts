@@ -114,13 +114,15 @@ test("le menu administrateur mobile est accessible et se ferme au clavier", asyn
   await expect(trigger).toBeFocused();
   await trigger.click();
   await expect(search).toHaveValue("");
+  await page.setViewportSize({ width: 360, height: 720 });
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
   const profile = drawer.getByTestId("admin-sidebar-profile");
   const logout = drawer.getByRole("button", { name: "Se déconnecter" });
   const picture = await profile.boundingBox();
   const action = await logout.boundingBox();
   expect(action!.y).toBeGreaterThanOrEqual(picture!.y + picture!.height);
-  await expect(logout).toBeInViewport();
+  expect(action!.y + action!.height).toBeLessThanOrEqual(721);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   await drawer.locator('a[href="/admin/formations"]').click();
   await expect(page).toHaveURL(/\/admin\/formations$/);
   await expect(drawer).not.toBeVisible();

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "./console.css";
 import { requireAdmin } from "@/server/auth/session";
 import { logoutAction } from "@/server/actions/auth-logout";
 import { AdminSidebar } from "@/components/admin/sidebar";

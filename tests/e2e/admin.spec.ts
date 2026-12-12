@@ -1,6 +1,7 @@
 import path from "node:path";
 import { mkdir, writeFile } from "node:fs/promises";
 import { expect, test as base, type Page } from "@playwright/test";
+import postgres from "postgres";
 import { ADMIN, acceptCookies, login } from "./helpers";
 
 /** Une seule connexion administrateur pour toute la suite (la connexion est limitée à 8 essais / 15 min). */
@@ -35,6 +36,11 @@ test("le tableau des logiciels défile dans sa carte sur téléphone", async ({ 
   }));
   expect(sizes.document).toBeLessThanOrEqual(sizes.viewport + 1);
   expect(sizes.table).toBeGreaterThan(sizes.container);
+  await expect(page.getByText("Faites défiler le tableau pour voir les autres colonnes.")).toBeVisible();
+  await table.focus();
+  await expect(table).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => table.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
   await page.setViewportSize({ width: 1280, height: 800 });
 });
 
@@ -83,18 +89,97 @@ test("modifier les paramètres du site met à jour le bandeau", async ({ page })
 test("le menu administrateur mobile est accessible et se ferme au clavier", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/admin");
+  await page.evaluate(() => window.scrollTo(0, 480));
   const trigger = page.getByRole("button", { name: "Ouvrir le menu d’administration" });
-  await expect(trigger).toBeVisible();
+  await expect(trigger).toBeInViewport();
   await trigger.click();
   const drawer = page.getByRole("dialog", { name: "Menu d’administration" });
   await expect(drawer).toBeVisible();
+  expect((await drawer.boundingBox())?.y).toBe(0);
+  const navigation = drawer.getByRole("navigation", { name: "Administration" });
+  expect(await navigation.evaluate(el => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
+  await drawer.getByRole("button", { name: "Apparence" }).click();
+  const appearance = drawer.getByRole("menu");
+  await expect(appearance).toBeVisible();
+  await appearance.getByRole("menuitemradio", { name: /sombre/i }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(drawer).toBeVisible();
+  const search = drawer.getByRole("textbox", { name: "Rechercher une rubrique" });
+  await search.fill("equipe");
+  await expect(navigation.getByRole("link", { name: "Équipe JP-Services" })).toBeVisible();
+  await search.fill("rubrique-inconnue");
+  await expect(navigation.getByRole("status")).toContainText("Aucune rubrique trouvée");
   await page.keyboard.press("Escape");
   await expect(drawer).not.toBeVisible();
+  await expect(trigger).toBeFocused();
   await trigger.click();
+  await expect(search).toHaveValue("");
+  await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+  const profile = drawer.getByTestId("admin-sidebar-profile");
+  const logout = drawer.getByRole("button", { name: "Se déconnecter" });
+  const picture = await profile.boundingBox();
+  const action = await logout.boundingBox();
+  expect(action!.y).toBeGreaterThanOrEqual(picture!.y + picture!.height);
+  await expect(logout).toBeInViewport();
   await drawer.locator('a[href="/admin/formations"]').click();
   await expect(page).toHaveURL(/\/admin\/formations$/);
   await expect(drawer).not.toBeVisible();
+  await trigger.click();
+  await drawer.getByRole("link", { name: "Formations", exact: true }).click();
+  await expect(drawer).not.toBeVisible();
+
+  await trigger.click();
+  await expect(drawer).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(drawer).not.toBeAttached();
+  await expect(page.getByRole("complementary", { name: "Navigation de la console" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.body.hasAttribute("data-scroll-locked"))).toBe(false);
+  await page.evaluate(() => localStorage.removeItem("jp-theme"));
+  await page.reload();
+});
+
+test("sur téléphone, la boîte de réception ouvre un message et permet de revenir à la liste", async ({ page, baseURL }) => {
+  const database = process.env.DATABASE_URL;
+  const localDatabases = [
+    "postgres://jp:jp_ci_password@127.0.0.1:5432/jpservices",
+    "postgres://jp:jp_audit_local@127.0.0.1:5542/jp_audit",
+  ];
+  test.skip(!database || !localDatabases.includes(database) || !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(baseURL ?? ""), "Base et application locales uniquement");
+  const sql = postgres(database!, { max: 1 });
+  const subject = `Demande fictive ${Date.now()}`;
+  try {
+    await sql`INSERT INTO messages (nom, email, sujet, message, notification_state) VALUES ('Personne fictive', 'boite-test@example.test', ${subject}, 'Message de démonstration.', 'failed')`;
+    await page.setViewportSize({ width: 390, height: 820 });
+    await page.goto("/admin/messages");
+    const message = page.getByRole("link", { name: new RegExp(subject) });
+    await expect(message).toContainText("Échec de l’envoi");
+    await expect(page.getByRole("heading", { name: subject })).toBeHidden();
+    await message.click();
+    await expect(page.getByRole("heading", { name: subject })).toBeInViewport();
+    await expect(page.getByRole("heading", { name: "Boîte de réception" })).toBeHidden();
+    await page.getByRole("link", { name: "Tous les messages" }).click();
+    await expect(message).toBeVisible();
+    const invalid = await page.goto("/admin/messages?id=incorrect");
+    expect(invalid?.status()).toBe(200);
+    await expect(page.getByRole("status")).toContainText("Ce message est introuvable");
+  } finally {
+    await sql`DELETE FROM messages WHERE email = 'boite-test@example.test' AND sujet = ${subject}`;
+    await sql.end();
+    await page.setViewportSize({ width: 1280, height: 800 });
+  }
+});
+
+test("le bouton sous le profil ferme la session de la console", async ({ page }) => {
+  await page.goto("/admin");
+  const sidebar = page.getByRole("complementary", { name: "Navigation de la console" });
+  const profile = await sidebar.getByTestId("admin-sidebar-profile").boundingBox();
+  const logout = sidebar.getByRole("button", { name: "Se déconnecter" });
+  const action = await logout.boundingBox();
+  expect(action!.y).toBeGreaterThanOrEqual(profile!.y + profile!.height);
+  await logout.click();
+  await expect(page).toHaveURL(/\?deconnecte=1$/);
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/admin\/connexion$/);
 });
 
 

@@ -1,77 +1,147 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ExternalLink, LogOut, Menu, Search, X } from "lucide-react";
-import { ADMIN_NAV } from "@/lib/admin-nav";
+import { ADMIN_NAV, type AdminNavItem } from "@/lib/admin-nav";
 import { LogoMark } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { ThemeMenu } from "@/components/site/theme-menu";
 import { AdminIcon } from "./icon";
-import { cn } from "@/lib/utils";
+
+function normalize(value: string) {
+  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("fr");
+}
+
+function matchesPath(pathname: string, href: string) {
+  return pathname === href || (href !== "/admin" && pathname.startsWith(href + "/"));
+}
 
 export function AdminSidebar({ user, logoutAction }: { user: { displayName: string; email: string; photoProfil: string }; logoutAction: () => Promise<void> }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [q, setQ] = useState("");
+  const [query, setQuery] = useState("");
+  const [drawerElement, setDrawerElement] = useState<HTMLDivElement | null>(null);
   const [seenPath, setSeenPath] = useState(pathname);
+
   if (seenPath !== pathname) {
     setSeenPath(pathname);
     setOpen(false);
   }
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        setOpen(false);
+        setQuery("");
+      }
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
+
   const groups = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    const items = ADMIN_NAV.filter((i) => !s || `${i.label} ${i.description} ${i.group}`.toLowerCase().includes(s));
-    return items.reduce<Record<string, typeof items>>((acc, i) => ((acc[i.group] ??= []).push(i), acc), {});
-  }, [q]);
-  const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
-  const content = (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between px-4 py-4">
-        <Link href="/admin" className="flex items-center gap-2.5"><LogoMark className="size-8" /><span className="text-sm font-semibold tracking-tight">Console <span className="text-muted">d’administration</span></span></Link>
-        <button type="button" onClick={() => setOpen(false)} className="inline-flex size-9 items-center justify-center rounded-full hover:bg-panel-2 lg:hidden" aria-label="Fermer"><X className="size-5" /></button>
-      </div>
-      <label className="relative mx-3 block"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher une rubrique…" className="field h-9 pl-9 text-sm" aria-label="Rechercher une rubrique" /></label>
-      <nav className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 scrollbar-thin" aria-label="Administration">
-        {Object.entries(groups).map(([group, items]) => (
-          <div key={group} className="mb-4">
-            <p className="px-3 pb-1.5 text-[12px] font-semibold text-muted">{group.charAt(0).toUpperCase() + group.slice(1).toLowerCase()}</p>
-            <ul className="space-y-0.5">{items.map((i) => <li key={i.href}><Link href={i.href} aria-current={isActive(i.href) ? "page" : undefined} className={cn("flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-copy transition hover:bg-panel-2 hover:text-ink", isActive(i.href) && "bg-panel text-ink shadow-xs ring-1 ring-line hover:bg-panel")}><AdminIcon name={i.icon} className="size-4" /> {i.label}</Link></li>)}</ul>
+    const terms = normalize(query.trim()).split(/\s+/).filter(Boolean);
+    const grouped: Record<string, AdminNavItem[]> = {};
+    for (const item of ADMIN_NAV) {
+      const searchable = normalize(`${item.label} ${item.description} ${item.group}`);
+      if (terms.every(term => searchable.includes(term))) (grouped[item.group] ??= []).push(item);
+    }
+    return Object.entries(grouped);
+  }, [query]);
+  const current = ADMIN_NAV.find(item => matchesPath(pathname, item.href));
+
+  function updateDrawer(isOpen: boolean) {
+    setOpen(isOpen);
+    if (!isOpen) setQuery("");
+  }
+
+  function renderSidebar(mobile: boolean) {
+    const close = mobile ? () => updateDrawer(false) : undefined;
+    return (
+      <div className="jp-admin-sidebar">
+        <div className="jp-admin-sidebar-head">
+          <Link href="/admin" onClick={close} className="jp-admin-sidebar-brand">
+            <LogoMark className="size-8 shrink-0" />
+            <span>JP-Services<small>Administration</small></span>
+          </Link>
+          <ThemeMenu className="shrink-0" portalContainer={mobile ? drawerElement : undefined} />
+          {mobile ? (
+            <DialogPrimitive.Close className="jp-admin-icon-button" aria-label="Fermer le menu d’administration">
+              <X aria-hidden className="size-5" />
+            </DialogPrimitive.Close>
+          ) : null}
+        </div>
+        <div className="jp-admin-sidebar-search">
+          <label className="relative block">
+            <span className="sr-only">Rechercher une rubrique</span>
+            <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Rechercher une rubrique…" className="field min-h-11 pl-9 text-sm" />
+          </label>
+        </div>
+        <nav className="jp-admin-sidebar-nav" aria-label="Administration" tabIndex={0}>
+          {groups.map(([group, items]) => (
+            <div key={group} className="jp-admin-nav-group">
+              <p>{group}</p>
+              <ul>{items.map(item => (
+                <li key={item.href}>
+                  <Link href={item.href} onClick={close} aria-current={matchesPath(pathname, item.href) ? "page" : undefined}>
+                    <AdminIcon name={item.icon} className="size-4 shrink-0" />{item.label}
+                  </Link>
+                </li>
+              ))}</ul>
+            </div>
+          ))}
+          {!groups.length ? <p className="p-3 text-sm text-copy" role="status">Aucune rubrique trouvée. Modifiez votre recherche.</p> : null}
+        </nav>
+        <div className="jp-admin-sidebar-footer">
+          <div className="jp-admin-profile" data-testid="admin-sidebar-profile">
+            <Avatar name={user.displayName} src={user.photoProfil} size={36} />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">{user.displayName}</p>
+              <p className="text-xs text-muted">{user.email}</p>
+            </div>
           </div>
-        ))}
-        {!Object.keys(groups).length ? <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted" role="status">Aucune rubrique trouvée. Modifiez votre recherche.</p> : null}
-      </nav>
-      <div className="border-t p-3">
-        <div className="flex items-center gap-3 rounded-lg p-2"><Avatar name={user.displayName} src={user.photoProfil} size={36} /><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{user.displayName}</p><p className="truncate text-xs text-muted">{user.email}</p></div><ThemeMenu /></div>
-        <div className="mt-1 flex gap-1"><Link href="/" className="flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm text-copy hover:bg-panel-2"><ExternalLink className="size-4" /> Voir le site</Link><form action={logoutAction} className="flex-1"><button className="flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm text-danger hover:bg-panel-2"><LogOut className="size-4" /> Quitter</button></form></div>
+          <div className="jp-admin-account-actions">
+            <Link href="/" onClick={close}><ExternalLink aria-hidden className="size-4 shrink-0" />Voir le site</Link>
+            <form action={logoutAction}>
+              <button type="submit"><LogOut aria-hidden className="size-4 shrink-0" />Se déconnecter</button>
+            </form>
+          </div>
+        </div>
       </div>
-    </div>
-  );
+    );
+  }
+
   return (
     <>
-      <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
-        <header className="glass sticky top-0 z-40 flex min-w-0 items-center gap-3 border-b px-4 py-3 lg:hidden">
+      <DialogPrimitive.Root open={open} onOpenChange={updateDrawer}>
+        <header className="jp-admin-mobile-bar lg:hidden">
           <DialogPrimitive.Trigger asChild>
-            <button type="button" className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl hover:bg-panel-2"
-              aria-label="Ouvrir le menu d’administration" aria-controls="jp-admin-mobile-menu" aria-expanded={open}>
+            <button type="button" className="jp-admin-icon-button" aria-label="Ouvrir le menu d’administration"
+              aria-controls="jp-admin-mobile-menu" aria-expanded={open}>
               <Menu className="size-5" aria-hidden="true" />
             </button>
           </DialogPrimitive.Trigger>
-          <Link href="/admin" className="min-w-0 truncate text-sm font-semibold">Console d’administration</Link>
+          <div className="min-w-0">
+            <Link href="/admin" className="block text-xs font-medium text-copy">Administration</Link>
+            <p className="text-sm font-semibold">{current?.label ?? "JP-Services"}</p>
+          </div>
         </header>
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="jp-scrim fixed inset-0 z-[100] bg-[#091426]/60 backdrop-blur-[2px] lg:hidden" />
-          <DialogPrimitive.Content id="jp-admin-mobile-menu"
-            className="fixed inset-y-0 left-0 z-[101] w-[min(330px,92vw)] overflow-hidden border-r bg-panel shadow-xl outline-none lg:hidden">
+          <DialogPrimitive.Overlay className="fixed inset-0 z-[100] bg-[#091426]/60 lg:hidden" />
+          <DialogPrimitive.Content ref={setDrawerElement} id="jp-admin-mobile-menu" className="jp-admin-mobile-panel lg:hidden">
             <DialogPrimitive.Title className="sr-only">Menu d’administration</DialogPrimitive.Title>
             <DialogPrimitive.Description className="sr-only">Choisissez une rubrique de la console JP-Services.</DialogPrimitive.Description>
-            {content}
+            {renderSidebar(true)}
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
-      <aside className="jp-admin-desktop-sidebar sticky top-0 hidden h-dvh w-72 shrink-0 overflow-hidden border-r bg-canvas-soft lg:block"
-        aria-label="Navigation de la console">{content}</aside>
+      <aside className="jp-admin-desktop-sidebar sticky top-0 hidden h-dvh w-72 shrink-0 lg:block" aria-label="Navigation de la console">
+        {renderSidebar(false)}
+      </aside>
     </>
   );
 }

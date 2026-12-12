@@ -196,10 +196,9 @@ a.jp-pagination-control:hover { border-color: var(--primary); background: var(--
 .jp-solution-hero, .jp-not-found { background: linear-gradient(135deg, var(--panel), var(--jp-surface-tint)); }
 .jp-solution-facts li { padding: .45rem .75rem; border: 1px solid var(--jp-rule); border-radius: 9px; background: var(--panel); }
 
-/* Espace membre et console. */
-.jp-member-heading h1, .jp-admin-heading h1 { color: var(--jp-content-ink); }
-.jp-admin-heading-actions > a { height: auto; min-height: 44px; white-space: normal; text-align: center; }
-.jp-member-heading, .jp-admin-heading {
+/* Espace membre. */
+.jp-member-heading h1 { color: var(--jp-content-ink); }
+.jp-member-heading {
   padding: var(--jp-interior-padding);
   border: 1px solid var(--jp-rule);
   border-inline-start: 3px solid var(--primary);
@@ -207,19 +206,6 @@ a.jp-pagination-control:hover { border-color: var(--primary); background: var(--
   background: linear-gradient(110deg, var(--panel), var(--jp-surface-tint));
 }
 .jp-member-shell .jp-member-account, .jp-member-content .jp-empty-state { border-color: var(--jp-rule); }
-.jp-admin-heading-actions { flex-shrink: 0; }
-.jp-admin-workspace .jp-admin-panel { border-radius: var(--jp-interior-radius); }
-.jp-admin-panel-head {
-  border-color: var(--jp-rule);
-  border-radius: var(--jp-interior-radius) var(--jp-interior-radius) 0 0;
-  background: var(--jp-surface-tint);
-}
-.jp-admin-panel-head h2 { color: var(--jp-content-ink); }
-.jp-admin-table-scroll { max-width: 100%; border-color: var(--jp-rule); overscroll-behavior-inline: contain; }
-.jp-admin-table-scroll thead { background: var(--jp-surface-tint); }
-.jp-admin-table-scroll tbody tr:focus-within { background: var(--primary-soft); }
-.jp-admin-table-scroll .table-jp .jp-admin-table-empty { padding-block: 1.75rem; }
-
 /* Suppress browser pinch/double-tap zoom on touch screens, without disabling
    horizontal or vertical scrolling, desktop browser zoom or OS magnification. */
 @media (pointer: coarse) {

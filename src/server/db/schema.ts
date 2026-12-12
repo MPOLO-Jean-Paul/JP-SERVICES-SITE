@@ -451,3 +451,11 @@ export const adCampaigns = pgTable("ad_campaigns", {
   createdAt: created("created_at"),
   updatedAt: created("updated_at"),
 }, (t) => [index("idx_ad_campaigns_status_start").on(t.status, t.startsOn)]);
+
+export const adCampaignMetrics = pgTable("ad_campaign_metrics", {
+  campaignId: fk("campaign_id").notNull().references(() => adCampaigns.id, { onDelete: "cascade" }),
+  day: date("day", { mode: "string" }).notNull(),
+  source: varchar("source", { length: 24 }).notNull(),
+  views: integer("views").notNull().default(0),
+  clicks: integer("clicks").notNull().default(0),
+}, (t) => [uniqueIndex("uq_ad_campaign_metrics_day_source").on(t.campaignId, t.day, t.source)]);

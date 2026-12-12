@@ -1,25 +1,37 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { desc } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
+import Image from "next/image";
+import { CampaignDistribution } from "@/components/admin/campaign-distribution";
+import { SITE_URL } from "@/lib/seo";
+import { mediaUrl } from "@/lib/utils";
 import { AdminPage, DataTable, Panel } from "@/components/admin/ui";
 import { ResourceForm } from "@/components/admin/resource-form";
-import { ShareButtons } from "@/components/site/share-buttons";
+import { CampaignShare } from "@/components/site/campaign-share";
 import { db, schema } from "@/server/db";
 import { requireAdmin } from "@/server/auth/session";
-import { saveCampaignAction } from "@/server/actions/admin/campaigns";
-import { CAMPAIGN_LABELS, CAMPAIGN_STATUSES, campaignState, campaignToday } from "@/lib/campaigns";
+import { pauseCampaignAction, saveCampaignAction } from "@/server/actions/admin/campaigns";
+import { CAMPAIGN_LABELS, CAMPAIGN_STATUSES, campaignState, campaignToday, campaignCtr } from "@/lib/campaigns";
 import { IMAGE_ACCEPT } from "@/lib/upload-limits";
 
 export const metadata: Metadata = { title: "Annonces et publicités" };
-export default async function CampaignAdmin({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
+export default async function CampaignAdmin({ searchParams }: { searchParams: Promise<{ edit?: string; status?: string; q?: string }> }) {
   await requireAdmin();
   const sp = await searchParams;
   const rows = await db.select().from(schema.adCampaigns).orderBy(desc(schema.adCampaigns.id));
   const e = rows.find(r => String(r.id) === sp.edit);
+  const m = schema.adCampaignMetrics;
+  const totals = await db.select({id:m.campaignId,views:sql<number>`coalesce(sum(${m.views}),0)`.mapWith(Number),clicks:sql<number>`coalesce(sum(${m.clicks}),0)`.mapWith(Number)}).from(m).groupBy(m.campaignId);
+  const stats = new Map(totals.map(t=>[t.id,t]));
+  const channels = e ? await db.select({source:m.source,views:sql<number>`sum(${m.views})`.mapWith(Number),clicks:sql<number>`sum(${m.clicks})`.mapWith(Number)}).from(m).where(eq(m.campaignId,e.id)).groupBy(m.source) : [];
+  const q = (sp.q ?? "").slice(0,160).toLocaleLowerCase("fr");
+  const visible = rows.filter(r=>(!sp.status || r.status===sp.status) && (!q || r.title.toLocaleLowerCase("fr").includes(q)));
+  const views = totals.reduce((sum,t)=>sum+t.views,0), clicks=totals.reduce((sum,t)=>sum+t.clicks,0);
   return <AdminPage title="Annonces et publicités" text="Créez, programmez, mettez en pause et partagez vos campagnes. La diffusion externe payante n’est pas activée." actions={<Link className="text-sm font-semibold text-primary" href="/annonces">Voir les annonces publiques</Link>}>
-    <div className="grid gap-4 sm:grid-cols-3">
-      {[[rows.length, "Campagnes"], [rows.filter(r => campaignState(r) === "Active").length, "Actives"], [rows.filter(r => campaignState(r) === "Programmée").length, "Programmées"]].map(([n, label]) => <div key={label} className="jp-admin-stat"><p className="jp-admin-stat-value">{n}</p><p className="text-sm text-copy">{label}</p></div>)}
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      {[[rows.length, "Campagnes"], [rows.filter(r => campaignState(r) === "Active").length, "Actives"], [rows.filter(r => campaignState(r) === "Programmée").length, "Programmées"], [views, "Vues mesurées"], [clicks, "Clics CTA"]].map(([n, label]) => <div key={label} className="jp-admin-stat"><p className="jp-admin-stat-value">{n}</p><p className="text-sm text-copy">{label}</p></div>)}
     </div>
+    <p className="text-xs text-muted">Mesure interne avec consentement uniquement. Les vues de fiches et clics sur le bouton ne représentent ni une audience unique, ni les impressions externes. Taux clics/vues : {campaignCtr(views,clicks)}.</p>
     <div className="grid gap-6 xl:grid-cols-[1fr_1.25fr]">
       <Panel title={e ? "Modifier la campagne" : "Nouvelle campagne"} actions={e ? <Link href="/admin/publicites" className="text-sm text-primary">Nouvelle campagne</Link> : null}>
         <ResourceForm key={e?.id ?? "new"} action={saveCampaignAction.bind(null, e?.id ?? null)} resetOnSuccess={!e} fields={[
@@ -34,10 +46,24 @@ export default async function CampaignAdmin({ searchParams }: { searchParams: Pr
         ]} />
       </Panel>
       <Panel title="Campagnes" text="Une campagne active dispose d’une page publique partageable sur WhatsApp, Telegram et les autres applications compatibles.">
-        <DataTable head={["Campagne","Diffusion","Actions"]} empty="Aucune campagne créée.">
-          {rows.map(r => <tr key={r.id}><td><p className="font-medium break-words">{r.title}</p><p className="text-xs text-muted">{campaignState(r)}</p></td><td className="text-xs">{r.startsOn} – {r.endsOn ?? "Sans fin"}</td><td><div className="flex flex-wrap gap-2"><Link href={"/admin/publicites?edit="+r.id} className="text-sm font-semibold text-primary">Modifier</Link>{campaignState(r)==="Active" ? <><Link href={"/annonces/"+r.id} className="text-sm text-primary">Voir</Link><ShareButtons title={r.title} path={"/annonces/"+r.id}/></> : null}</div></td></tr>)}
+        <form className="mb-4 flex flex-wrap items-end gap-3" action="/admin/publicites" method="get">
+          <label className="min-w-0 flex-1 text-sm">Rechercher<input name="q" defaultValue={sp.q ?? ""} className="mt-1 w-full rounded-lg border bg-panel p-2"/></label>
+          <label className="text-sm">Statut<select name="status" defaultValue={sp.status ?? ""} className="mt-1 block rounded-lg border bg-panel p-2"><option value="">Tous</option>{CAMPAIGN_STATUSES.map(value=><option key={value} value={value}>{CAMPAIGN_LABELS[value]}</option>)}</select></label>
+          <button type="submit" className="rounded-lg border px-3 py-2 text-sm font-semibold">Filtrer</button>
+        </form>
+        <DataTable head={["Campagne","Diffusion","Vues / clics","Actions"]} empty="Aucune campagne créée.">
+          {visible.map(r => <tr key={r.id}><td><p className="font-medium break-words">{r.title}</p><p className="text-xs text-muted">{campaignState(r)}</p></td><td className="text-xs">{r.startsOn} – {r.endsOn ?? "Sans fin"}</td><td className="text-xs whitespace-nowrap">{stats.get(r.id)?.views ?? 0} / {stats.get(r.id)?.clicks ?? 0}</td><td><div className="flex flex-wrap gap-2"><Link href={"/admin/publicites?edit="+r.id} className="text-sm font-semibold text-primary">Modifier</Link>{campaignState(r)==="Active" ? <><Link href={"/annonces/"+r.id} className="text-sm text-primary">Voir</Link><form action={pauseCampaignAction.bind(null,r.id)}><button type="submit" className="text-sm font-semibold text-primary">Pause</button></form></> : null}</div></td></tr>)}
         </DataTable>
       </Panel>
     </div>
+    {e && <div className="grid gap-5 xl:grid-cols-2">
+      <Panel title="Aperçu du dernier enregistrement" text="Cet aperçu est réservé à l’administration. Le lien de destination est désactivé ici.">
+        <article className="card overflow-hidden">{e.image && <Image src={mediaUrl(e.image)} alt="" width={800} height={450} className="aspect-video w-full object-contain" sizes="(min-width: 1024px) 50vw, 100vw"/>}<div className="space-y-3 p-5"><p className="text-xs text-muted">Publicité · JP Services</p><h2 className="h3 break-words">{e.title}</h2><p className="whitespace-pre-wrap break-words text-copy">{e.body}</p><span className="inline-flex rounded-lg bg-primary px-4 py-2 text-white">{e.cta}</span></div></article>
+      </Panel>
+      <Panel title="Diffusion et résultats" text="Les liens attribuent les visites consenties à un canal déclaré, sans suivi intersite.">
+        {campaignState(e)==="Active" ? <div className="space-y-4"><CampaignShare id={e.id} title={e.title} origin={SITE_URL}/><CampaignDistribution id={e.id} origin={SITE_URL}/></div> : <p className="text-sm text-copy">La campagne doit être active pour être partagée.</p>}
+        <div className="mt-5"><DataTable head={["Canal","Vues","Clics","Clics / vues"]} empty="Aucun événement mesuré.">{channels.map(c=><tr key={c.source}><td>{c.source}</td><td>{c.views}</td><td>{c.clicks}</td><td>{campaignCtr(c.views,c.clicks)}</td></tr>)}</DataTable></div>
+      </Panel>
+    </div>}
   </AdminPage>;
 }

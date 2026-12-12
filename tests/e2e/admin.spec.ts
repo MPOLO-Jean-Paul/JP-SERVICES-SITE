@@ -17,7 +17,7 @@ base.beforeAll(async ({ browser }) => {
 base.afterAll(async () => shared?.context().close());
 
 test("toutes les rubriques de la console s’ouvrent", async ({ page }) => {
-  for (const r of ["/admin", "/admin/utilisateurs", "/admin/formations", "/admin/horaires", "/admin/abonnements", "/admin/live", "/admin/logiciels", "/admin/actualites", "/admin/produits", "/admin/projets", "/admin/forum", "/admin/partenariats", "/admin/messages", "/admin/support", "/admin/newsletter", "/admin/equipe", "/admin/parametres", "/admin/sante", "/admin/journal"]) {
+  for (const r of ["/admin", "/admin/utilisateurs", "/admin/formations", "/admin/horaires", "/admin/abonnements", "/admin/live", "/admin/logiciels", "/admin/actualites", "/admin/publicites", "/admin/produits", "/admin/projets", "/admin/forum", "/admin/partenariats", "/admin/messages", "/admin/support", "/admin/newsletter", "/admin/equipe", "/admin/parametres", "/admin/sante", "/admin/journal"]) {
     const res = await page.goto(r);
     expect(res?.status(), r).toBe(200);
   }
@@ -194,4 +194,35 @@ base("les pages privées exigent une connexion et l’initialisation est accessi
   await expect(page.getByRole("heading", { name: "Activer ou récupérer l’accès" })).toBeVisible();
   const res = await request.get("/admin/newsletter/export");
   expect(res.status()).toBe(403);
+});
+
+test("cycle d’une campagne : brouillon, publication, pause", async ({ page }) => {
+  const title = "Campagne test " + Date.now();
+  await page.goto("/admin/publicites");
+  await page.locator("#f-title").fill(title);
+  await page.locator("#f-body").fill("Une offre de test destinée uniquement à la recette.");
+  await page.locator("#f-destination").fill("/services");
+  await page.locator("#f-status").selectOption("draft");
+  await page.getByRole("button",{name:"Enregistrer",exact:true}).click();
+  await expect(page.getByText("Campagne enregistrée.")).toBeVisible();
+  const row = page.getByRole("row").filter({hasText:title});
+  await expect(row.getByText("Brouillon")).toBeVisible();
+  await expect(row.getByRole("link",{name:"Voir",exact:true})).toHaveCount(0);
+  await row.getByRole("link",{name:"Modifier",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"Aperçu du dernier enregistrement"})).toBeVisible();
+  await page.locator("#f-status").selectOption("published");
+  await page.getByRole("button",{name:"Enregistrer",exact:true}).click();
+  await expect(page.getByText("Campagne enregistrée.")).toBeVisible();
+  await expect(row.getByText("Active")).toBeVisible();
+  const href = await row.getByRole("link",{name:"Voir",exact:true}).getAttribute("href");
+  expect(href).toMatch(/^\/annonces\/\d+$/);
+  await page.goto(href!);
+  await expect(page.getByRole("heading",{level:1,name:title})).toBeVisible();
+  await page.goto("/admin/publicites");
+  await row.getByRole("button",{name:"Pause",exact:true}).click();
+  await expect(row.getByText("En pause")).toBeVisible();
+  const response=await page.goto(href!);
+  // A streamed Next.js response can carry a 200 status with a not-found UI.
+  expect([200,404]).toContain(response?.status());
+  await expect(page.getByRole("heading",{level:1,name:title})).toHaveCount(0);
 });

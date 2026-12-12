@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/site/page-header";
-import { ShareButtons } from "@/components/site/share-buttons";
+import { CampaignShare } from "@/components/site/campaign-share";
+import { CampaignEngagement } from "@/components/site/campaign-engagement";
+import { SITE_URL } from "@/lib/seo";
 import { getActiveCampaign } from "@/server/services/campaigns";
 import { campaignHref } from "@/lib/campaigns";
 import { pageMetadata } from "@/lib/seo";
@@ -22,7 +24,7 @@ export default async function CampaignPage({params}: Props) {
     <p className="text-xs font-medium text-muted">Publicité · JP Services</p>
     {c.image && <Image src={mediaUrl(c.image)} alt="" width={1200} height={675} className="w-full rounded-xl object-contain" sizes="(min-width: 768px) 768px, 100vw"/>}
     <p className="whitespace-pre-wrap break-words text-copy leading-relaxed">{c.body}</p>
-    {href && <a href={href} className="inline-flex rounded-lg bg-primary px-5 py-3 font-semibold text-white" rel={href.startsWith("https:") ? "noopener noreferrer sponsored" : undefined}>{c.cta}</a>}
-    <div className="flex flex-wrap items-center gap-3 border-t pt-4"><span className="text-sm font-medium">Partager cette annonce</span><ShareButtons title={c.title} path={"/annonces/"+c.id}/></div>
+    <CampaignEngagement id={c.id} href={href} label={c.cta}/>
+    <div className="flex flex-wrap items-center gap-3 border-t pt-4"><span className="text-sm font-medium">Partager cette annonce</span><CampaignShare id={c.id} title={c.title} origin={SITE_URL}/></div>
   </div></article>;
 }

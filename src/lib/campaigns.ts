@@ -29,3 +29,20 @@ export function campaignState(c: { status: string; startsOn: string; endsOn: str
   if (c.endsOn && c.endsOn < today) return "Terminée";
   return "Active";
 }
+
+export const CAMPAIGN_SOURCES = ["direct", "site", "whatsapp", "telegram", "facebook", "instagram", "linkedin", "google", "microsoft", "newsletter", "other"] as const;
+export type CampaignSource = typeof CAMPAIGN_SOURCES[number];
+export function campaignSource(raw: string | null | undefined): CampaignSource {
+  const v = (raw ?? "").toLowerCase();
+  return CAMPAIGN_SOURCES.find(s => s === v) ?? (v ? "other" : "direct");
+}
+export function campaignShareUrl(origin: string, id: number, source: CampaignSource): string {
+  const url = new URL("/annonces/" + id, origin);
+  url.searchParams.set("utm_source", source);
+  url.searchParams.set("utm_medium", source === "google" || source === "microsoft" ? "cpc" : "campaign");
+  url.searchParams.set("utm_campaign", "jp-" + id);
+  return url.href;
+}
+export function campaignCtr(views: number, clicks: number): string {
+  return views > 0 ? (100 * clicks / views).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " %" : "—";
+}

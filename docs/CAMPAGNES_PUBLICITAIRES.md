@@ -4,3 +4,9 @@
 - Migration : pnpm db:migrate avant déploiement, sur une base de recette puis production selon la procédure habituelle.
 - Diffusion externe : utiliser le lien de la campagne comme destination dans Google Ads, Microsoft Advertising ou Meta Ads depuis un compte autorisé. Aucun compte connecté, budget engagé, ciblage, pixel, notification push, envoi automatique ni achat publicitaire dans cette version. Pas de garantie de viralité.
 - Recette : vérifier accès non-admin, brouillons, dates, pause, affichage mobile/desktop, image et partage ; exécuter lint, types, migration et tests. Les statistiques de portée externes nécessitent des intégrations séparées.
+
+## Perfectionnement
+- Recherche, filtres, aperçu enregistré réservé à l’admin, pause immédiate.
+- Liens UTM par canal et partage manuel sur WhatsApp, Telegram, Facebook et LinkedIn. Les régies restent externes ; aucune publication payante automatique.
+- Statistiques quotidiennes agrégées par canal : vues de la fiche et clics CTA (pas les impressions du bandeau, visiteurs uniques ou conversions). Consentement analytics requis côté client et cookie côté serveur. Aucun identifiant individuel dans les métriques. Limitation de débit existante, échec de mesure sans bloquer la navigation. Les chiffres peuvent être affectés par des bloqueurs, des visites répétées et du trafic automatisé ; non adaptés à la facturation.
+- Migration 0004 requise. Tests unitaires et recette Playwright du cycle brouillon/publication/pause.

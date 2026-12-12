@@ -47,3 +47,16 @@ export async function saveCampaignAction(id: number | null, _prev: FormState, fd
   revalidatePath("/sitemap.xml");
   return ok("Campagne enregistrée.");
 }
+
+export async function pauseCampaignAction(id: number) {
+  await requireAdminAction();
+  if (process.env.JP_PREVIEW_MODE === "1" || !Number.isSafeInteger(id) || id <= 0) return;
+  const c = schema.adCampaigns;
+  const [row] = await db.update(c).set({ status: "paused", updatedAt: new Date() }).where(and(eq(c.id,id),eq(c.status,"published"))).returning({id:c.id});
+  if (row) await audit("campaign.pause","campaign:"+id);
+  revalidatePath("/admin/publicites");
+  revalidatePath("/annonces");
+  revalidatePath("/annonces/"+id);
+  revalidatePath("/", "layout");
+  revalidatePath("/sitemap.xml");
+}

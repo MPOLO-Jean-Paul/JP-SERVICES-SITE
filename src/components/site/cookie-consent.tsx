@@ -54,6 +54,7 @@ export function CookieConsent({ reserveSpace = false }: { reserveSpace?: boolean
   const save = (value: boolean) => {
     localStorage.setItem(KEY, JSON.stringify({ analytics: value, at: Date.now() } satisfies Consent));
     document.cookie = `${KEY}=${value ? "all" : "essential"}; path=/; max-age=${SIX_MONTHS / 1000}; SameSite=Lax`;
+    window.dispatchEvent(new Event("jp:consent-changed"));
     setAnalytics(value);
     setVisible(false);
     setPrefsOpen(false);

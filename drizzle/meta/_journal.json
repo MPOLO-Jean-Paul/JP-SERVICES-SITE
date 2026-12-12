@@ -29,6 +29,13 @@
       "when": 1797075600000,
       "tag": "0003_ad_campaigns",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797077100000,
+      "tag": "0004_ad_campaign_metrics",
+      "breakpoints": true
     }
   ]
 }

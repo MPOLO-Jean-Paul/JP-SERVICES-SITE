@@ -1,3 +1,4 @@
+import { programmePath } from "@/server/auth/programme-reference";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -165,7 +166,7 @@ export default async function FormationPage({ params }: { params: Promise<{ id: 
               </div>
             </section>
           </div>
-          <EnrollCard formationId={f.id} priceLabel={formatPrice(price)} isFree={price <= 0} duration={duration} level={level} startLabel={startLabel} modulesCount={modules.length} user={Boolean(user)} state={state} />
+          <EnrollCard formationId={f.id} priceLabel={formatPrice(price)} isFree={price <= 0} duration={duration} level={level} startLabel={startLabel} modulesCount={modules.length} user={Boolean(user)} programmeHref={user && state.isEnrolled ? programmePath(user.id,f.id) : undefined} state={state} />
         </div>
       </section>
 

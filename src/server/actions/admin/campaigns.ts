@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db, schema } from "@/server/db";
 import { storeUpload, deleteUpload, UploadError } from "@/server/storage";
+import { paidId } from "@/lib/campaign-paid";
 import { CAMPAIGN_STATUSES, campaignHref, validCampaignDate, CAMPAIGN_OBJECTIVES, CAMPAIGN_CURRENCIES, campaignBudgetCents } from "@/lib/campaigns";
 import type { FormState } from "@/server/actions/contact";
 import { audit, fail, fileOrNull, ok, requireAdminAction, str } from "./_helpers";
@@ -21,6 +22,8 @@ export async function saveCampaignAction(id: number | null, _prev: FormState, fd
   const targetCountries = str(fd,"target_countries",180).toUpperCase().split(",").map(v=>v.trim()).filter(Boolean);
   const targetCities = str(fd,"target_cities",300);
   if (!CAMPAIGN_OBJECTIVES.some(v=>v===objective) || !CAMPAIGN_CURRENCIES.some(v=>v===budgetCurrency) || plannedBudgetCents===null || targetCountries.some(v=>!(/^[A-Z]{2}$/).test(v))) return fail("Vérifiez le budget, l’objectif et les codes pays (CD, ZM, FR…).",fd);
+  const googleCampaignId=str(fd,"google_campaign_id",31),metaCampaignId=str(fd,"meta_campaign_id",31);
+  if ((googleCampaignId&&!paidId(googleCampaignId))||(metaCampaignId&&!paidId(metaCampaignId))) return fail("Les identifiants de régie doivent être numériques.",fd);
   const c = schema.adCampaigns;
   let uploaded: string | undefined;
   let savedId: number;
@@ -30,7 +33,7 @@ export async function saveCampaignAction(id: number | null, _prev: FormState, fd
     const file = fileOrNull(fd, "image");
     if (file) uploaded = await storeUpload(file, "image", "campagnes");
     const image = uploaded ?? current?.image ?? "";
-    const data = { title, body, cta, destination, status, startsOn, endsOn, image, objective, budgetCurrency, plannedBudgetCents, targetCountries:[...new Set(targetCountries)].join(","), targetCities, updatedAt: new Date() };
+    const data = { googleCampaignId, metaCampaignId, title, body, cta, destination, status, startsOn, endsOn, image, objective, budgetCurrency, plannedBudgetCents, targetCountries:[...new Set(targetCountries)].join(","), targetCities, updatedAt: new Date() };
     const [saved] = current ? await db.update(c).set(data).where(and(eq(c.id, current.id), eq(c.updatedAt, current.updatedAt))).returning({ id: c.id }) : await db.insert(c).values(data).returning({ id: c.id });
     if (!saved) {
       await deleteUpload(uploaded);

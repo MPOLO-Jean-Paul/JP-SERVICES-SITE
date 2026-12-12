@@ -55,6 +55,8 @@ export default async function CampaignAdmin({ searchParams }: { searchParams: Pr
           { name:"budget_currency", label:"Devise", type:"select", half:true, value:e?.budgetCurrency??"USD", options:CAMPAIGN_CURRENCIES.map(value=>({value,label:value})) },
           { name:"target_countries", label:"Pays visés (codes ISO)", value:e?.targetCountries, placeholder:"CD, ZM", hint:"Ciblage à reporter dans la régie, pas une restriction des pages publiques." },
           { name:"target_cities", label:"Villes et régions visées", value:e?.targetCities, placeholder:"Lubumbashi, Kinshasa" },
+          { name:"google_campaign_id", label:"Identifiant campagne Google Ads", value:e?.googleCampaignId, hint:"Facultatif : rattachement à une campagne existante, sans modification de la régie." },
+          { name:"meta_campaign_id", label:"Identifiant campagne Meta Ads", value:e?.metaCampaignId, hint:"Facultatif : rattachement à une campagne existante." },
           { name:"starts_on", label:"Début (heure de Lubumbashi)", type:"date", required:true, half:true, value:e?.startsOn ?? campaignToday() },
           { name:"ends_on", label:"Fin incluse", type:"date", half:true, value:e?.endsOn },
           { name:"status", label:"Statut", type:"select", required:true, value:e?.status ?? "draft", options:CAMPAIGN_STATUSES.map(value=>({value,label:CAMPAIGN_LABELS[value]})) },
@@ -76,6 +78,7 @@ export default async function CampaignAdmin({ searchParams }: { searchParams: Pr
         <article className="card overflow-hidden">{e.image && <Image src={mediaUrl(e.image)} alt="" width={800} height={450} className="aspect-video w-full object-contain" sizes="(min-width: 1024px) 50vw, 100vw"/>}<div className="space-y-3 p-5"><p className="text-xs text-muted">Publicité · JP Services</p><h2 className="h3 break-words">{e.title}</h2><p className="whitespace-pre-wrap break-words text-copy">{e.body}</p><span className="inline-flex rounded-lg bg-primary px-4 py-2 text-white">{e.cta}</span></div></article>
       </Panel>
       <Panel title="Diffusion et résultats" text="Les liens attribuent les visites consenties à un canal déclaré, sans suivi intersite.">
+        <Link href={"/admin/publicites/rapports?id="+e.id} className="mb-3 mr-2 inline-flex rounded-lg border px-3 py-2 text-sm font-semibold">Rapport des régies payantes</Link>
         <a href={"/admin/publicites/export?id="+e.id} download className="mb-3 inline-flex rounded-lg border px-3 py-2 text-sm font-semibold">Exporter le dossier de campagne (JSON)</a>
         <p className="mb-4 text-sm text-copy">Budget prévu : {(e.plannedBudgetCents/100).toLocaleString("fr-FR")} {e.budgetCurrency} · Pays : {e.targetCountries||"Tous"} · Zones : {e.targetCities||"Toutes"}</p>
         {campaignState(e)==="Active" ? <div className="space-y-4"><CampaignShare id={e.id} title={e.title} origin={SITE_URL}/><CampaignDistribution id={e.id} origin={SITE_URL}/></div> : <p className="text-sm text-copy">La campagne doit être active pour être partagée.</p>}

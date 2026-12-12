@@ -1265,3 +1265,42 @@ test("logiciels : le tri et les filtres sont restaurés depuis l’adresse",asyn
   await page.getByPlaceholder(/Rechercher un logiciel/).fill("test & outil");
   await expect.poll(()=>new URL(page.url()).searchParams.get("q")).toBe("test & outil");
 });
+
+
+// A local GIS stub proves the integration loads before window.load, without
+// authenticating against Google or exchanging any real credentials.
+for (const path of ["/connexion", "/inscription"]) {
+  test(`Google sign-in is reserved immediately and loads on ${path}`, async ({ page }) => {
+    const configured = await page.request.get(path);
+    test.skip(!(await configured.text()).includes("google-auth-slot"), "Google client ID not configured for this build");
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await page.route("https://accounts.google.com/gsi/client", async route => {
+      await gate;
+      await route.fulfill({ contentType: "application/javascript", body: `
+        window.google = { accounts: { id: {
+          initialize() {},
+          renderButton(el) {
+            const frame = document.createElement("iframe");
+            frame.title = "Google test button";
+            frame.style.width = "100%";
+            frame.style.height = "40px";
+            frame.srcdoc = "<button>Continue with Google</button>";
+            el.appendChild(frame);
+          }
+        } } };
+      ` });
+    });
+    try {
+      await page.goto(path, { waitUntil: "domcontentloaded" });
+      const slot = page.getByTestId("google-auth-slot");
+      await expect(slot).toBeVisible();
+      await expect(slot.getByRole("status")).toBeVisible();
+      await expect(slot).toHaveAttribute("aria-busy", "true");
+      release();
+      await expect(slot.locator("iframe")).toBeVisible();
+      await expect(slot.getByRole("status")).toHaveCount(0);
+      await expect(slot).toHaveAttribute("aria-busy", "false");
+    } finally { release(); }
+  });
+}

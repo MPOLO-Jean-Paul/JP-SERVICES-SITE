@@ -188,6 +188,8 @@ test("ajouter un membre sans photo puis modifier sa photo", async ({ page }, inf
   const row = page.getByRole("row").filter({hasText:name});
   await expect(row).toBeVisible();
   await row.getByRole("link",{name:"Modifier"}).click();
+  await expect(page.getByRole("heading", { name: `Modifier « ${name} »` })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Conserver la photo actuelle" })).not.toBeChecked();
   await page.locator("#f-photo").setInputFiles(png);
   await page.getByRole("button",{name:"Enregistrer",exact:true}).click();
   await expect(page.getByText("Membre enregistré.")).toBeVisible();

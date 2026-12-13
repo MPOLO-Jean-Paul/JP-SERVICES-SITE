@@ -71,7 +71,8 @@ test("photos d’actualité et d’équipe : plus de 1 Mio, refus et remplacemen
         await details.fill("Échec SQL synthétique");
         await page.locator(file).setInputFiles({ name: "sql-refus.png", mimeType: "image/png", buffer: large });
         await submit("Enregistrer").click();
-        await expect(page.getByRole("alert").filter({ hasText: /Impossible d’enregistrer/ })).toBeVisible();
+        const errorMessage = member ? /La base de données n’a pas confirmé l’enregistrement/ : /Impossible d’enregistrer/;
+        await expect(page.getByRole("alert").filter({ hasText: errorMessage })).toBeVisible();
         await expect(details).toHaveValue("Échec SQL synthétique");
         expect((await read())[0]?.key).toBe(original.key);
         expect((await request.get("/" + original.key)).ok()).toBe(true);

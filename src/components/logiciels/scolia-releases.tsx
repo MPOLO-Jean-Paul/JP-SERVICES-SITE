@@ -1,5 +1,4 @@
-import Image from "next/image";
-import { AppTile } from "@/components/visuals/cover";
+import { ScoliaIcon } from "@/components/logiciels/scolia-icon";
 
 const androidHash = "5499f185a6e766c65afaaa4219055a4d326dbc44e717f9a0c258546dba0ac871";
 
@@ -12,14 +11,10 @@ export function ScoliaReleases({ locale, iconSrc }: { locale: string; iconSrc: s
   return <section id="scolia-releases" data-testid="scolia-releases" className="section">
     <div className="shell">
       <div className="flex items-center gap-4">
-        {iconSrc ? (
-          <Image src={iconSrc} width={64} height={64} alt="" unoptimized className="size-14 shrink-0 rounded-xl object-contain sm:size-16" />
-        ) : <AppTile name="SCOLIA Pro" className="size-14 sm:size-16" />}
-        <div className="min-w-0">
-          <h2 className="h2">SCOLIA Pro — {en ? "Official releases" : "Versions officielles"}</h2>
-          <p className="mt-3 text-copy">{en ? "Windows and Android follow separate release channels." : "Windows et Android suivent des canaux de publication distincts."}</p>
-        </div>
+        <ScoliaIcon key={iconSrc} src={iconSrc} />
+        <h2 className="h2 min-w-0">SCOLIA Pro — {en ? "Official releases" : "Versions officielles"}</h2>
       </div>
+      <p className="mt-3 text-copy sm:ml-20">{en ? "Windows and Android follow separate release channels." : "Windows et Android suivent des canaux de publication distincts."}</p>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <article className="card p-5" data-testid="scolia-windows">
           <h3 className="h3">Windows (x64)</h3>

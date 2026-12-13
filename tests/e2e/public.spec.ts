@@ -1072,6 +1072,11 @@ test("SCOLIA : l’icône enregistrée dans une fiche publiée s’affiche", asy
     expect(publicIcon.headers()["cache-control"]).toBe("no-store");
     expect(await publicIcon.body()).toEqual(png);
 
+    await page.route(iconPath, (route) => route.fulfill({ status: 404 }));
+    await page.reload();
+    await expect(page.getByTestId("scolia-releases").getByText("SP", { exact: true })).toBeVisible();
+    await page.unroute(iconPath);
+
     await page.goto(editUrl!);
     await page.getByLabel("Statut").selectOption("brouillon");
     await save.click();

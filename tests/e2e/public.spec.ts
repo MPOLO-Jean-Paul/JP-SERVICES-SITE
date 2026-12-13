@@ -1062,7 +1062,7 @@ test("SCOLIA : l’icône enregistrée dans une fiche publiée s’affiche", asy
     const id = new URL(editUrl!, baseURL).searchParams.get("edit");
     const iconPath = `/logiciels/icone/${id}`;
 
-    await page.goto("/logiciels");
+    await page.goto("/logiciels#scolia-releases");
     const icon = page.getByTestId("scolia-releases").locator(`img[src="${iconPath}"]`);
     await expect(icon).toBeVisible();
     await expect.poll(() => icon.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBe(48);

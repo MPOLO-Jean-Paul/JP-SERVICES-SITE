@@ -44,7 +44,7 @@ export async function SiteHeader() {
             </Link>
             <PwaInstall className="jp-header-install hidden md:inline-flex" />
             <LanguageMenu className="jp-header-language hidden sm:inline-flex" />
-            <ThemeMenu className="jp-header-theme hidden sm:inline-flex" />
+            <ThemeMenu className="jp-header-theme shrink-0" />
             <div className="jp-header-account ml-1">
               <AccountMenu user={publicUser} logoutAction={logoutAction} unread={unread} preview={preview} />
               {!user ? (

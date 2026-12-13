@@ -117,8 +117,8 @@ test("Le bandeau et les actions de l’en-tête restent accessibles à 320 px", 
   await expect(link).toHaveAttribute("href", "/formations");
   const announcement = await banner.locator(".jp-announcement-text").innerText();
 
-  const controls = page.locator("#site-header :is(.jp-mobile-trigger, .jp-site-logo, .jp-header-search-trigger, .jp-header-primary-action)");
-  await expect(controls).toHaveCount(4);
+  const controls = page.locator("#site-header :is(.jp-mobile-trigger, .jp-site-logo, .jp-header-search-trigger, .jp-header-theme, .jp-header-primary-action)");
+  await expect(controls).toHaveCount(5);
   for (const box of await controls.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().toJSON()))) {
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);

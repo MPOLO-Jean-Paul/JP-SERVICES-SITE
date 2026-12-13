@@ -592,6 +592,34 @@ test("les illustrations sont vectorielles, nettes et sans filtre flou", async ({
   await expect(promo).toHaveAttribute("src", /\/illustrations\/.+\.svg$/);
 });
 
+test("l’en-tête mobile permet de changer de thème directement", async ({ page, hasTouch }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  const theme = page.locator("#site-header").getByRole("button", { name: "Apparence" });
+  await expect(theme).toBeVisible();
+
+  if (hasTouch) await theme.tap();
+  else await theme.click();
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("menuitemradio", { name: /^Système/ })).toBeVisible();
+  await menu.getByRole("menuitemradio", { name: /^Sombre/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("#mobile-drawer")).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await theme.focus();
+  await page.keyboard.press("Enter");
+  await menu.getByRole("menuitemradio", { name: /^Clair/ }).press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+  await theme.click();
+  await menu.getByRole("menuitemradio", { name: /^Système/ }).click();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
 test("le panneau mobile change le thème sans menu imbriqué",async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await page.goto("/");
@@ -999,16 +1027,19 @@ test("menu mobile à 360 et 390 px : clavier, hauteur et focus", async ({page}, 
 });
 
 
-test("SCOLIA : versions séparées, sources officielles et aucun installateur non vérifié", async ({page}) => {
+test("SCOLIA : icône officielle et téléchargement sur JP Services", async ({page}) => {
   await page.goto("/logiciels");
   const release = page.getByTestId("scolia-releases");
   await expect(release).toContainText("1.3.23");
   await expect(release).toContainText("1.3.25");
   await expect(release.locator('a[href$=".exe"]')).toHaveCount(0);
   await expect(release.locator('a[href$=".apk"]')).toHaveCount(1);
-  await expect(release.getByTestId("scolia-android").locator('a[href$=".apk"]')).toHaveAttribute("href","https://github.com/MPOLO-Jean-Paul/SCOLIA/releases/download/scolia-pro-v1.3.25/SCOLIA_Pro_1.3.25_Android.apk");
-  await expect(release.locator('a[href$="scolia-pro-v1.3.23"]')).toBeVisible();
-  await expect(release.locator('a[href$="scolia-pro-v1.3.25"]')).toBeVisible();
+  await expect(release.getByTestId("scolia-android").getByRole("link", { name: "Télécharger l’APK vérifié" }))
+    .toHaveAttribute("href", "/telecharger/scolia-pro-android.apk");
+  await expect(release.locator('a[href*="github.com"]')).toHaveCount(0);
+  const icon = release.locator('img[src="/icons/scolia-pro.png"]');
+  await expect(icon).toBeVisible();
+  await expect.poll(() => icon.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await expect(page.locator(".jp-software-item").filter({has:page.locator("h3", {hasText:/SCOLIA/i})})).toHaveCount(0);
 });
 test("FR/EN : titres principaux et choix de langue persistant", async ({page}) => {

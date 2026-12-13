@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { AppTile } from "@/components/visuals/cover";
 
 const androidHash = "5499f185a6e766c65afaaa4219055a4d326dbc44e717f9a0c258546dba0ac871";
 
@@ -6,12 +7,14 @@ const androidHash = "5499f185a6e766c65afaaa4219055a4d326dbc44e717f9a0c258546dba0
 // Windows 1.3.23: SHA256 and version match, but Authenticode reports NotSigned.
 // Android 1.3.25: SHA256, package/version, apksigner and historical certificate match.
 // Do not add a new direct file URL without independently verifying the exact asset.
-export function ScoliaReleases({ locale }: { locale: string }) {
+export function ScoliaReleases({ locale, iconSrc }: { locale: string; iconSrc: string }) {
   const en = locale === "en";
   return <section id="scolia-releases" data-testid="scolia-releases" className="section">
     <div className="shell">
       <div className="flex items-center gap-4">
-        <Image src="/icons/scolia-pro.png" width={64} height={64} alt="" unoptimized className="size-14 shrink-0 rounded-xl sm:size-16" />
+        {iconSrc ? (
+          <Image src={iconSrc} width={64} height={64} alt="" unoptimized className="size-14 shrink-0 rounded-xl object-contain sm:size-16" />
+        ) : <AppTile name="SCOLIA Pro" className="size-14 sm:size-16" />}
         <div className="min-w-0">
           <h2 className="h2">SCOLIA Pro — {en ? "Official releases" : "Versions officielles"}</h2>
           <p className="mt-3 text-copy">{en ? "Windows and Android follow separate release channels." : "Windows et Android suivent des canaux de publication distincts."}</p>

@@ -1,6 +1,7 @@
 import postgres from "postgres";
+import sharp from "sharp";
 import { expect, test } from "@playwright/test";
-import { acceptCookies } from "./helpers";
+import { acceptCookies, ADMIN, login } from "./helpers";
 
 test.beforeEach(async ({ page }, testInfo) => {
   if (!testInfo.tags.includes("@nouveau-visiteur")) await acceptCookies(page);
@@ -1027,7 +1028,7 @@ test("menu mobile à 360 et 390 px : clavier, hauteur et focus", async ({page}, 
 });
 
 
-test("SCOLIA : icône officielle et téléchargement sur JP Services", async ({page}) => {
+test("SCOLIA : téléchargement sur JP Services", async ({page}) => {
   await page.goto("/logiciels");
   const release = page.getByTestId("scolia-releases");
   await expect(release).toContainText("1.3.23");
@@ -1037,10 +1038,55 @@ test("SCOLIA : icône officielle et téléchargement sur JP Services", async ({p
   await expect(release.getByTestId("scolia-android").getByRole("link", { name: "Télécharger l’APK vérifié" }))
     .toHaveAttribute("href", "/telecharger/scolia-pro-android.apk");
   await expect(release.locator('a[href*="github.com"]')).toHaveCount(0);
-  const icon = release.locator('img[src="/icons/scolia-pro.png"]');
-  await expect(icon).toBeVisible();
-  await expect.poll(() => icon.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await expect(page.locator(".jp-software-item").filter({has:page.locator("h3", {hasText:/SCOLIA/i})})).toHaveCount(0);
+});
+
+test("SCOLIA : l’icône enregistrée dans une fiche publiée s’affiche", async ({ page, request, baseURL }, testInfo) => {
+  const local = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(baseURL ?? "");
+  test.skip(process.env.CI !== "true" || !local, "Création d’une fiche fictive dans une instance de test locale");
+  const name = `SCOLIA Pro fixture icône ${testInfo.project.name} ${Date.now()}`;
+  const png = await sharp({ create: { width: 48, height: 32, channels: 3, background: "#164d8f" } }).png().toBuffer();
+  await login(page, ADMIN.email, ADMIN.password, "/admin/connexion");
+  await expect(page).toHaveURL(/\/admin$/);
+  await page.goto("/admin/logiciels");
+  const row = page.getByRole("row").filter({ hasText: name });
+  const save = page.getByRole("button", { name: "Enregistrer", exact: true });
+
+  try {
+    await page.getByLabel("Nom du logiciel").fill(name);
+    await page.getByLabel("Icône personnalisée").setInputFiles({ name: "icone.png", mimeType: "image/png", buffer: png });
+    await save.click();
+    await expect(row).toBeVisible();
+    const editUrl = await row.getByRole("link", { name: "Modifier" }).getAttribute("href");
+    expect(editUrl).toMatch(/^\/admin\/logiciels\?edit=\d+$/);
+    const id = new URL(editUrl!, baseURL).searchParams.get("edit");
+    const iconPath = `/logiciels/icone/${id}`;
+
+    await page.goto("/logiciels");
+    const icon = page.getByTestId("scolia-releases").locator(`img[src="${iconPath}"]`);
+    await expect(icon).toBeVisible();
+    await expect.poll(() => icon.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBe(48);
+    const publicIcon = await request.get(iconPath);
+    expect(publicIcon.status()).toBe(200);
+    expect(publicIcon.headers()["content-type"]).toBe("image/png");
+    expect(publicIcon.headers()["cache-control"]).toBe("no-store");
+    expect(await publicIcon.body()).toEqual(png);
+
+    await page.goto(editUrl!);
+    await page.getByLabel("Statut").selectOption("brouillon");
+    await save.click();
+    await expect(row).toContainText("Brouillon");
+    expect((await request.get(iconPath)).status()).toBe(404);
+    await page.goto("/logiciels");
+    await expect(icon).toHaveCount(0);
+  } finally {
+    await page.goto("/admin/logiciels");
+    if (await row.count()) {
+      await row.getByRole("button", { name: "", exact: true }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Supprimer", exact: true }).click();
+      await expect(row).toHaveCount(0);
+    }
+  }
 });
 test("FR/EN : titres principaux et choix de langue persistant", async ({page}) => {
   await page.goto("/");

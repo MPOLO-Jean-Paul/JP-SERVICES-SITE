@@ -14,6 +14,7 @@ import { pageMetadata } from "@/lib/seo";
 import { ScoliaReleases } from "@/components/logiciels/scolia-releases";
 import { CtaBand } from "@/components/site/cta-band";
 import { servicesHref } from "@/lib/services-url";
+import { mediaUrl } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = pageMetadata({ title: "Logiciels à télécharger", description: "Médiathèque JP-Services : logiciels et outils vérifiés (bureautique, développement, design, sécurité, gestion scolaire) avec version, plateforme et licence.", path: "/logiciels" });
@@ -22,6 +23,11 @@ export default async function LogicielsPage() {
   const locale = await getLocale();
   const tr = (fr: string, en: string) => locale === "en" ? en : fr;
   const [rows, categories, intro] = await Promise.all([listLogiciels().catch(() => []), listLogicielCategories().catch(() => []), getSetting("logiciels_intro", "Téléchargez les logiciels et outils recommandés par JP-Services.")]);
+  const scolia = rows.find(({ logiciel }) => /scolia/i.test(logiciel.nom) && logiciel.image.trim())?.logiciel;
+  const scoliaImage = mediaUrl(scolia?.image, "");
+  const scoliaIcon = scolia && scoliaImage.startsWith("/uploads/logiciels/")
+    ? `/logiciels/icone/${scolia.id}`
+    : scoliaImage;
   // The official release directory replaces stale SCOLIA database listings without changing them.
   const items: SoftwareItem[] = rows.filter(({ logiciel }) => !/scolia/i.test(logiciel.nom)).map(({ logiciel: l, categorie: c }) => ({ id: l.id, nom: l.nom, description: l.description ?? "", version: l.version, taille: Number(l.tailleOctets), plateforme: l.plateforme, licence: l.licence, image: l.image, telechargements: l.telechargements, misAJour: l.misAJour.toISOString(), categorieSlug: c?.slug ?? "autre", categorieNom: c?.nom ?? "Sans catégorie", external: !l.fichier && Boolean(l.lienExterne), hasFile: Boolean(l.fichier) }));
   const used = new Map<string, CategoryChip>();
@@ -52,7 +58,7 @@ export default async function LogicielsPage() {
           ))}
         </dl> : null}
       </PageHero>
-      <ScoliaReleases locale={locale} />
+      <ScoliaReleases locale={locale} iconSrc={scoliaIcon} />
       <section className="section">
         <div id="catalogue-logiciels" className="shell">
           {items.length ? (

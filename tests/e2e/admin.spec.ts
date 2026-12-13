@@ -188,25 +188,13 @@ test("ajouter un membre sans photo puis modifier sa photo", async ({ page }, inf
   const row = page.getByRole("row").filter({hasText:name});
   await expect(row).toBeVisible();
   await row.getByRole("link",{name:"Modifier"}).click();
+  await expect(page.getByRole("heading", { name: `Modifier « ${name} »` })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Conserver la photo actuelle" })).not.toBeChecked();
   await page.locator("#f-photo").setInputFiles(png);
   await page.getByRole("button",{name:"Enregistrer",exact:true}).click();
   await expect(page.getByText("Membre enregistré.")).toBeVisible();
   await expect(row.locator('img[src*="equipe"]')).toBeVisible();
 });
-
-test("le bouton sous le profil ferme la session de la console", async ({ page }) => {
-  await page.goto("/admin");
-  const sidebar = page.getByRole("complementary", { name: "Navigation de la console" });
-  const profile = await sidebar.getByTestId("admin-sidebar-profile").boundingBox();
-  const logout = sidebar.getByRole("button", { name: "Se déconnecter" });
-  const action = await logout.boundingBox();
-  expect(action!.y).toBeGreaterThanOrEqual(profile!.y + profile!.height);
-  await logout.click();
-  await expect(page).toHaveURL(/\?deconnecte=1$/);
-  await page.goto("/admin");
-  await expect(page).toHaveURL(/\/admin\/connexion$/);
-});
-
 
 base("les pages privées exigent une connexion et l’initialisation est accessible", async ({ page, request }) => {
   await acceptCookies(page);
@@ -270,4 +258,17 @@ test("cycle d’une campagne : brouillon, publication, pause", async ({ page }) 
   // A streamed Next.js response can carry a 200 status with a not-found UI.
   expect([200,404]).toContain(response?.status());
   await expect(page.getByRole("heading",{level:1,name:title})).toHaveCount(0);
+});
+
+test("le bouton sous le profil ferme la session de la console", async ({ page }) => {
+  await page.goto("/admin");
+  const sidebar = page.getByRole("complementary", { name: "Navigation de la console" });
+  const profile = await sidebar.getByTestId("admin-sidebar-profile").boundingBox();
+  const logout = sidebar.getByRole("button", { name: "Se déconnecter" });
+  const action = await logout.boundingBox();
+  expect(action!.y).toBeGreaterThanOrEqual(profile!.y + profile!.height);
+  await logout.click();
+  await expect(page).toHaveURL(/\?deconnecte=1$/);
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/admin\/connexion$/);
 });

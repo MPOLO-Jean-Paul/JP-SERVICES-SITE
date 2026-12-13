@@ -1,6 +1,7 @@
 import postgres from "postgres";
+import sharp from "sharp";
 import { expect, test } from "@playwright/test";
-import { acceptCookies } from "./helpers";
+import { acceptCookies, ADMIN, login } from "./helpers";
 
 test.beforeEach(async ({ page }, testInfo) => {
   if (!testInfo.tags.includes("@nouveau-visiteur")) await acceptCookies(page);
@@ -592,6 +593,34 @@ test("les illustrations sont vectorielles, nettes et sans filtre flou", async ({
   await expect(promo).toHaveAttribute("src", /\/illustrations\/.+\.svg$/);
 });
 
+test("l’en-tête mobile permet de changer de thème directement", async ({ page, hasTouch }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  const theme = page.locator("#site-header").getByRole("button", { name: "Apparence" });
+  await expect(theme).toBeVisible();
+
+  if (hasTouch) await theme.tap();
+  else await theme.click();
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("menuitemradio", { name: /^Système/ })).toBeVisible();
+  await menu.getByRole("menuitemradio", { name: /^Sombre/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("#mobile-drawer")).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await theme.focus();
+  await page.keyboard.press("Enter");
+  await menu.getByRole("menuitemradio", { name: /^Clair/ }).press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+  await theme.click();
+  await menu.getByRole("menuitemradio", { name: /^Système/ }).click();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
 test("le panneau mobile change le thème sans menu imbriqué",async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await page.goto("/");
@@ -999,17 +1028,70 @@ test("menu mobile à 360 et 390 px : clavier, hauteur et focus", async ({page}, 
 });
 
 
-test("SCOLIA : versions séparées, sources officielles et aucun installateur non vérifié", async ({page}) => {
+test("SCOLIA : téléchargement sur JP Services", async ({page}) => {
   await page.goto("/logiciels");
   const release = page.getByTestId("scolia-releases");
   await expect(release).toContainText("1.3.23");
   await expect(release).toContainText("1.3.25");
   await expect(release.locator('a[href$=".exe"]')).toHaveCount(0);
   await expect(release.locator('a[href$=".apk"]')).toHaveCount(1);
-  await expect(release.getByTestId("scolia-android").locator('a[href$=".apk"]')).toHaveAttribute("href","https://github.com/MPOLO-Jean-Paul/SCOLIA/releases/download/scolia-pro-v1.3.25/SCOLIA_Pro_1.3.25_Android.apk");
-  await expect(release.locator('a[href$="scolia-pro-v1.3.23"]')).toBeVisible();
-  await expect(release.locator('a[href$="scolia-pro-v1.3.25"]')).toBeVisible();
+  await expect(release.getByTestId("scolia-android").getByRole("link", { name: "Télécharger l’APK vérifié" }))
+    .toHaveAttribute("href", "/telecharger/scolia-pro-android.apk");
+  await expect(release.locator('a[href*="github.com"]')).toHaveCount(0);
   await expect(page.locator(".jp-software-item").filter({has:page.locator("h3", {hasText:/SCOLIA/i})})).toHaveCount(0);
+});
+
+test("SCOLIA : l’icône enregistrée dans une fiche publiée s’affiche", async ({ page, request, baseURL }, testInfo) => {
+  const local = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(baseURL ?? "");
+  test.skip(process.env.CI !== "true" || !local, "Création d’une fiche fictive dans une instance de test locale");
+  const name = `SCOLIA Pro fixture icône ${testInfo.project.name} ${Date.now()}`;
+  const png = await sharp({ create: { width: 48, height: 32, channels: 3, background: "#164d8f" } }).png().toBuffer();
+  await login(page, ADMIN.email, ADMIN.password, "/admin/connexion");
+  await expect(page).toHaveURL(/\/admin$/);
+  await page.goto("/admin/logiciels");
+  const row = page.getByRole("row").filter({ hasText: name });
+  const save = page.getByRole("button", { name: "Enregistrer", exact: true });
+
+  try {
+    await page.getByLabel("Nom du logiciel").fill(name);
+    await page.getByLabel("Icône personnalisée").setInputFiles({ name: "icone.png", mimeType: "image/png", buffer: png });
+    await save.click();
+    await expect(row).toBeVisible();
+    const editUrl = await row.getByRole("link", { name: "Modifier" }).getAttribute("href");
+    expect(editUrl).toMatch(/^\/admin\/logiciels\?edit=\d+$/);
+    const id = new URL(editUrl!, baseURL).searchParams.get("edit");
+    const iconPath = `/logiciels/icone/${id}`;
+
+    await page.goto("/logiciels#scolia-releases");
+    const icon = page.getByTestId("scolia-releases").locator(`img[src="${iconPath}"]`);
+    await expect(icon).toBeVisible();
+    await expect.poll(() => icon.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBe(48);
+    const publicIcon = await request.get(iconPath);
+    expect(publicIcon.status()).toBe(200);
+    expect(publicIcon.headers()["content-type"]).toBe("image/png");
+    expect(publicIcon.headers()["cache-control"]).toBe("no-store");
+    expect(await publicIcon.body()).toEqual(png);
+
+    await page.route(iconPath, (route) => route.fulfill({ status: 404 }));
+    await page.reload();
+    await expect(page.getByTestId("scolia-releases").getByText("SP", { exact: true })).toBeVisible();
+    await page.unroute(iconPath);
+
+    await page.goto(editUrl!);
+    await page.getByLabel("Statut").selectOption("brouillon");
+    await save.click();
+    await expect(row).toContainText("Brouillon");
+    expect((await request.get(iconPath)).status()).toBe(404);
+    await page.goto("/logiciels");
+    await expect(icon).toHaveCount(0);
+  } finally {
+    await page.goto("/admin/logiciels");
+    if (await row.count()) {
+      await row.getByRole("button", { name: "", exact: true }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Supprimer", exact: true }).click();
+      await expect(row).toHaveCount(0);
+    }
+  }
 });
 test("FR/EN : titres principaux et choix de langue persistant", async ({page}) => {
   await page.goto("/");

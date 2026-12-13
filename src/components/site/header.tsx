@@ -34,7 +34,7 @@ export async function SiteHeader() {
           <Link href="/" className="jp-site-logo flex items-center gap-2" aria-label={`JP-Services — ${tc("home")}`}>
             <LogoMark className="size-9" />
           </Link>
-          <div className="jp-header-navigation mx-auto">
+          <div className="jp-header-navigation mx-auto hidden lg:block">
             <DesktopNav user={publicUser} />
           </div>
           <div className="jp-header-actions flex items-center gap-1">
@@ -44,7 +44,7 @@ export async function SiteHeader() {
             </Link>
             <PwaInstall className="jp-header-install hidden md:inline-flex" />
             <LanguageMenu className="jp-header-language hidden sm:inline-flex" />
-            <ThemeMenu className="jp-header-theme hidden sm:inline-flex" />
+            <ThemeMenu className="jp-header-theme shrink-0" />
             <div className="jp-header-account ml-1">
               <AccountMenu user={publicUser} logoutAction={logoutAction} unread={unread} preview={preview} />
               {!user ? (

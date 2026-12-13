@@ -117,13 +117,15 @@ test("Le bandeau et les actions de l’en-tête restent accessibles à 320 px", 
   await expect(link).toHaveAttribute("href", "/formations");
   const announcement = await banner.locator(".jp-announcement-text").innerText();
 
-  const controls = page.locator("#site-header :is(.jp-mobile-trigger, .jp-site-logo, .jp-header-search-trigger, .jp-header-primary-action)");
-  await expect(controls).toHaveCount(4);
-  for (const box of await controls.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().toJSON()))) {
+  const controls = page.locator("#site-header :is(.jp-mobile-trigger, .jp-site-logo, .jp-header-search-trigger, .jp-header-theme, .jp-header-primary-action)");
+  await expect(controls).toHaveCount(5);
+  const boxes = await controls.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().toJSON()));
+  for (const box of boxes) {
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.right).toBeLessThanOrEqual(320);
+    expect(Math.abs(box.y + box.height / 2 - (boxes[0].y + boxes[0].height / 2))).toBeLessThanOrEqual(1);
   }
   await banner.getByRole("button", { name: "Fermer l’annonce" }).click();
   await expect(banner).toBeHidden();

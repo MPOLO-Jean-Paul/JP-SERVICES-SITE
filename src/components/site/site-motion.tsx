@@ -49,32 +49,29 @@ export function SiteMotion() {
     window.addEventListener("resize", scheduleProgress);
     document.addEventListener("pointerdown", onPointerDown, { passive: true });
 
+    // A card or photograph must never be hidden until the user scrolls.
+    // Pause decorative loops outside the viewport or while a tab is hidden.
     let observer: IntersectionObserver | undefined;
-    // Les titres et pictogrammes desktop ne subissent plus de translation
-    // (qui pouvait donner un rendu légèrement flou pendant l'entrée).
-    const desktop = window.matchMedia("(min-width: 1024px)").matches;
-    if (!reducedMotion.matches && "IntersectionObserver" in window) {
+    const targets = Array.from(document.querySelectorAll<HTMLElement>(
+      ".jp-hero-art, .jp-campaign-ticker, .jp-promo-gallery, .jp-story-gallery",
+    ));
+    const syncVisibility = () => document.documentElement.toggleAttribute("data-motion-paused", document.hidden);
+    document.addEventListener("visibilitychange", syncVisibility);
+    syncVisibility();
+    if ("IntersectionObserver" in window) {
       observer = new IntersectionObserver(entries => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          observer?.unobserve(entry.target);
-          entry.target.animate(
-            desktop
-              ? [{ opacity: 0.88 }, { opacity: 1 }]
-              : [{ opacity: 0.7, transform: "translateY(10px)" }, { opacity: 1, transform: "translateY(0)" }],
-            { duration: desktop ? 330 : 480, easing: "cubic-bezier(.2,.85,.2,1)", iterations: 1 },
-          );
-        }
-      }, { threshold: 0.09, rootMargin: "0px 0px -24px 0px" });
-      for (const item of document.querySelectorAll(".jp-method-step, .jp-area-link, .jp-learning-empty, .jp-scolia-index-row, .jp-news-row")) {
-        observer.observe(item);
-      }
+        for (const entry of entries) entry.target.toggleAttribute("data-motion-offscreen", !entry.isIntersecting);
+      });
+      targets.forEach(item => observer?.observe(item));
     }
     return () => {
       window.removeEventListener("scroll", scheduleProgress);
       window.removeEventListener("resize", scheduleProgress);
       document.removeEventListener("pointerdown", onPointerDown);
       observer?.disconnect();
+      document.removeEventListener("visibilitychange", syncVisibility);
+      targets.forEach(item => item.removeAttribute("data-motion-offscreen"));
+      document.documentElement.removeAttribute("data-motion-paused");
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, [pathname]);

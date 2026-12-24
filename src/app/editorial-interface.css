@@ -1,7 +1,7 @@
 /* Vitrine, espace membre et console partagent les couleurs de JP-Services. */
 :root {
   --jp-deep: #141c43;
-  --jp-action-blue: #2b4ef0;
+  --jp-action-blue: #2f5bff;
   --jp-surface-tint: #f0f3ff;
   --jp-rule: color-mix(in srgb, var(--primary) 15%, var(--line));
   --jp-content-ink: #151d3d;

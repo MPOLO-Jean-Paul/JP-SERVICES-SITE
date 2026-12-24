@@ -1,0 +1,150 @@
+/*
+ * Motion Event's shared JP Services identity, applied to the public editorial
+ * surfaces without changing data, product-specific colours, icons or routes.
+ * The application console intentionally keeps a compact sans-serif hierarchy.
+ */
+:root {
+  --jp-brand-blue: #2f5bff;
+  --jp-brand-violet: #7b4dff;
+  --jp-brand-red: #ff4d3d;
+  --jp-identity-blue: #2448d1;
+  --jp-identity-violet: #6036d1;
+  --jp-display-family: var(--font-marcellus), Georgia, serif;
+  --jp-ease-motion: cubic-bezier(.16, 1, .3, 1);
+  --jp-surface-tint: #f1f4ff;
+}
+[data-theme="dark"] { --jp-surface-tint: #181e34; --jp-identity-violet: #c4afff; }
+
+body, button, input, select, textarea { font-family: var(--font-sans); }
+/* Display roles only: the sans remains authoritative for controls, catalogue
+   items, dashboard data, dates, dense labels and navigation. */
+#main-content.jp-public-main :is(h1, .h-display, .h1, .jp-section-heading h2, .jp-sticky-intro h2, .jp-scolia-main h2, .jp-svc-body h2, .jp-finale h2),
+#main-content.jp-public-main .jp-promo-copy h3,
+.jp-auth-workspace :is(h1, .jp-auth-aside h2),
+.jp-editorial-footer .jp-footer-title {
+  font-family: var(--jp-display-family);
+  font-weight: 400;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+#main-content.jp-public-main :is(.jp-hero-lead, .jp-inner-hero-lead, .jp-page-heading-lead, .jp-product-hero-lead, .jp-svc-hero-lead) {
+  font-size: clamp(1rem, .96rem + .3vw, 1.125rem);
+  line-height: 1.62;
+  max-inline-size: 62ch;
+}
+:where(input, textarea) { caret-color: var(--primary); }
+::selection { color: #191e44; background: #ddd6ff; }
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+#site-header.jp-masthead::before {
+  background: linear-gradient(90deg, var(--jp-brand-blue) 0 66%, var(--jp-brand-violet) 66% 94%, var(--jp-brand-red) 94%);
+  height: 2px;
+}
+#site-header.jp-masthead .jp-nav-link[aria-current="page"],
+.jp-mobile-nav-row[aria-current="page"] {
+  background: color-mix(in srgb, var(--jp-brand-violet) 9%, var(--panel));
+  color: var(--jp-identity-violet);
+}
+.jp-mobile-nav-row { border-radius: 9px; padding-inline: 8px; }
+.jp-mobile-nav-row:focus-visible,
+.jp-mobile-nav-row:hover { background: var(--primary-soft); }
+.jp-mobile-panel-head {
+  background: linear-gradient(110deg, var(--jp-surface-tint), color-mix(in srgb, var(--jp-brand-violet) 9%, var(--panel)));
+}
+.jp-mobile-panel-level h2 { font-family: var(--font-sans); font-weight: 700; }
+
+/* An authored first impression: a cobalt/violet stage and existing brand art
+   on a softly rounded light paper field, rather than a competing illustration. */
+#main-content.jp-public-main .jp-hero {
+  --ink: #fff;
+  --copy: #f5f3ff;
+  --muted: #e3e7ff;
+  --line: rgb(255 255 255 / .25);
+  --line-strong: rgb(255 255 255 / .5);
+  --primary: #f1eeff;
+  background: radial-gradient(ellipse at 88% 12%, #6642cb 0%, transparent 55%),
+              linear-gradient(118deg, #2446c6, #2b50d8 55%, #3c3da2);
+  color: var(--ink);
+}
+[data-theme="dark"] #main-content.jp-public-main .jp-hero {
+  background: radial-gradient(ellipse at 88% 12%, #382a84 0%, transparent 55%),
+              linear-gradient(118deg, #182b75, #243994 55%, #282052);
+}
+#main-content.jp-public-main .jp-hero-main h1,
+#main-content.jp-public-main .jp-hero-main h1 span { color: #fff; }
+#main-content.jp-public-main .jp-hero-main h1 { font-size: clamp(2.5rem, 2.05rem + 2.1vw, 4.25rem); line-height: 1.08; }
+#main-content.jp-public-main .jp-hero-main h1 span { color: #e7ddff; }
+#main-content.jp-public-main .jp-hero .jp-action-primary {
+  color: #213677;
+  background: #fff;
+  border-color: #fff;
+  border-radius: 12px;
+  box-shadow: 0 10px 24px -14px #111b59;
+}
+#main-content.jp-public-main .jp-hero .jp-action-primary:hover { background: #e6eaff; }
+#main-content.jp-public-main .jp-hero .jp-action-text { color: #fff; border-color: #ffffffb0; }
+#main-content.jp-public-main .jp-hero .jp-action-text:hover { border-color: #fff; }
+#main-content.jp-public-main .jp-hero-art {
+  border-radius: clamp(22px, 4vw, 34px);
+  background: radial-gradient(ellipse at 86% 15%, #e6ddff, transparent 60%), #f4f6ff;
+  border: 1px solid #fff9;
+  box-shadow: 0 24px 55px -25px #12205f;
+  overflow: hidden;
+  padding: clamp(4px, 1vw, 16px);
+}
+#main-content.jp-public-main .jp-hero-start-link,
+#main-content.jp-public-main .jp-hero-start-link > :last-child { color: #f7f7ff; }
+#main-content.jp-public-main .jp-hero-start-link:hover { color: #fff; background: #ffffff12; }
+#main-content.jp-public-main .jp-hero :is(a, button):focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+#main-content.jp-public-main .jp-hero .jp-overline-mark { background: #e8e2ff; }
+
+/* Repeat the violet accent in reading surfaces, not every element. The red is
+   reserved for the narrow brand ribbon and existing semantic danger states. */
+#main-content.jp-public-main :is(.jp-inner-hero, .jp-page-heading) {
+  background: radial-gradient(ellipse at 92% 0%, color-mix(in srgb, var(--jp-brand-violet) 10%, transparent), transparent 52%),
+              linear-gradient(105deg, var(--panel), var(--jp-surface-tint));
+}
+.jp-editorial-footer {
+  background: radial-gradient(ellipse at 100% 0%, #42318c, transparent 55%),
+              linear-gradient(145deg, #162867, #1d317c 58%, #22215a);
+}
+.jp-editorial-footer .jp-footer-prompt { border-inline-start: 1px solid #9e88ff; }
+.jp-editorial-footer .jp-footer-brand svg { flex: none; }
+.jp-auth-aside {
+  background: radial-gradient(ellipse at 90% 10%, #5137aa, transparent 58%), linear-gradient(125deg, #2039a1, #20317b);
+}
+.jp-auth-aside > p:last-child { color: #e4e6ff; }
+
+@media (max-width: 640px) {
+  #main-content.jp-public-main .jp-hero-main h1 { font-size: clamp(2.35rem, 8vw, 3.1rem); max-inline-size: 100%; }
+  #main-content.jp-public-main .jp-hero-art { margin-inline: auto; }
+  #main-content.jp-public-main .jp-hero-start-link { padding-block: 12px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The page is always readable. Keep a short, opacity-only navigation response,
+     and reserve the reveal for the hero artwork rather than every paragraph. */
+  .jp-page-enter { animation: jp-motion-page-in 190ms var(--jp-ease-motion) both; }
+  #main-content.jp-public-main .jp-hero-main > * { animation: none; }
+  #main-content.jp-public-main .jp-hero-art { animation: jp-motion-art-in 360ms var(--jp-ease-motion) both; }
+  #mobile-drawer.jp-mobile-panel[data-state="open"] { animation-duration: 190ms; animation-timing-function: var(--jp-ease-motion); }
+  #mobile-drawer.jp-mobile-panel[data-state="closed"] { animation-duration: 130ms; }
+  :where(.jp-action,.jp-md3-button,.jp-nav-link,.jp-mobile-nav-row,.jp-hero-start-link,.jp-header-account a) {
+    transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease, transform 140ms var(--jp-ease-motion);
+  }
+  @keyframes jp-motion-page-in { from { opacity: .88; } to { opacity: 1; } }
+  @keyframes jp-motion-art-in { from { opacity: .8; clip-path: inset(3% round 34px); } to { opacity: 1; clip-path: inset(0 round 34px); } }
+}
+[data-motion-offscreen] *, [data-motion-offscreen]::before, [data-motion-offscreen]::after,
+html[data-motion-paused] *, html[data-motion-paused] *::before, html[data-motion-paused] *::after {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jp-page-enter, #main-content.jp-public-main .jp-hero-art,
+  #main-content.jp-public-main .jp-hero-main > *, #mobile-drawer.jp-mobile-panel[data-state] {
+    animation: none !important;
+  }
+  :where(.jp-action,.jp-md3-button,.jp-nav-link,.jp-mobile-nav-row,.jp-hero-start-link) { transition: none !important; }
+}

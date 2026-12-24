@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { acceptCookies } from "./helpers";
 
-test("la charte Motion Event utilise les vraies polices locales et conserve une navigation accessible", async ({ page }) => {
+test("la charte Motion Event utilise les vraies polices locales et conserve une navigation accessible", async ({ page }, testInfo) => {
   test.setTimeout(180_000);
   await acceptCookies(page);
   const fontRequests: string[] = [];
@@ -34,13 +34,16 @@ test("la charte Motion Event utilise les vraies polices locales et conserve une 
       expect(assets.marcellusLoaded).toBe(true);
       expect(assets.hankenLoaded).toBe(true);
       expect(assets.width).toBeLessThanOrEqual(width + 1);
+      if (path === "/" && (width === 390 || width === 1440)) {
+        await page.screenshot({ path: testInfo.outputPath(`jp-motion-accueil-${width}.png`), animations: "disabled" });
+      }
     }
   }
   expect(fontRequests.some(url => /\/_next\/static\/media\/.+\.woff2/.test(url))).toBe(true);
   expect(fontRequests.every(url => new URL(url).origin === new URL(page.url()).origin)).toBe(true);
 });
 
-test("la navigation conserve les mouvements réduits et l'accès clavier à l'affichage mobile", async ({page}) => {
+test("la navigation conserve les mouvements réduits et l'accès clavier à l'affichage mobile", async ({page}, testInfo) => {
   await acceptCookies(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -52,6 +55,7 @@ test("la navigation conserve les mouvements réduits et l'accès clavier à l'af
   const drawer = page.locator("#mobile-drawer");
   await expect(drawer).toBeVisible();
   expect(await drawer.evaluate(el => getComputedStyle(el).animationName)).toBe("none");
+  await page.screenshot({ path: testInfo.outputPath("jp-motion-menu-390.png"), animations: "disabled" });
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
   await expect(trigger).toBeFocused();

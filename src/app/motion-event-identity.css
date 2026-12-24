@@ -48,7 +48,7 @@ body, button, input, select, textarea { font-family: var(--font-sans); }
   background: color-mix(in srgb, var(--jp-brand-violet) 9%, var(--panel));
   color: var(--jp-identity-violet);
 }
-.jp-mobile-nav-row { border-radius: 9px; padding-inline: 8px; }
+.jp-mobile-nav-row { border-radius: 0; padding-inline: 8px; }
 .jp-mobile-nav-row:focus-visible,
 .jp-mobile-nav-row:hover { background: var(--primary-soft); }
 .jp-mobile-panel-head {
@@ -75,7 +75,7 @@ body, button, input, select, textarea { font-family: var(--font-sans); }
 }
 #main-content.jp-public-main .jp-hero-main h1,
 #main-content.jp-public-main .jp-hero-main h1 span { color: #fff; }
-#main-content.jp-public-main .jp-hero-main h1 { font-size: clamp(2.5rem, 2.05rem + 2.1vw, 4.25rem); line-height: 1.08; }
+#main-content.jp-public-main .jp-hero-main h1 { font-size: clamp(2rem, 1.5rem + 2.1vw, 3.625rem); line-height: 1.1; }
 #main-content.jp-public-main .jp-hero-main h1 span { color: #e7ddff; }
 #main-content.jp-public-main .jp-hero .jp-action-primary {
   color: #213677;
@@ -85,7 +85,7 @@ body, button, input, select, textarea { font-family: var(--font-sans); }
   box-shadow: 0 10px 24px -14px #111b59;
 }
 #main-content.jp-public-main .jp-hero .jp-action-primary:hover { background: #e6eaff; }
-#main-content.jp-public-main .jp-hero .jp-action-text { color: #fff; border-color: #ffffffb0; }
+#main-content.jp-public-main .jp-hero .jp-action-text { color: #fff; border-color: #ffffffb0; border-radius: 12px; padding-inline: 19px; min-height: 49px; }
 #main-content.jp-public-main .jp-hero .jp-action-text:hover { border-color: #fff; }
 #main-content.jp-public-main .jp-hero-art {
   border-radius: clamp(22px, 4vw, 34px);
@@ -118,8 +118,12 @@ body, button, input, select, textarea { font-family: var(--font-sans); }
 }
 .jp-auth-aside > p:last-child { color: #e4e6ff; }
 
+@media (min-width: 1024px) {
+  #main-content.jp-public-main .jp-hero-art { max-inline-size: min(100%, 590px); }
+}
 @media (max-width: 640px) {
-  #main-content.jp-public-main .jp-hero-main h1 { font-size: clamp(2.35rem, 8vw, 3.1rem); max-inline-size: 100%; }
+  #main-content.jp-public-main .jp-hero-main h1 { max-inline-size: 100%; }
+  #main-content.jp-public-main .jp-hero-actions .jp-action-text { width: 100%; justify-content: space-between; }
   #main-content.jp-public-main .jp-hero-art { margin-inline: auto; }
   #main-content.jp-public-main .jp-hero-start-link { padding-block: 12px; }
 }

@@ -1,10 +1,10 @@
 import { ScoliaIcon } from "@/components/logiciels/scolia-icon";
 
-const androidHash = "5499f185a6e766c65afaaa4219055a4d326dbc44e717f9a0c258546dba0ac871";
+import { SCOLIA_ANDROID_RELEASE } from "@/lib/scolia-release";
 
 // Exact binaries checked by CI run 48572861958 on 2026-12-10.
 // Windows 1.3.23: SHA256 and version match, but Authenticode reports NotSigned.
-// Android 1.3.25: SHA256, package/version, apksigner and historical certificate match.
+// Android 1.3.45: release workflow 51595397486 verified exact APK + historical certificate.
 // Do not add a new direct file URL without independently verifying the exact asset.
 export function ScoliaReleases({ locale, iconSrc }: { locale: string; iconSrc: string }) {
   const en = locale === "en";
@@ -23,12 +23,12 @@ export function ScoliaReleases({ locale, iconSrc }: { locale: string; iconSrc: s
         </article>
         <article className="card p-5" data-testid="scolia-android">
           <h3 className="h3">Android</h3>
-          <p className="mt-2 font-semibold">v1.3.25 · APK</p>
+          <p className="mt-2 font-semibold">v{SCOLIA_ANDROID_RELEASE.version} · APK</p>
           <p className="mt-2 text-sm text-copy">{en ? "Package, version, SHA-256 and historical signing certificate verified." : "Paquet, version, SHA-256 et certificat historique de signature vérifiés."}</p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <a className="jp-action jp-action-primary" href="/telecharger/scolia-pro-android.apk">{en ? "Download verified APK" : "Télécharger l’APK vérifié"}</a>
           </div>
-          <details className="mt-3 text-xs text-muted"><summary>SHA-256</summary><code className="block break-all pt-2">{androidHash}</code></details>
+          <details className="mt-3 text-xs text-muted"><summary>SHA-256</summary><code className="block break-all pt-2">{SCOLIA_ANDROID_RELEASE.sha256}</code></details>
         </article>
       </div>
     </div>

@@ -1028,11 +1028,19 @@ test("menu mobile à 360 et 390 px : clavier, hauteur et focus", async ({page}, 
 });
 
 
-test("SCOLIA : téléchargement sur JP Services", async ({page}) => {
+test("SCOLIA : téléchargement sur JP Services", async ({page, request}) => {
   await page.goto("/logiciels");
   const release = page.getByTestId("scolia-releases");
   await expect(release).toContainText("1.3.23");
-  await expect(release).toContainText("1.3.25");
+  await expect(release).toContainText("1.3.45");
+  await expect(release).not.toContainText("1.3.25");
+  await expect(release.getByTestId("scolia-android").locator("code")).toHaveText("5558834a4bea652a913c5b49bb9fa346e4a96f7d98c166ebb6ddce7e55e8cdd1");
+  for (const method of ["GET", "HEAD"]) {
+    const response = await request.fetch("/telecharger/scolia-pro-android.apk", { method, maxRedirects: 0 });
+    expect(response.status()).toBe(307);
+    expect(response.headers().location).toBe("https://github.com/MPOLO-Jean-Paul/SCOLIA/releases/download/scolia-pro-v1.3.45/SCOLIA_Pro_1.3.45_Android.apk");
+    expect(response.headers()["cache-control"]).toContain("no-store");
+  }
   await expect(release.locator('a[href$=".exe"]')).toHaveCount(0);
   await expect(release.locator('a[href$=".apk"]')).toHaveCount(1);
   await expect(release.getByTestId("scolia-android").getByRole("link", { name: "Télécharger l’APK vérifié" }))

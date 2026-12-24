@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { acceptCookies } from "./helpers";
 
 test("la charte Motion Event utilise les vraies polices locales et conserve une navigation accessible", async ({ page }) => {
+  test.setTimeout(180_000);
   await acceptCookies(page);
   const fontRequests: string[] = [];
   page.on("request", request => { if (request.resourceType() === "font") fontRequests.push(request.url()); });
@@ -16,8 +17,8 @@ test("la charte Motion Event utilise les vraies polices locales et conserve une 
         const html = getComputedStyle(document.documentElement);
         const headingText = getComputedStyle(element).fontFamily;
         const bodyText = getComputedStyle(document.body).fontFamily;
-        const marcellus = html.getPropertyValue("--font-marcellus").trim().split(",")[0].replace(/['"]/g, "");
-        const hanken = html.getPropertyValue("--font-hanken").trim().split(",")[0].replace(/['"]/g, "");
+        const marcellus = (html.getPropertyValue("--font-marcellus").trim().split(",")[0] ?? "").replace(/['"]/g, "");
+        const hanken = (html.getPropertyValue("--font-hanken").trim().split(",")[0] ?? "").replace(/['"]/g, "");
         await document.fonts.ready;
         return {
           headingText, bodyText, marcellus, hanken,

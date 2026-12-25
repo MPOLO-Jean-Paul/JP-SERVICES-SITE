@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { getLocale, getMessages } from "next-intl/server";
 import { NextIntlClientProvider } from "next-intl";
 import { Suspense } from "react";
@@ -22,9 +22,26 @@ import "./desktop-refinement.css";
 import "./editorial-interface.css";
 import "./interior-pages.css";
 import "./desktop-polish.css";
+import "./motion-event-identity.css";
 
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
-const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
+// Licensed, self-hosted fonts shared with the Motion Event visual identity.
+const hanken = localFont({
+  src: [
+    { path: "./fonts/hanken-grotesk-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/hanken-grotesk-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/hanken-grotesk-latin-700-normal.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-hanken",
+  display: "swap",
+  adjustFontFallback: "Arial",
+});
+const marcellus = localFont({
+  src: "./fonts/marcellus-latin-400-normal.woff2",
+  weight: "400",
+  variable: "--font-marcellus",
+  display: "swap",
+  adjustFontFallback: "Times New Roman",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -57,7 +74,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
   return (
-    <html lang={locale} suppressHydrationWarning className={`${geist.variable} ${geistMono.variable}`}>
+    <html lang={locale} suppressHydrationWarning className={`${hanken.variable} ${marcellus.variable}`}>
       <body className="min-h-dvh flex flex-col">
         <Suspense fallback={null}><NavigationProgress /></Suspense>
         <NextIntlClientProvider locale={locale} messages={messages}>

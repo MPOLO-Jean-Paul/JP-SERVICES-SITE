@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ADMIN_ORIGIN, API_ORIGIN, PUBLIC_ORIGIN, adminUrl, hostBoundary, requestBudgets, surfaceOf, trustedVisitorIp } from "@/server/security/host-policy";
+import { ADMIN_ORIGIN, API_ORIGIN, PUBLIC_ORIGIN, adminUrl, publicHref, hostBoundary, requestBudgets, surfaceOf, trustedVisitorIp } from "@/server/security/host-policy";
 const proof = "synthetic_" + "a".repeat(43);
 const request = (host: string, extra: Record<string,string> = {}) => new Headers({host,"x-jp-origin-proof":proof,"cf-connecting-ip":"192.0.2.1",...extra});
 const setup = () => vi.stubEnv("JP_EDGE_ORIGIN_SECRET", proof);
@@ -65,5 +65,10 @@ describe("isolation par origine", () => {
     expect(requestBudgets("public","/_next/image","GET")).toHaveLength(1);
     vi.stubEnv("JP_HOST_ISOLATION","1");
     expect(adminUrl("/admin/messages?id=9")).toBe(ADMIN_ORIGIN+"/admin/messages?id=9");
+    expect(publicHref("/")).toBe(PUBLIC_ORIGIN+"/");
+    expect(publicHref("/formations/1")).toBe(PUBLIC_ORIGIN+"/formations/1");
+    expect(()=>publicHref("//other.example.test")).toThrow();
+    vi.stubEnv("JP_HOST_ISOLATION","0");
+    expect(publicHref("/formations/1")).toBe("/formations/1");
   });
 });

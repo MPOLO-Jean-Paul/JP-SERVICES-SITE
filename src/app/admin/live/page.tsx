@@ -1,3 +1,5 @@
+import { isolationEnabled } from "@/server/security/host-policy";
+import { adminMeetingHref } from "@/lib/live-link";
 import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -23,9 +25,10 @@ export default async function LiveAdminPage({ searchParams }: { searchParams: Pr
     db.select({ s: schema.liveSessions, formation: schema.formations.titre }).from(schema.liveSessions).leftJoin(schema.formations, eq(schema.formations.id, schema.liveSessions.formationId)).orderBy(desc(schema.liveSessions.dateDebut)),
     db.select({ id: schema.formations.id, titre: schema.formations.titre }).from(schema.formations).orderBy(asc(schema.formations.titre)),
   ]);
+  const isolated = isolationEnabled();
   const editing = rows.find((r) => r.s.id === Number(sp.edit))?.s ?? null;
   return (
-    <AdminPage title="Formations en ligne" text="Planifiez les sessions de visioconférence. Entrez dans la salle en premier pour en être le modérateur.">
+    <AdminPage title="Formations en ligne" text={isolated ? "Planifiez vos sessions et ouvrez la salle directement chez Jitsi. Le fournisseur gère les droits de modération." : "Planifiez les sessions de visioconférence. Entrez dans la salle en premier pour en être le modérateur."}>
       <div className="grid gap-6 xl:grid-cols-[1fr_1.4fr]">
         <Panel title={editing ? "Modifier la session" : "Planifier une session"} actions={editing ? <Link href="/admin/live" className="text-sm text-muted hover:text-ink">Annuler</Link> : null}>
           <ResourceForm key={editing?.id ?? "new"} action={saveLiveAction.bind(null, editing?.id ?? null)} resetOnSuccess={!editing} fields={[
@@ -41,15 +44,15 @@ export default async function LiveAdminPage({ searchParams }: { searchParams: Pr
         </Panel>
         <Panel title={`${rows.length} session(s)`}>
           <DataTable head={["Session", "Début", "Accès", "Statut", ""]} empty="Aucune session planifiée.">
-            {rows.map(({ s, formation }) => (
+            {rows.map(({ s, formation }) => { const meeting = adminMeetingHref(s.id, s.roomName, isolated); return (
               <tr key={s.id}>
                 <td><p className="font-medium">{s.titre}</p><p className="text-xs text-muted">{formation ?? "—"} · {s.formateur || "—"}</p></td>
                 <td className="whitespace-nowrap text-xs">{formatDateTime(s.dateDebut)}<p className="text-muted">{s.dureeMinutes} min</p></td>
                 <td className="text-sm">{s.acces === "public" ? "Public" : "Membres"}</td>
                 <td><StatusSelect value={s.statut} options={STATUS} action={setLiveStatusAction.bind(null, s.id)} className="min-w-32" /></td>
-                <td className="whitespace-nowrap text-right"><Link href={`/visio/${s.id}`} target="_blank" className={buttonVariants({ variant: "ghost", size: "sm" })} aria-label="Ouvrir la salle"><ExternalLink /></Link><Link href={`/admin/live?edit=${s.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })} aria-label="Modifier"><Pencil /></Link><DeleteButton action={deleteLiveAction.bind(null, s.id)} label="" title="Supprimer cette session ?" /></td>
+                <td className="whitespace-nowrap text-right">{meeting ? <Link href={meeting} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "ghost", size: "sm" })} aria-label="Ouvrir la salle"><ExternalLink /></Link> : <span className="text-xs text-muted">Nom de salle invalide</span>}<Link href={`/admin/live?edit=${s.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })} aria-label="Modifier"><Pencil /></Link><DeleteButton action={deleteLiveAction.bind(null, s.id)} label="" title="Supprimer cette session ?" /></td>
               </tr>
-            ))}
+            ); })}
           </DataTable>
         </Panel>
       </div>

@@ -1,3 +1,4 @@
+import { publicHref } from "@/server/security/host-policy";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { desc, eq, sql } from "drizzle-orm";
@@ -37,7 +38,7 @@ export default async function CampaignAdmin({ searchParams }: { searchParams: Pr
   const q = (sp.q ?? "").slice(0,160).toLocaleLowerCase("fr");
   const visible = rows.filter(r=>(!sp.status || r.status===sp.status) && (!q || r.title.toLocaleLowerCase("fr").includes(q)));
   const views = totals.reduce((sum,t)=>sum+t.views,0), clicks=totals.reduce((sum,t)=>sum+t.clicks,0), conversions=totals.reduce((sum,t)=>sum+t.conversions,0);
-  return <AdminPage title="Annonces et publicités" text="Créez, programmez, mettez en pause et partagez vos campagnes. La diffusion externe payante n’est pas activée." actions={<Link className="text-sm font-semibold text-primary" href="/annonces">Voir les annonces publiques</Link>}>
+  return <AdminPage title="Annonces et publicités" text="Créez, programmez, mettez en pause et partagez vos campagnes. La diffusion externe payante n’est pas activée." actions={<Link className="text-sm font-semibold text-primary" href={publicHref("/annonces")}>Voir les annonces publiques</Link>}>
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
       {[[rows.length, "Campagnes"], [rows.filter(r => campaignState(r) === "Active").length, "Actives"], [rows.filter(r => campaignState(r) === "Programmée").length, "Programmées"], [views, "Vues mesurées"], [clicks, "Clics CTA"], [conversions,"Demandes reçues"]].map(([n, label]) => <div key={label} className="jp-admin-stat"><p className="jp-admin-stat-value">{n}</p><p className="text-sm text-copy">{label}</p></div>)}
     </div>
@@ -69,7 +70,7 @@ export default async function CampaignAdmin({ searchParams }: { searchParams: Pr
           <button type="submit" className="rounded-lg border px-3 py-2 text-sm font-semibold">Filtrer</button>
         </form>
         <DataTable head={["Campagne","Diffusion","Vues / clics","Actions"]} empty="Aucune campagne créée.">
-          {visible.map(r => <tr key={r.id}><td><p className="font-medium break-words">{r.title}</p><p className="text-xs text-muted">{campaignState(r)}</p></td><td className="text-xs">{r.startsOn} – {r.endsOn ?? "Sans fin"}</td><td className="text-xs whitespace-nowrap">{stats.get(r.id)?.views ?? 0} / {stats.get(r.id)?.clicks ?? 0}</td><td><div className="flex flex-wrap gap-2"><Link href={"/admin/publicites?edit="+r.id} className="text-sm font-semibold text-primary">Modifier</Link>{campaignState(r)==="Active" ? <Link href={"/annonces/"+r.id} className="text-sm text-primary">Voir</Link> : null}{r.status==="published" && campaignState(r)!=="Terminée" ? <form action={pauseCampaignAction.bind(null,r.id)}><button type="submit" className="text-sm font-semibold text-primary">Pause</button></form> : null}</div></td></tr>)}
+          {visible.map(r => <tr key={r.id}><td><p className="font-medium break-words">{r.title}</p><p className="text-xs text-muted">{campaignState(r)}</p></td><td className="text-xs">{r.startsOn} – {r.endsOn ?? "Sans fin"}</td><td className="text-xs whitespace-nowrap">{stats.get(r.id)?.views ?? 0} / {stats.get(r.id)?.clicks ?? 0}</td><td><div className="flex flex-wrap gap-2"><Link href={"/admin/publicites?edit="+r.id} className="text-sm font-semibold text-primary">Modifier</Link>{campaignState(r)==="Active" ? <Link href={publicHref("/annonces/"+r.id)} className="text-sm text-primary">Voir</Link> : null}{r.status==="published" && campaignState(r)!=="Terminée" ? <form action={pauseCampaignAction.bind(null,r.id)}><button type="submit" className="text-sm font-semibold text-primary">Pause</button></form> : null}</div></td></tr>)}
         </DataTable>
       </Panel>
     </div>

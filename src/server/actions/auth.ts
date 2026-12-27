@@ -162,7 +162,7 @@ export async function registerAction(_prev: AuthState, formData: FormData): Prom
     return { error: t("mailUnavailable"), values };
   }
   const ip = await clientIp();
-  if (!(await rateLimit(`register:${ip}`, 5, 3600))) return { error: (await getTranslations("common"))("tooManyRequests"), values };
+  if (!(await rateLimit(`register:${ip}`, 5, 3600)) || !(await rateLimit(`register:account:${email.data}`, 5, 3600))) return { error: (await getTranslations("common"))("tooManyRequests"), values };
 
   const cutoff = new Date(Date.now() - 30 * 60_000);
   const existing = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, email.data)).limit(1);
@@ -193,7 +193,7 @@ export async function activateAction(_prev: AuthState, formData: FormData): Prom
   if (!email.success || code.length !== 6) return { error: t("codeInvalid") };
   if (previewEmailForbidden(email.data)) return { error: t("previewRestricted") };
   const ip = await clientIp();
-  if (!(await rateLimit(`activate:${email.data}:${ip}`, 8, 900))) return { error: (await getTranslations("common"))("tooManyRequests") };
+  if (!(await rateLimit(`activate:${email.data}:${ip}`, 8, 900)) || !(await rateLimit(`activate:account:${email.data}`, 12, 900))) return { error: (await getTranslations("common"))("tooManyRequests") };
   const cutoff = new Date(Date.now() - 30 * 60_000);
   const pending = (await db.select().from(schema.tempUsers).where(and(eq(schema.tempUsers.email, email.data), eq(schema.tempUsers.token, sha(code)), gt(schema.tempUsers.dateDemande, cutoff))).limit(1))[0];
   if (!pending) return { error: t("codeInvalid") };
@@ -219,7 +219,7 @@ export async function resendActivationAction(_prev: AuthState, formData: FormDat
     return { error: errors("mailUnavailable") };
   }
   const ip = await clientIp();
-  if (!(await rateLimit(`resend:${email.data}:${ip}`, 3, 900))) return { error: (await getTranslations("common"))("tooManyRequests") };
+  if (!(await rateLimit(`resend:${email.data}:${ip}`, 3, 900)) || !(await rateLimit(`resend:account:${email.data}`, 5, 3600))) return { error: (await getTranslations("common"))("tooManyRequests") };
   const pending = (await db.select().from(schema.tempUsers).where(eq(schema.tempUsers.email, email.data)).limit(1))[0];
   if (pending) {
     const code = sixDigits();
@@ -243,7 +243,7 @@ export async function forgotPasswordAction(_prev: AuthState, formData: FormData)
     return { error: errors("mailUnavailable") };
   }
   const ip = await clientIp();
-  if (!(await rateLimit(`forgot:${email.data}:${ip}`, 4, 900))) return { error: (await getTranslations("common"))("tooManyRequests") };
+  if (!(await rateLimit(`forgot:${email.data}:${ip}`, 4, 900)) || !(await rateLimit(`forgot:account:${email.data}`, 6, 3600))) return { error: (await getTranslations("common"))("tooManyRequests") };
   const user = (await db.select({ id: schema.users.id, prenom: schema.users.prenom }).from(schema.users).where(and(eq(schema.users.email, email.data), eq(schema.users.isActive, 1), ne(schema.users.role, "admin"))).limit(1))[0];
   if (user) {
     const code = sixDigits();

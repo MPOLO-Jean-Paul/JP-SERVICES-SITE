@@ -18,7 +18,7 @@ function matchesPath(pathname: string, href: string) {
   return pathname === href || (href !== "/admin" && pathname.startsWith(href + "/"));
 }
 
-export function AdminSidebar({ user, logoutAction }: { user: { displayName: string; email: string; photoProfil: string }; logoutAction: () => Promise<void> }) {
+export function AdminSidebar({ user, logoutAction, publicSiteHref }: { user: { displayName: string; email: string; photoProfil: string }; logoutAction: () => Promise<void>; publicSiteHref: string }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -105,7 +105,7 @@ export function AdminSidebar({ user, logoutAction }: { user: { displayName: stri
             </div>
           </div>
           <div className="jp-admin-account-actions">
-            <Link href="/" onClick={close}><ExternalLink aria-hidden className="size-4 shrink-0" />Voir le site</Link>
+            <Link href={publicSiteHref} onClick={close}><ExternalLink aria-hidden className="size-4 shrink-0" />Voir le site</Link>
             <form action={logoutAction}>
               <button type="submit"><LogOut aria-hidden className="size-4 shrink-0" />Se déconnecter</button>
             </form>

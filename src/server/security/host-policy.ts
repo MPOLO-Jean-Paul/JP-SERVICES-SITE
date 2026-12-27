@@ -11,6 +11,10 @@ export type Surface = "public" | "www" | "admin" | "api" | "seo" | "unknown";
 export type HeaderReader = Pick<Headers, "get">;
 
 export function isolationEnabled() { return process.env.JP_HOST_ISOLATION === "1"; }
+export function publicHref(path: string) {
+  if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\")) throw new Error("Invalid public path");
+  return isolationEnabled() ? PUBLIC_ORIGIN + path : path;
+}
 export function adminUrl(path: string) {
   if (!path.startsWith("/admin") || path.startsWith("//")) throw new Error("Invalid admin path");
   return (isolationEnabled() ? ADMIN_ORIGIN : (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "")) + path;

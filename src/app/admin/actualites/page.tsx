@@ -1,3 +1,4 @@
+import { publicHref } from "@/server/security/host-policy";
 import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -34,7 +35,7 @@ export default async function ActualitesAdminPage({ searchParams }: { searchPara
         </Panel>
         <Panel title={`${rows.length} article(s)`}>
           <DataTable head={["Article", "Publication", ""]} empty="Aucune actualité.">
-            {rows.map((a) => <tr key={a.id}><td><p className="font-medium">{a.titre}</p><p className="line-clamp-1 text-xs text-muted">{excerpt(a.contenu, 90)}</p></td><td className="whitespace-nowrap text-xs text-muted">{formatDateTime(a.datePublication)}</td><td className="whitespace-nowrap text-right"><Link href={`/actualites/${a.id}`} target="_blank" className={buttonVariants({ variant: "ghost", size: "sm" })} aria-label="Voir"><ExternalLink /></Link><Link href={`/admin/actualites?edit=${a.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })} aria-label="Modifier"><Pencil /></Link><DeleteButton action={deleteActualiteAction.bind(null, a.id)} label="" title="Supprimer cette actualité ?" /></td></tr>)}
+            {rows.map((a) => <tr key={a.id}><td><p className="font-medium">{a.titre}</p><p className="line-clamp-1 text-xs text-muted">{excerpt(a.contenu, 90)}</p></td><td className="whitespace-nowrap text-xs text-muted">{formatDateTime(a.datePublication)}</td><td className="whitespace-nowrap text-right"><Link href={publicHref(`/actualites/${a.id}`)} target="_blank" className={buttonVariants({ variant: "ghost", size: "sm" })} aria-label="Voir"><ExternalLink /></Link><Link href={`/admin/actualites?edit=${a.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })} aria-label="Modifier"><Pencil /></Link><DeleteButton action={deleteActualiteAction.bind(null, a.id)} label="" title="Supprimer cette actualité ?" /></td></tr>)}
           </DataTable>
         </Panel>
       </div>

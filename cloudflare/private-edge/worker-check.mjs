@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import worker from "./worker.mjs";
+const env={JP_HOST_ISOLATION:"1",JP_PROXY_ORIGIN_SECRET:"synthetic_"+ "a".repeat(43)};
+test("proxy fixed origin, strips forged metadata and cookies, forwards edge IP, safely rewrites origin redirects",async t=>{
+  const original=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=original});
+  let captured;
+  globalThis.fetch=async(url,opts)=>{captured={url,opts};return new Response(null,{status:302,headers:{location:"https://jp-services-official-free.onrender.com/admin","set-cookie":"__Host-jp_admin_session=test; Secure; Path=/; HttpOnly","x-jp-proxy-proof":"never-expose"}})};
+  const req=new Request("https://admin.jp-services.org/admin/connexion?x=1",{headers:{"cf-access-jwt-assertion":"synthetic-only","x-jp-proxy-proof":"attacker","x-jp-proxy-host":"api.jp-services.org","x-forwarded-host":"untrusted.example","CF-Connecting-IP":"192.0.2.19",cookie:"__Host-jp_admin_session=valid; CF_Authorization=do-not-forward; jp_session=public"}});
+  const res=await worker.fetch(req,env);
+  assert.equal(captured.url.origin,"https://jp-services-official-free.onrender.com");
+  assert.equal(captured.url.pathname,"/admin/connexion"); assert.equal(captured.url.search,"?x=1");
+  assert.equal(captured.opts.headers.get("x-jp-proxy-proof"),env.JP_PROXY_ORIGIN_SECRET);
+  assert.equal(captured.opts.headers.get("x-jp-proxy-host"),"admin.jp-services.org");
+  assert.equal(captured.opts.headers.get("x-jp-proxy-ip"),"192.0.2.19");
+  assert.equal(captured.opts.headers.get("cookie"),"__Host-jp_admin_session=valid");
+  assert.equal(res.headers.get("location"),"https://admin.jp-services.org/admin");
+  assert.equal(res.headers.get("x-jp-proxy-proof"),null);
+  assert.equal(captured.opts.redirect,"manual");
+});
+test("reject unknown host and disabled mode; no API cookie or Access assertion forwards",async t=>{
+  const original=globalThis.fetch; t.after(()=>{globalThis.fetch=original});
+  let calls=0; globalThis.fetch=async(_,opts)=>{calls++; assert.equal(opts.headers.get("cookie"),null); assert.equal(opts.headers.get("cf-access-jwt-assertion"),null);return new Response("ok",{headers:{"set-cookie":"bad=1"}})};
+  for(const url of ["https://api.jp-services.org/api/health","https://evil.example/admin","https://admin.jp-services.org/admin","http://api-web.jp-services.org/api/health"]) assert.equal((await worker.fetch(new Request(url),env)).status,404);
+  assert.equal(calls,0);
+  assert.equal((await worker.fetch(new Request("https://api-web.jp-services.org/api/health"),{})).status,404);
+  const res=await worker.fetch(new Request("https://api-web.jp-services.org/api/health",{headers:{"cf-access-jwt-assertion":"token",cookie:"private=1"}}),env);
+  assert.equal(res.status,200);assert.equal(res.headers.get("set-cookie"),null);assert.equal(calls,1);
+});

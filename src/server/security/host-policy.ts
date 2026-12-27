@@ -4,9 +4,15 @@ import { isIP } from "node:net";
 // Exact names only. No user supplied destination, wildcard or forwarded-host trust.
 export const PUBLIC_ORIGIN = "https://jp-services.org";
 export const ADMIN_ORIGIN = "https://admin.jp-services.org";
-export const API_ORIGIN = "https://api.jp-services.org";
+export const API_ORIGIN = "https://api-web.jp-services.org";
 const SEO_ORIGIN = "jp-services-official-free.onrender.com";
 export const EDGE_HEADER = "x-jp-origin-proof";
+const PROXY_HEADER = "x-jp-proxy-proof";
+const PROXY_HOST_HEADER = "x-jp-proxy-host";
+const PROXY_IP_HEADER = "x-jp-proxy-ip";
+function hasProxyProof(headers: HeaderReader) {
+  return headers.get("host")?.toLowerCase() === SEO_ORIGIN && process.env.JP_PROXY_ORIGIN_SECRET !== process.env.JP_EDGE_ORIGIN_SECRET && isEdgeProof(process.env.JP_PROXY_ORIGIN_SECRET, headers.get(PROXY_HEADER));
+}
 export type Surface = "public" | "www" | "admin" | "api" | "seo" | "unknown";
 export type HeaderReader = Pick<Headers, "get">;
 
@@ -21,11 +27,19 @@ export function adminUrl(path: string) {
 }
 export function surfaceOf(headers: HeaderReader): Surface {
   const host = headers.get("host")?.toLowerCase();
+  if (host === SEO_ORIGIN && hasProxyProof(headers)) {
+    switch (headers.get(PROXY_HOST_HEADER)) {
+      case "admin.jp-services.org": return "admin";
+      case "api-web.jp-services.org": return "api";
+      default: return "unknown";
+    }
+  }
   switch (host) {
     case "jp-services.org": return "public";
     case "www.jp-services.org": return "www";
     case "admin.jp-services.org": return "admin";
-    case "api.jp-services.org": return "api";
+    // api.jp-services.org is reserved for the independent SCOLIA service.
+    case "api-web.jp-services.org": return "api";
     case SEO_ORIGIN: return "seo";
     default: return "unknown";
   }
@@ -36,13 +50,13 @@ export function isEdgeProof(secret: string | undefined, proof: string | null) {
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 export function hasOriginProof(headers: HeaderReader) {
-  return isEdgeProof(process.env.JP_EDGE_ORIGIN_SECRET, headers.get(EDGE_HEADER));
+  return hasProxyProof(headers) || isEdgeProof(process.env.JP_EDGE_ORIGIN_SECRET, headers.get(EDGE_HEADER));
 }
 export function trustedVisitorIp(headers: HeaderReader) {
   // The static header is overwritten (not appended) by Cloudflare, on these exact hosts.
   // Never take a user-controlled first entry from X-Forwarded-For.
   if (!hasOriginProof(headers) || !["public", "www", "admin", "api"].includes(surfaceOf(headers))) return "unknown";
-  const ip = headers.get("cf-connecting-ip")?.trim();
+  const ip = headers.get(hasProxyProof(headers) ? PROXY_IP_HEADER : "cf-connecting-ip")?.trim();
   if (!ip || !isIP(ip)) return "unknown";
   // IPv6 is normalized to /64 to avoid trivial evasion with temporary addresses.
   if (isIP(ip) === 6) {

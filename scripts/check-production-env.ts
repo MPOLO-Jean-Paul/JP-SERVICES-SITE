@@ -42,6 +42,7 @@ if (fromAddress && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(fromAddress)) invalid.push
 
 if (process.env.JP_HOST_ISOLATION === "1") {
   if (!/^[A-Za-z0-9_-]{43,128}$/.test(process.env.JP_EDGE_ORIGIN_SECRET ?? "")) invalid.push("JP_EDGE_ORIGIN_SECRET (jeton aléatoire base64url requis)");
+  if (!/^[A-Za-z0-9_-]{43,128}$/.test(process.env.JP_PROXY_ORIGIN_SECRET ?? "") || process.env.JP_PROXY_ORIGIN_SECRET === process.env.JP_EDGE_ORIGIN_SECRET) invalid.push("JP_PROXY_ORIGIN_SECRET (jeton indépendant base64url requis)");
   if (!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(process.env.JP_ACCESS_TEAM_ORIGIN ?? "")) invalid.push("JP_ACCESS_TEAM_ORIGIN (origine Access exacte requise)");
   if (!/^[a-f0-9]{64}$/.test(process.env.JP_ACCESS_ADMIN_AUD ?? "")) invalid.push("JP_ACCESS_ADMIN_AUD (audience de l'application admin requise)");
 } else if (process.env.JP_HOST_ISOLATION !== undefined && process.env.JP_HOST_ISOLATION !== "0") {

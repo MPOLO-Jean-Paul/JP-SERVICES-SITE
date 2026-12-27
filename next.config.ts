@@ -37,7 +37,7 @@ const reportOnlyCsp = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  experimental: { serverActions: { bodySizeLimit: "8mb" } },
+  experimental: { serverActions: { bodySizeLimit: "8mb", allowedOrigins: ["admin.jp-services.org"] } },
   agentRules: false,
   poweredByHeader: false,
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,

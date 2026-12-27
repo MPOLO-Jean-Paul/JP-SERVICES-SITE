@@ -4,6 +4,8 @@ import http from 'node:http';
 
 const port = 3108;
 const proof = process.env.JP_EDGE_ORIGIN_SECRET;
+const proxyProof = process.env.JP_PROXY_ORIGIN_SECRET;
+assert(proxyProof?.startsWith("synthetic_"), "Test-only proxy proof required");
 assert(proof?.startsWith('synthetic_'), 'Test-only origin proof required');
 const request = (host, path, {method='GET', extra={}, authenticated=true}={}) => new Promise((resolve,reject) => {
   const req = http.request({host:'127.0.0.1',port,path,method,timeout:15000,headers:{Host:host,...(authenticated?{'x-jp-origin-proof':proof}:{}),'cf-connecting-ip':'192.0.2.11',...extra}},response=>{
@@ -21,24 +23,28 @@ assert.equal((await request('jp-services.org','/admin/connexion')).status,404);
 assert.equal((await request('jp-services.org','/admin/newsletter/export')).status,404);
 assert.equal((await request('jp-services.org','/%61dmin/connexion')).status,404);
 assert.equal((await request('jp-services.org','/admin/connexion',{extra:{'x-forwarded-host':'admin.jp-services.org'}})).status,404);
-assert.equal((await request('api.jp-services.org','/admin/connexion')).status,404);
+assert.equal((await request('api-web.jp-services.org','/admin/connexion')).status,404);
+assert.equal((await request('api.jp-services.org','/api/recherche?q=formation')).status,404); // Reserved SCOLIA host: never claim it.
 assert.equal((await request('admin.jp-services.org','/admin/connexion')).status,404);
 assert.equal((await request('admin.jp-services.org','/admin/connexion',{extra:{'cf-access-jwt-assertion':'forged.jwt.token'}})).status,404);
 const login=await request('jp-services.org','/connexion');
 assert.equal(login.status,200); assert.doesNotMatch(login.body,/href="\/admin\/connexion"/);
 assert.equal((await request('jp-services.org','/connexion',{method:'POST',extra:{Origin:'https://admin.jp-services.org'}})).status,403);
-const search=await request('api.jp-services.org','/api/recherche?q=formation',{extra:{Origin:'https://jp-services.org'}});
+const search=await request('api-web.jp-services.org','/api/recherche?q=formation',{extra:{Origin:'https://jp-services.org'}});
 assert.equal(search.status,200); assert.equal(search.headers['access-control-allow-origin'],'https://jp-services.org'); assert.equal(search.headers['access-control-allow-credentials'],undefined); assert.equal(search.headers['set-cookie'],undefined); assert(Array.isArray(JSON.parse(search.body).results));
-assert.equal((await request('api.jp-services.org','/api/recherche?q=formation',{extra:{Origin:'https://untrusted.example.test'}})).status,403);
-assert.equal((await request('api.jp-services.org','/api/campaigns/event',{method:'POST',extra:{Origin:'https://jp-services.org'}})).status,404);
-assert.match((await request('api.jp-services.org','/robots.txt')).body,/Disallow: \/\s*$/);
+assert.equal((await request('api-web.jp-services.org','/api/recherche?q=formation',{extra:{Origin:'https://untrusted.example.test'}})).status,403);
+assert.equal((await request('api-web.jp-services.org','/api/campaigns/event',{method:'POST',extra:{Origin:'https://jp-services.org'}})).status,404);
+assert.match((await request('api-web.jp-services.org','/robots.txt')).body,/Disallow: \/\s*$/);
 // Request quota on isolated PostgreSQL only; same validated edge IP despite forged forwarded headers.
 for(let i=0;i<20;i++) {
-  const status=(await request('api.jp-services.org','/api/health',{extra:{'cf-connecting-ip':'192.0.2.29','x-forwarded-for':`198.51.100.${i+1}`}})).status;
+  const status=(await request('api-web.jp-services.org','/api/health',{extra:{'cf-connecting-ip':'192.0.2.29','x-forwarded-for':`198.51.100.${i+1}`}})).status;
   assert.equal(status, 200);
 }
-const blocked=await request('api.jp-services.org','/api/health',{extra:{'cf-connecting-ip':'192.0.2.29','x-forwarded-for':'203.0.113.1'}});
+const blocked=await request('api-web.jp-services.org','/api/health',{extra:{'cf-connecting-ip':'192.0.2.29','x-forwarded-for':'203.0.113.1'}});
 assert.equal(blocked.status,429); assert.equal(blocked.headers['retry-after'],'60');
-assert.equal((await request('api.jp-services.org','/api/health',{extra:{'cf-connecting-ip':'192.0.2.30'}})).status,200);
+assert.equal((await request('api-web.jp-services.org','/api/health',{extra:{'cf-connecting-ip':'192.0.2.30'}})).status,200);
 assert.equal((await request('jp-services-official-free.onrender.com','/sitemap.xml')).status,200);
+const tunneled=await request('jp-services-official-free.onrender.com','/api/recherche?q=formation',{authenticated:false,extra:{"x-jp-proxy-proof":proxyProof,"x-jp-proxy-host":"api-web.jp-services.org","x-jp-proxy-ip":"192.0.2.31",Origin:"https://jp-services.org"}});
+assert.equal(tunneled.status,200); assert.equal(tunneled.headers['access-control-allow-origin'],'https://jp-services.org');
+assert.equal((await request('jp-services-official-free.onrender.com','/api/recherche',{extra:{"x-jp-proxy-host":"api-web.jp-services.org"}})).status,404);
 console.log('Isolation HTTP : hôtes, origines, accès admin refusés, CORS, quota 429 partagé et sitemap vérifiés sur le build réel.');

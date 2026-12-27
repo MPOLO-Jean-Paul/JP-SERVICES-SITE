@@ -13,6 +13,18 @@ describe("isolation par origine", () => {
     for (const bad of ["", "b".repeat(proof.length), proof+","+proof]) expect(hostBoundary(request("jp-services.org",{"x-jp-origin-proof":bad}),"/", "GET")).toEqual({kind:"deny",status:404});
     expect(surfaceOf(request("jp-services.org",{"x-forwarded-host":"admin.jp-services.org"}))).toBe("public");
   });
+  it("authentifie le proxy gratuit sans faire confiance aux en-têtes clients ou au domaine SCOLIA", () => {
+    setup();
+    const proxyProof = "synthetic_proxy_" + "b".repeat(43);
+    vi.stubEnv("JP_PROXY_ORIGIN_SECRET", proxyProof);
+    const proxy = request("jp-services-official-free.onrender.com", {"x-jp-origin-proof":"","x-jp-proxy-proof":proxyProof,"x-jp-proxy-host":"admin.jp-services.org","x-jp-proxy-ip":"192.0.2.19",origin:ADMIN_ORIGIN});
+    expect(surfaceOf(proxy)).toBe("admin");
+    expect(trustedVisitorIp(proxy)).toBe("192.0.2.19");
+    expect(hostBoundary(proxy, "/admin/connexion", "POST")).toMatchObject({kind:"allow",surface:"admin"});
+    expect(hostBoundary(request("jp-services-official-free.onrender.com",{"x-jp-proxy-host":"admin.jp-services.org"}),"/admin","GET")).toEqual({kind:"deny",status:404});
+    expect(surfaceOf(request("jp-services.org", {"x-jp-proxy-host":"admin.jp-services.org","x-jp-proxy-proof":proxyProof}))).toBe("public");
+    expect(hostBoundary(request("api.jp-services.org"),"/api/recherche","GET")).toEqual({kind:"deny",status:404});
+  });
   it("ne publie aucun chemin admin sur le site/alias, encodé ou non", () => {
     setup();
     for (const path of ["/admin","/admin/connexion","/admin/initialisation","/admin/newsletter/export","/Admin","/%61dmin","/admin%2Fconnexion","/%2561dmin","/api/admin/x","/_next/data/build/admin.json"]) {

@@ -54,7 +54,7 @@ jobs:
       - name: Migrer la base PostgreSQL éphémère
         run: pnpm db:migrate
       - name: Tests Worker SEO sans réseau
-        run: node --test cloudflare/seo/worker-check.mjs
+        run: node --test cloudflare/seo/worker-check.mjs cloudflare/private-edge/worker-check.mjs
       - name: Tests unitaires
         run: pnpm test
         env:
@@ -78,6 +78,7 @@ jobs:
         env:
           JP_HOST_ISOLATION: "1"
           JP_EDGE_ORIGIN_SECRET: synthetic_jp_ci_origin_proof_abcdefghijklmnopqrstuvwxyz0123456789
+          JP_PROXY_ORIGIN_SECRET: synthetic_jp_ci_proxy_proof_abcdefghijklmnopqrstuvwxyz0123456789
           JP_ACCESS_TEAM_ORIGIN: https://synthetic.cloudflareaccess.com
           JP_ACCESS_ADMIN_AUD: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
         run: |

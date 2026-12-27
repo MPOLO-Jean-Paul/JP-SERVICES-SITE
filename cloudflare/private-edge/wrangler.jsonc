@@ -1,0 +1,10 @@
+{
+  "name": "jp-services-private-edge",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": false,
+  "routes": [
+    {"pattern":"admin.jp-services.org","custom_domain":true},
+    {"pattern":"api-web.jp-services.org","custom_domain":true}
+  ]
+}

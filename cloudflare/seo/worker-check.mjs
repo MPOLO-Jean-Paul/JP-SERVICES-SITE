@@ -77,3 +77,21 @@ test("an origin which never answers is aborted and served from the fallback", as
     globalThis.fetch = old;
   }
 });
+
+
+test("isolated robots do not advertise admin; sitemap origin proof is not returned", async () => {
+  const old = globalThis.fetch;
+  const dummy = "synthetic-only";
+  try {
+    globalThis.fetch = async (_url, options) => {
+      assert.equal(options.headers["x-jp-origin-proof"], dummy);
+      return new Response("offline", {status:503});
+    };
+    const env = { JP_EDGE_ORIGIN_SECRET: dummy, JP_HOST_ISOLATION:"1" };
+    const robots = await worker.fetch(request("/robots.txt"),env,{});
+    assert.doesNotMatch(await robots.text(), /Disallow: \/admin/);
+    const res=await worker.fetch(request("/sitemap.xml"),env,{});
+    assert.equal(res.headers.get("x-jp-origin-proof"),null);
+    assert.doesNotMatch(await res.text(),/synthetic-only/);
+  } finally { globalThis.fetch = old; }
+});

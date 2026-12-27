@@ -21,7 +21,7 @@ export async function rateLimitResult(key: string, limit: number, windowSeconds:
       .onConflictDoUpdate({
         target: t.key,
         set: {
-          count: sql`CASE WHEN ${t.windowStart} < ${windowStart.toISOString()}::timestamptz THEN 1 ELSE ${t.count} + 1 END`,
+          count: sql`CASE WHEN ${t.windowStart} < ${windowStart.toISOString()}::timestamptz THEN 1 ELSE LEAST(${t.count} + 1, ${limit + 1}) END`,
           windowStart: sql`CASE WHEN ${t.windowStart} < ${windowStart.toISOString()}::timestamptz THEN ${now.toISOString()}::timestamptz ELSE ${t.windowStart} END`,
         },
       })

@@ -6,7 +6,7 @@ import { CAMPAIGN_ID, campaignSource, campaignToday } from "@/lib/campaigns";
 import { SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-const reply = (status: number) => new Response(null, { status, headers: { "Cache-Control": "no-store" } });
+const reply = (status: number) => new Response(null, { status, headers: { "Cache-Control": "no-store", ...(status === 429 ? { "Retry-After": "60" } : {}) } });
 export async function POST(req: Request) {
   if (process.env.JP_PREVIEW_MODE === "1") return reply(204);
   const url = new URL(req.url);

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 const loadDialog = () => import("./search-dialog").then((m) => m.SearchDialog);
 const SearchDialog = dynamic(loadDialog, { ssr: false });
 
-export function SearchPalette({ triggerClassName, compact, desktopExpanded = false }: { triggerClassName?: string; compact?: boolean; desktopExpanded?: boolean }) {
+export function SearchPalette({ triggerClassName, compact, desktopExpanded = false, apiOrigin = "" }: { triggerClassName?: string; compact?: boolean; desktopExpanded?: boolean; apiOrigin?: string }) {
   const tn = useTranslations("nav");
   const [open, setOpen] = useState(false);
   const [requested, setRequested] = useState(false);
@@ -58,7 +58,7 @@ export function SearchPalette({ triggerClassName, compact, desktopExpanded = fal
           </>
         )}
       </button>
-      {requested ? <SearchDialog open={open} onOpenChange={setOpen} onDismiss={() => trigger.current?.focus()} /> : null}
+      {requested ? <SearchDialog apiOrigin={apiOrigin} open={open} onOpenChange={setOpen} onDismiss={() => trigger.current?.focus()} /> : null}
     </>
   );
 }

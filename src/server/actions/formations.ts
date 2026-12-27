@@ -8,6 +8,7 @@ import { rateLimit } from "@/server/security/rate-limit";
 import { layoutEmail, sendMail } from "@/server/mail/mailer";
 import { splitList } from "@/lib/utils";
 import { env } from "@/env";
+import { adminUrl } from "@/server/security/host-policy";
 import { headers } from "next/headers";
 
 export type ActionResult = { ok: boolean; message: string };
@@ -112,7 +113,7 @@ export async function planningAction(_prev: PlanningState, formData: FormData): 
   }
   const admin = env.ADMIN_NOTIFICATION_EMAIL ?? env.SMTP_FROM_ADDRESS;
   if (admin) {
-    const mail = layoutEmail({ title: "Nouvelle demande de planning", intro: `${user.displayName} (${user.email}) a transmis une demande pour « ${formation.titre} ». Modules : ${modules.join(", ")}. Jours : ${Object.entries(schedule).map(([d, h]) => `${d} ${h.debut}–${h.fin}`).join(", ")}.`, ctaLabel: "Ouvrir l’administration", ctaUrl: `${env.APP_URL}/admin/horaires` });
+    const mail = layoutEmail({ title: "Nouvelle demande de planning", intro: `${user.displayName} (${user.email}) a transmis une demande pour « ${formation.titre} ». Modules : ${modules.join(", ")}. Jours : ${Object.entries(schedule).map(([d, h]) => `${d} ${h.debut}–${h.fin}`).join(", ")}.`, ctaLabel: "Ouvrir l’administration", ctaUrl: adminUrl("/admin/horaires") });
     await sendMail({ to: admin, subject: `Nouvelle demande de planning — ${formation.titre}`, replyTo: user.email, ...mail }).catch(() => false);
   }
   revalidatePath(`/formations/${formationId}`);

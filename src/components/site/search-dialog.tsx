@@ -26,7 +26,8 @@ const PAGES = [
 const normalizeSearch = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /** Fenêtre de recherche (chargée seulement à la première ouverture, voir SearchPalette). */
-export function SearchDialog({ open, onOpenChange: setOpen, onDismiss }: {
+export function SearchDialog({ open, onOpenChange: setOpen, onDismiss, apiOrigin }: {
+  apiOrigin: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onDismiss: () => void;
@@ -49,7 +50,7 @@ export function SearchDialog({ open, onOpenChange: setOpen, onDismiss }: {
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const request = await fetch(`/api/recherche?q=${encodeURIComponent(typed)}`, { signal: controller.signal });
+        const request = await fetch(`${apiOrigin}/api/recherche?q=${encodeURIComponent(typed)}`, { signal: controller.signal, credentials: "omit" });
         if (!request.ok) throw new Error("Search unavailable");
         const data: { results?: Result[] } = await request.json();
         if (!controller.signal.aborted) setResponse({ query: typed, results: Array.isArray(data.results) ? data.results : [] });
@@ -58,7 +59,7 @@ export function SearchDialog({ open, onOpenChange: setOpen, onDismiss }: {
       }
     }, 180);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [typed, open]);
+  }, [typed, open, apiOrigin]);
 
   const go = useCallback(
     (href: string) => {

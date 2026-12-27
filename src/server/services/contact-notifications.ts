@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, inArray } from "drizzle-orm";
 import { env } from "@/env";
+import { adminUrl } from "@/server/security/host-policy";
 import { db, schema } from "@/server/db";
 import { layoutEmail, mailDeliveryConfigured, sendMail } from "@/server/mail/mailer";
 import { ResendDeliveryError } from "@/server/mail/resend-api";
@@ -30,7 +31,7 @@ export async function notifyContactMessage(id: number) {
         title: `Nouveau message : ${message.sujet}`,
         intro: `${message.nom} (${message.email}) a écrit :\n\n${message.message}`,
         ctaLabel: "Ouvrir la boîte de réception",
-        ctaUrl: `${env.APP_URL}/admin/messages?id=${id}`,
+        ctaUrl: adminUrl(`/admin/messages?id=${id}`),
       });
       if (await sendMail({ to: recipient, subject: `[Contact] ${message.sujet}`, replyTo: message.email, ...mail })) state = "sent";
     } catch (error) {

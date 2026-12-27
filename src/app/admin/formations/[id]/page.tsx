@@ -1,3 +1,4 @@
+import { publicHref } from "@/server/security/host-policy";
 import { requireAdmin } from "@/server/auth/session";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -24,7 +25,7 @@ export default async function EditFormationPage({ params, searchParams }: { para
   if (!f) notFound();
   const inscrits = await db.select({ id: schema.inscriptions.id, date: schema.inscriptions.dateInscription, email: schema.users.email, nom: schema.users.nom, prenom: schema.users.prenom }).from(schema.inscriptions).innerJoin(schema.users, eq(schema.users.id, schema.inscriptions.userId)).where(eq(schema.inscriptions.formationId, fid)).orderBy(desc(schema.inscriptions.dateInscription));
   return (
-    <AdminPage title={f.titre} text="Modifier les informations publiques de la formation." actions={<><Link href="/admin/formations" className={buttonVariants({ variant: "ghost" })}><ArrowLeft /> Retour</Link><Link href={`/formations/${f.id}`} target="_blank" className={buttonVariants({ variant: "outline" })}><ExternalLink /> Voir la fiche</Link><DeleteButton action={deleteFormationAction.bind(null, f.id)} variant="danger" size="md" title="Supprimer cette formation ?" text="Les inscriptions, plannings, abonnements et notifications associés seront supprimés." /></>}>
+    <AdminPage title={f.titre} text="Modifier les informations publiques de la formation." actions={<><Link href="/admin/formations" className={buttonVariants({ variant: "ghost" })}><ArrowLeft /> Retour</Link><Link href={publicHref(`/formations/${f.id}`)} target="_blank" className={buttonVariants({ variant: "outline" })}><ExternalLink /> Voir la fiche</Link><DeleteButton action={deleteFormationAction.bind(null, f.id)} variant="danger" size="md" title="Supprimer cette formation ?" text="Les inscriptions, plannings, abonnements et notifications associés seront supprimés." /></>}>
       {sp.creee ? <Alert tone="success">La formation a été publiée.</Alert> : null}
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         <Panel title="Informations"><ResourceForm action={updateFormationAction.bind(null, f.id)} fields={formationFields(f)} /></Panel>

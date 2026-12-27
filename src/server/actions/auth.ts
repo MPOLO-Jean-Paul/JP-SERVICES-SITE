@@ -11,9 +11,8 @@ import { adminPasswordPolicyError, hashPassword, passwordNeedsRehash, passwordPo
 import { verifyGoogleIdToken } from "@/server/auth/google";
 import { rateLimit } from "@/server/security/rate-limit";
 import { layoutEmail, sendMail, mailDeliveryConfigured } from "@/server/mail/mailer";
-import { safeLocalRedirect } from "@/lib/utils";
+import { safeMemberRedirect } from "@/lib/utils";
 import { env } from "@/env";
-import { isolationEnabled, isAdminPath } from "@/server/security/host-policy";
 
 export type AuthState = { error?: string; success?: string; values?: Record<string, string> };
 
@@ -39,9 +38,9 @@ function e2eEmailBypass(): boolean {
 }
 
 async function landingFor(role: string, requested?: string | null) {
-  if (role === "admin") return "/admin";
-  const safe = safeLocalRedirect(requested, "");
-  if (safe && !safe.startsWith("/connexion") && !safe.startsWith("/inscription") && !(isolationEnabled() && isAdminPath(safe.split(/[?#]/, 1)[0] ?? ""))) return safe;
+  if (role === "admin") return "/admin"; // Only the private administrator login may call this branch.
+  const safe = safeMemberRedirect(requested, "");
+  if (safe && !safe.startsWith("/connexion") && !safe.startsWith("/inscription")) return safe;
   return "/profil";
 }
 
@@ -72,7 +71,7 @@ async function passwordLogin(formData: FormData, adminOnly: boolean): Promise<Au
   // Le coût de vérification reste comparable pour une adresse inconnue.
   const dummyHash = "$2b$12$P1eTEjRQBU7kAGyKwg7yQuh7JCEVpjJd5IkXK2XjZWt0pJZnrr.D6";
   const ok = await verifyPassword(password, user?.motDePasse ?? dummyHash);
-  if (!user || !ok || user.isActive !== 1 || (adminOnly && user.role !== "admin") || (isolationEnabled() && !adminOnly && user.role === "admin")) {
+  if (!user || !ok || user.isActive !== 1 || (adminOnly && user.role !== "admin") || (!adminOnly && user.role === "admin")) {
     return { error: t("invalid"), values: { email: email.data } };
   }
 

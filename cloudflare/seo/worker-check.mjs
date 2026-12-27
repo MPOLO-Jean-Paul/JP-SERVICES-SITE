@@ -13,7 +13,7 @@ test("robots available without contacting origin", async () => {
     const body = await res.text();
     assert.match(body,/^User-agent: \*/);
     assert.match(body,/Allow: \//);
-    assert.match(body,/Disallow: \/admin/);
+    assert.doesNotMatch(body,/Disallow: \/admin/);
     assert.doesNotMatch(body,/^Disallow: \/$/m);
     assert.doesNotMatch(body,/^Host:/m);
   } finally { globalThis.fetch=old; }

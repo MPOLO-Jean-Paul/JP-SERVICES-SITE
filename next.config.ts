@@ -40,6 +40,7 @@ const nextConfig: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "8mb", allowedOrigins: ["admin.jp-services.org"] } },
   agentRules: false,
   poweredByHeader: false,
+  productionBrowserSourceMaps: false,
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   images: {
     // Sur Cloudflare Workers, les images sont servies telles quelles (pas de sharp).

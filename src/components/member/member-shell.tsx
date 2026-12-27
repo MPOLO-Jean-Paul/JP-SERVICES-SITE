@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, BookOpen, FolderKanban, Settings, UserRound, LayoutDashboard, type LucideIcon } from "lucide-react";
+import { Bell, BookOpen, FolderKanban, Settings, UserRound, type LucideIcon } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import type { SessionUser } from "@/server/auth/session";
 import { cn } from "@/lib/utils";
@@ -55,12 +55,6 @@ export function MemberShell({ user, current, title, text, children, unread = 0 }
               ) : null}
             </Link>
           ))}
-          {user.isAdmin ? (
-            <Link href="/admin" className={cn("flex min-h-12 items-center gap-2 rounded-xl border px-3.5 py-2.5 text-[13px] font-medium leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-sm lg:min-w-0 lg:gap-3 lg:px-3.5", inactiveClass)}>
-              <LayoutDashboard className="size-[18px] shrink-0" aria-hidden="true" />
-              <span className="min-w-0 break-words">Administration</span>
-            </Link>
-          ) : null}
         </nav>
       </aside>
 

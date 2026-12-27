@@ -10,7 +10,7 @@
   "packageManager": "pnpm@10.28.0",
   "scripts": {
     "dev": "node scripts/prepare-mobile-menu.mjs && next dev",
-    "build": "node scripts/prepare-mobile-menu.mjs && next build",
+    "build": "node scripts/prepare-mobile-menu.mjs && next build && node scripts/build-public-asset-policy.mjs",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

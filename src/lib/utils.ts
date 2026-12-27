@@ -140,3 +140,16 @@ export function safeLocalRedirect(candidate: string | null | undefined, fallback
   }
   return value;
 }
+
+/** Public sign-in never advertises a privileged destination, including encoded paths. */
+export function safeMemberRedirect(candidate: string | null | undefined, fallback = "/"): string {
+  const safe = safeLocalRedirect(candidate, "");
+  if (!safe) return fallback;
+  let path = safe.split(/[?#]/, 1)[0] ?? "";
+  try {
+    for (let i = 0; i < 3; i++) path = decodeURIComponent(path);
+    path = new URL(path, "https://local.invalid").pathname.toLowerCase();
+    if (path === "/admin" || path.startsWith("/admin/") || path.startsWith("/api/admin") || path.includes("%")) return fallback;
+  } catch { return fallback; }
+  return safe;
+}

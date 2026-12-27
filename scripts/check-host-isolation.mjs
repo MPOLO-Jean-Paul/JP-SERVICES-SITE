@@ -1,6 +1,7 @@
 /** Isolated integration test against the actual built Next server; no external traffic. */
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import fs from 'node:fs';
 
 const port = 3108;
 const proof = process.env.JP_EDGE_ORIGIN_SECRET;
@@ -29,6 +30,12 @@ assert.equal((await request('admin.jp-services.org','/admin/connexion')).status,
 assert.equal((await request('admin.jp-services.org','/admin/connexion',{extra:{'cf-access-jwt-assertion':'forged.jwt.token'}})).status,404);
 const login=await request('jp-services.org','/connexion');
 assert.equal(login.status,200); assert.doesNotMatch(login.body,/href="\/admin\/connexion"/);
+const graph=JSON.parse(fs.readFileSync(".next/jp-public-asset-policy.json","utf8"));
+assert(graph.privateOnly.length>0);
+for(const f of graph.privateOnly) assert.equal((await request("jp-services.org","/_next/"+f)).status,404);
+for(const f of graph.publicWeb) assert.equal((await request("jp-services.org","/_next/"+f)).status,200);
+const robots=await request("jp-services.org","/robots.txt"); assert.doesNotMatch(robots.body,/Disallow: \/admin/);
+assert.equal((await request("jp-services.org","/_next/static/chunks/hidden.js.map")).status,404);
 assert.equal((await request('jp-services.org','/connexion',{method:'POST',extra:{Origin:'https://admin.jp-services.org'}})).status,403);
 const search=await request('api-web.jp-services.org','/api/recherche?q=formation',{extra:{Origin:'https://jp-services.org'}});
 assert.equal(search.status,200); assert.equal(search.headers['access-control-allow-origin'],'https://jp-services.org'); assert.equal(search.headers['access-control-allow-credentials'],undefined); assert.equal(search.headers['set-cookie'],undefined); assert(Array.isArray(JSON.parse(search.body).results));

@@ -5,6 +5,7 @@ import { ANNOUNCEMENT_COOKIE, announcementKey } from "@/lib/announcement";
 import { MaterialIcon } from "@/components/ui/material-symbol";
 import { LogoMark } from "@/components/brand/logo";
 import { getCurrentUser } from "@/server/auth/session";
+import { API_ORIGIN, isolationEnabled } from "@/server/security/host-policy";
 import { getSettings } from "@/server/services/settings";
 import { countUnreadNotifications } from "@/server/services/formations";
 import { logoutAction } from "@/server/actions/auth-logout";
@@ -38,7 +39,7 @@ export async function SiteHeader() {
             <DesktopNav user={publicUser} />
           </div>
           <div className="jp-header-actions flex items-center gap-1">
-            <SearchPalette compact desktopExpanded />
+            <SearchPalette compact desktopExpanded apiOrigin={isolationEnabled() ? API_ORIGIN : ""} />
             <Link href="/aide" aria-label={t("help")} title={t("help")} className="jp-header-help hidden size-10 items-center justify-center rounded-full text-copy transition hover:bg-panel-2 hover:text-ink md:inline-flex">
               <MaterialIcon name="help" size={20} />
             </Link>

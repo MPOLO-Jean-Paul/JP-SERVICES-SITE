@@ -5,15 +5,16 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { readAdminGrant, redeemAdminGrant, verifyAdminCode } from "@/server/auth/admin-access";
 import { adminPasswordPolicyError } from "@/server/auth/password";
-import { clientIp } from "@/server/auth/session";
+import { adminRequestAllowed, clientIp } from "@/server/auth/session";
 import { rateLimit } from "@/server/security/rate-limit";
 import { env } from "@/env";
+import { ADMIN_ORIGIN, isolationEnabled } from "@/server/security/host-policy";
 import type { AuthState } from "./auth";
 
 export async function adminAccessAction(_state: AuthState, formData: FormData): Promise<AuthState> {
   const t = await getTranslations("auth.admin");
   const origin = (await headers()).get("origin");
-  if (origin !== new URL(env.APP_URL).origin) return { error: t("unavailable") };
+  if (!await adminRequestAllowed(true) || origin !== (isolationEnabled() ? ADMIN_ORIGIN : new URL(env.APP_URL).origin)) return { error: t("unavailable") };
   const grant = readAdminGrant();
   if (!grant) return { error: t("unavailable") };
 

@@ -9,13 +9,15 @@ import { Alert } from "@/components/ui/alert";
 import { getCurrentUser } from "@/server/auth/session";
 import { env } from "@/env";
 import { safeLocalRedirect } from "@/lib/utils";
+import { isolationEnabled, isAdminPath } from "@/server/security/host-policy";
 
 export const metadata: Metadata = { title: "Connexion", robots: { index: false } };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const user = await getCurrentUser();
-  const redirectTo = safeLocalRedirect(sp.redirect_to, "");
+  const requested = safeLocalRedirect(sp.redirect_to, "");
+  const redirectTo = isolationEnabled() && isAdminPath(requested.split(/[?#]/, 1)[0] ?? "") ? "" : requested;
   if (user) redirect(redirectTo || (user.isAdmin ? "/admin" : "/profil"));
   const t = await getTranslations("auth");
   const notice = sp.reinitialise ? t("success.reset") : sp.active ? t("success.activated") : null;
@@ -31,7 +33,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             {t("createAccount")}
           </Link>
         </p>
-        <p className="mt-3"><Link href="/admin/connexion" className="font-semibold text-primary hover:underline">{t("admin.loginTitle")}</Link></p>
+        {!isolationEnabled() ? <p className="mt-3"><Link href="/admin/connexion" className="font-semibold text-primary hover:underline">{t("admin.loginTitle")}</Link></p> : null}
         </>
       }
     >

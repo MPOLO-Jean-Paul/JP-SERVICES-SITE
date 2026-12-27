@@ -5,6 +5,7 @@ import { rateLimit } from "@/server/security/rate-limit";
 import { clientIp } from "@/server/auth/session";
 import { layoutEmail, sendMail } from "@/server/mail/mailer";
 import { env } from "@/env";
+import { adminUrl } from "@/server/security/host-policy";
 import type { FormState } from "./contact";
 
 import { PARTNERSHIP_TYPES } from "@/lib/constants";
@@ -29,7 +30,7 @@ export async function partnershipAction(_prev: FormState, formData: FormData): P
     await db.insert(schema.partenariatDemandes).values({ organisation: d.organisation, contactNom: d.contact_nom, email: d.email, telephone: d.telephone, typePartenariat: d.type_partenariat, message: d.message });
     const admin = env.ADMIN_NOTIFICATION_EMAIL ?? env.SMTP_FROM_ADDRESS;
     if (admin) {
-      const mail = layoutEmail({ title: `Demande de partenariat : ${d.organisation}`, intro: `${d.contact_nom} (${d.email}${d.telephone ? ", " + d.telephone : ""}) — ${d.type_partenariat}\n\n${d.message}`, ctaLabel: "Voir les demandes", ctaUrl: `${env.APP_URL}/admin/partenariats` });
+      const mail = layoutEmail({ title: `Demande de partenariat : ${d.organisation}`, intro: `${d.contact_nom} (${d.email}${d.telephone ? ", " + d.telephone : ""}) — ${d.type_partenariat}\n\n${d.message}`, ctaLabel: "Voir les demandes", ctaUrl: adminUrl("/admin/partenariats") });
       await sendMail({ to: admin, subject: `[Partenariat] ${d.organisation}`, replyTo: d.email, ...mail }).catch(() => false);
     }
     return { status: "success", message: "Merci ! Votre demande de partenariat a bien été transmise. Nous vous recontactons rapidement." };

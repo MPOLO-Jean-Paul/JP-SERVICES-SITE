@@ -6,13 +6,14 @@ import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { db, schema } from "@/server/db";
-import { clientIp, createSession, getCurrentUser } from "@/server/auth/session";
+import { adminRequestAllowed, publicRequestAllowed, clientIp, createSession, getCurrentUser } from "@/server/auth/session";
 import { adminPasswordPolicyError, hashPassword, passwordNeedsRehash, passwordPolicyError, verifyPassword } from "@/server/auth/password";
 import { verifyGoogleIdToken } from "@/server/auth/google";
 import { rateLimit } from "@/server/security/rate-limit";
 import { layoutEmail, sendMail, mailDeliveryConfigured } from "@/server/mail/mailer";
 import { safeLocalRedirect } from "@/lib/utils";
 import { env } from "@/env";
+import { isolationEnabled, isAdminPath } from "@/server/security/host-policy";
 
 export type AuthState = { error?: string; success?: string; values?: Record<string, string> };
 
@@ -40,7 +41,7 @@ function e2eEmailBypass(): boolean {
 async function landingFor(role: string, requested?: string | null) {
   if (role === "admin") return "/admin";
   const safe = safeLocalRedirect(requested, "");
-  if (safe && !safe.startsWith("/connexion") && !safe.startsWith("/inscription")) return safe;
+  if (safe && !safe.startsWith("/connexion") && !safe.startsWith("/inscription") && !(isolationEnabled() && isAdminPath(safe.split(/[?#]/, 1)[0] ?? ""))) return safe;
   return "/profil";
 }
 
@@ -58,6 +59,7 @@ async function passwordLogin(formData: FormData, adminOnly: boolean): Promise<Au
   const email = emailSchema.safeParse(formData.get("email"));
   const password = String(formData.get("mot_de_passe") ?? "");
   const redirectTo = String(formData.get("redirect_to") ?? "");
+  if (!(adminOnly ? await adminRequestAllowed(true) : await publicRequestAllowed())) return { error: t("invalid") };
   if (!email.success || !password || password.length > 512) return { error: t("invalid") };
   if (previewEmailForbidden(email.data)) return { error: t("previewRestricted") };
   const ip = await clientIp();
@@ -70,7 +72,7 @@ async function passwordLogin(formData: FormData, adminOnly: boolean): Promise<Au
   // Le coût de vérification reste comparable pour une adresse inconnue.
   const dummyHash = "$2b$12$P1eTEjRQBU7kAGyKwg7yQuh7JCEVpjJd5IkXK2XjZWt0pJZnrr.D6";
   const ok = await verifyPassword(password, user?.motDePasse ?? dummyHash);
-  if (!user || !ok || user.isActive !== 1 || (adminOnly && user.role !== "admin")) {
+  if (!user || !ok || user.isActive !== 1 || (adminOnly && user.role !== "admin") || (isolationEnabled() && !adminOnly && user.role === "admin")) {
     return { error: t("invalid"), values: { email: email.data } };
   }
 
@@ -93,6 +95,7 @@ async function passwordLogin(formData: FormData, adminOnly: boolean): Promise<Au
 /* ───────────── Google ───────────── */
 export async function googleLoginAction(idToken: string, redirectTo?: string): Promise<{ error?: string; redirect?: string }> {
   const t = await getTranslations("auth.errors");
+  if (!await publicRequestAllowed()) return { error: t("google") };
   const ip = await clientIp();
   if (!(await rateLimit(`google:${ip}`, 20, 900))) return { error: (await getTranslations("common"))("tooManyRequests") };
   const identity = await verifyGoogleIdToken(idToken);
@@ -134,6 +137,7 @@ export async function googleLoginAction(idToken: string, redirectTo?: string): P
 
 /* ───────────── Inscription ───────────── */
 export async function registerAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  if (!await publicRequestAllowed()) return { error: "Requête non autorisée." };
   const t = await getTranslations("auth.errors");
   const ts = await getTranslations("auth.success");
   const emailRaw = String(formData.get("email") ?? "");
@@ -182,6 +186,7 @@ export async function registerAction(_prev: AuthState, formData: FormData): Prom
 }
 
 export async function activateAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  if (!await publicRequestAllowed()) return { error: "Requête non autorisée." };
   const t = await getTranslations("auth.errors");
   const email = emailSchema.safeParse(formData.get("email"));
   const code = String(formData.get("code") ?? "").replace(/\D/g, "");
@@ -204,6 +209,7 @@ export async function activateAction(_prev: AuthState, formData: FormData): Prom
 }
 
 export async function resendActivationAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  if (!await publicRequestAllowed()) return { error: "Requête non autorisée." };
   const ts = await getTranslations("auth.success");
   const errors = await getTranslations("auth.errors");
   const email = emailSchema.safeParse(formData.get("email"));
@@ -227,6 +233,7 @@ export async function resendActivationAction(_prev: AuthState, formData: FormDat
 
 /* ───────────── Mot de passe oublié ───────────── */
 export async function forgotPasswordAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  if (!await publicRequestAllowed()) return { error: "Requête non autorisée." };
   const ts = await getTranslations("auth.success");
   const errors = await getTranslations("auth.errors");
   const email = emailSchema.safeParse(formData.get("email"));
@@ -254,6 +261,7 @@ export async function forgotPasswordAction(_prev: AuthState, formData: FormData)
 }
 
 export async function resetPasswordAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  if (!await publicRequestAllowed()) return { error: "Requête non autorisée." };
   const t = await getTranslations("auth.errors");
   const email = emailSchema.safeParse(formData.get("email"));
   const code = String(formData.get("code") ?? "").replace(/\D/g, "");

@@ -74,6 +74,17 @@ jobs:
         env:
           # Strictement dans ce job CI, avec PostgreSQL éphémère.
           JP_E2E_ALLOW_UNSENT_CODES: "1"
+      - name: Tester les trois origines, le CORS et le quota HTTP en local
+        env:
+          JP_HOST_ISOLATION: "1"
+          JP_EDGE_ORIGIN_SECRET: synthetic_jp_ci_origin_proof_abcdefghijklmnopqrstuvwxyz0123456789
+          JP_ACCESS_TEAM_ORIGIN: https://synthetic.cloudflareaccess.com
+          JP_ACCESS_ADMIN_AUD: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+        run: |
+          pnpm start -p 3108 > /tmp/jp-isolated-next.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          node scripts/check-host-isolation.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

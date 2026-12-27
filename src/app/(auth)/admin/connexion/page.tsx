@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { AuthCard } from "@/components/auth/auth-card";
 import { Alert } from "@/components/ui/alert";
 import { adminRequestAllowed, getCurrentUser } from "@/server/auth/session";
-import { LoginForm } from "../../connexion/login-form";
+import { AdminLoginForm } from "./admin-login-form";
 
 export const metadata: Metadata = { title: "Connexion administrateur", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
     <AuthCard title={t("loginTitle")} intro={t("loginIntro")}
       footer={<Link href="/admin/initialisation" className="font-semibold text-primary hover:underline">{t("setupLink")}</Link>}>
       {params.actif === "1" ? <Alert tone="success" className="mb-5">{t("activated")}</Alert> : null}
-      <LoginForm redirectTo="/admin" admin />
+      <AdminLoginForm />
     </AuthCard>
   );
 }

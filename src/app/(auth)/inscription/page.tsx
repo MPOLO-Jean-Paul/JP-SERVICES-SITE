@@ -8,7 +8,7 @@ import { GoogleButton } from "@/components/auth/google-button";
 import { getCurrentUser } from "@/server/auth/session";
 import { getSettings } from "@/server/services/settings";
 import { env } from "@/env";
-import { safeLocalRedirect } from "@/lib/utils";
+import { safeMemberRedirect } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Créer un compte", description: "Créez votre compte JP-Services pour accéder aux formations, projets et à la communauté d’apprentissage.", robots: { index: false } };
 
@@ -18,7 +18,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   if (user) redirect("/profil");
   const [t, s, locale] = await Promise.all([getTranslations("auth"), getSettings(), getLocale()]);
   const en = locale === "en";
-  const redirectTo = safeLocalRedirect(sp.redirect_to, "");
+  const redirectTo = safeMemberRedirect(sp.redirect_to, "");
   return (
     <AuthCard step={{ current: 1, total: 2, label: en ? "Your account" : "Votre compte" }}
       title={(!en && s.auth_register_title) || t("registerTitle")}

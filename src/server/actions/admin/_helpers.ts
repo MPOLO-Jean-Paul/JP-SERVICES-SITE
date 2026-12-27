@@ -2,13 +2,12 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { adminRequestAllowed, getCurrentUser } from "@/server/auth/session";
 import { audit } from "@/server/services/admin";
-import { isolationEnabled } from "@/server/security/host-policy";
 import type { FormState } from "@/server/actions/contact";
 
 export async function requireAdminAction() {
   if (!await adminRequestAllowed(true)) redirect("/admin/connexion");
   const user = await getCurrentUser();
-  if (!user?.isAdmin) redirect(isolationEnabled() ? "/admin/connexion" : "/connexion?redirect_to=/admin");
+  if (!user?.isAdmin) redirect("/admin/connexion");
   return user;
 }
 

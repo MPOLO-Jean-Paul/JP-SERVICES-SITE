@@ -33,6 +33,7 @@ for (const [path, heading] of PAGES) {
     expect(res?.status()).toBe(200);
     await expect(page.locator("h1").first()).toContainText(heading);
     expect(errors).toEqual([]);
+    await expect(page.locator('a[href^="/admin"], a[href*="admin.jp-services.org"]')).toHaveCount(0);
   });
 }
 
@@ -1172,7 +1173,7 @@ test("SEO : robots public sans directive Host, sitemap XML et pages privées exc
   expect(robots.status()).toBe(200);
   const body = await robots.text();
   expect(body).toContain("Allow: /");
-  expect(body).toContain("Disallow: /admin");
+  expect(body).not.toContain("Disallow: /admin");
   expect(body).not.toMatch(/^Disallow: \/$/m);
   expect(body).not.toMatch(/^Host:/m);
   const sitemap = await request.get("/sitemap.xml");
@@ -1386,3 +1387,11 @@ for (const path of ["/connexion", "/inscription"]) {
     } finally { release(); }
   });
 }
+
+test("connexion publique et inscription ne révèlent aucune destination administrative", async ({page}) => {
+  for(const path of ["/connexion","/inscription","/connexion?redirect_to=%2Fadmin%2Fconnexion","/inscription?redirect_to=%2F%2561dmin%2Fconnexion"]) {
+    await page.goto(path);
+    await expect(page.locator('a[href^="/admin"], a[href*="admin.jp-services.org"], a[href*="%2Fadmin"]')).toHaveCount(0);
+    expect(await page.locator('input[name="redirect_to"]').count() ? await page.locator('input[name="redirect_to"]').inputValue() : "").not.toMatch(/admin/i);
+  }
+});

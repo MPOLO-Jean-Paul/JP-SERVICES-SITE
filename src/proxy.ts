@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { API_ORIGIN, PUBLIC_ORIGIN, hostBoundary, isolationEnabled, requestBudgets, surfaceOf, trustedVisitorIp } from "@/server/security/host-policy";
 import { adminAccessSubject } from "@/server/security/access-token";
+import { publicAssetAllowed } from "@/server/security/public-asset-policy";
 import { rateLimitResult } from "@/server/security/rate-limit";
 
 const privateHeaders = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" };
@@ -17,6 +18,7 @@ export async function proxy(request: NextRequest) {
     return redirect;
   }
   const { surface, path } = boundary;
+  if (path.startsWith("/_next/static/") && (path.endsWith(".map") || (surface === "public" && !publicAssetAllowed(path)))) return error(404);
   if ((surface === "admin" || surface === "api") && path === "/robots.txt") return new NextResponse("User-agent: *\nDisallow: /\n", {headers: { ...privateHeaders, "Content-Type": "text/plain; charset=utf-8" }});
   if (surface === "admin" && !await adminAccessSubject(request.headers)) return error(404);
   const origin = request.headers.get("origin");

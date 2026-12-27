@@ -197,16 +197,6 @@ export function AccountMenu({ user, logoutAction, unread = 0, preview = false }:
             {unread > 0 ? <span className="rounded-full bg-accent-500 px-1.5 text-[10px] font-bold text-white">{unread}</span> : null}
           </Link>
         </MenuItem>
-        {user.isAdmin ? (
-          <>
-            <MenuSeparator />
-            <MenuItem asChild>
-              <Link href="/admin">
-                <MaterialIcon name="shield" size={20} /> {t("admin")}
-              </Link>
-            </MenuItem>
-          </>
-        ) : null}
         <MenuSeparator />
         <MenuItem
           disabled={logoutPending}
@@ -398,7 +388,6 @@ export function MobileDrawer({ user, logoutAction, preview = false }: Props) {
               <p className="mb-2 border-b pb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{t("mySpace")}</p>
               <Link href="/profil" onClick={close} className="flex min-h-11 items-center px-2 text-sm font-medium">{user.displayName}</Link>
               <Link href="/notifications" onClick={close} className="flex min-h-11 items-center px-2 text-sm">{t("notifications")}</Link>
-              {user.isAdmin ? <Link href="/admin" onClick={close} className="flex min-h-11 items-center px-2 text-sm">{t("admin")}</Link> : null}
               <form action={logoutAction}><button type="submit" className="flex min-h-11 items-center gap-2 px-2 text-sm text-danger"><MaterialIcon name="logout" size={20} className="size-4" />{t("logout")}</button></form>
             </section> : null}
             </>}
